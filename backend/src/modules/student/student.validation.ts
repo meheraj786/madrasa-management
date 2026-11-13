@@ -19,3 +19,16 @@ export const studentCreateSchema = z.object({
   isActive: z.boolean().optional(),
 });
 export const studentUpdateSchema = makeUpdateSchema(studentCreateSchema);
+
+export const studentListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  q: z.string().trim().max(120).optional(),
+  classId: z.uuid().optional(),
+  gender: z.enum(["male", "female"]).optional(),
+  residentialType: z.enum(["residential", "non_residential"]).optional(),
+  isActive: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+});

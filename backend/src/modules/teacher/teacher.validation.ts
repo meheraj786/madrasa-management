@@ -13,3 +13,14 @@ export const teacherCreateSchema = z.object({
   isActive: z.boolean().optional(),
 });
 export const teacherUpdateSchema = makeUpdateSchema(teacherCreateSchema);
+
+export const teacherListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  q: z.string().trim().max(120).optional(),
+  designation: z.string().trim().max(80).optional(),
+  isActive: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+});

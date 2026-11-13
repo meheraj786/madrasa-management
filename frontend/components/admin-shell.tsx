@@ -1,0 +1,309 @@
+"use client";
+
+import {
+  useEffect,
+  useSyncExternalStore,
+  useState,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  AlarmClock,
+  Bell,
+  BookOpen,
+  Building2,
+  ChevronDown,
+  ClipboardCheck,
+  CreditCard,
+  GraduationCap,
+  HandCoins,
+  House,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Utensils,
+  Wallet,
+} from "lucide-react";
+import { useCurrentAdmin, useLogout } from "@/hooks/api-hooks";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+const navigation = [
+  { title: "ড্যাশবোর্ড", href: "/dashboard", icon: LayoutDashboard },
+  { title: "ছাত্র ব্যবস্থাপনা", href: "/students", icon: GraduationCap },
+  { title: "শিক্ষক মণ্ডলী", href: "/teachers", icon: BookOpen },
+  { title: "স্টাফ ও কর্মচারী", href: "/dashboard", icon: Building2 },
+  { title: "ক্লাস ও বিষয়", href: "/dashboard", icon: BookOpen },
+  { title: "হাজিরা ও উপস্থিতি", href: "/dashboard", icon: ClipboardCheck },
+  { title: "আবাসিক / হোস্টেল", href: "/dashboard", icon: House },
+  { title: "খাবার ব্যবস্থাপনা", href: "/dashboard", icon: Utensils },
+  { title: "ফি ও পেমেন্ট", href: "/dashboard", icon: CreditCard },
+  { title: "অনুদান ও দানপত্র", href: "/dashboard", icon: HandCoins },
+  { title: "ব্যয় ও হিসাব", href: "/dashboard", icon: Wallet },
+  { title: "পরীক্ষা ও ফলাফল", href: "/dashboard", icon: ClipboardCheck },
+  { title: "রুটিন / সময়সূচি", href: "/dashboard", icon: AlarmClock },
+  { title: "নোটিশ বোর্ড", href: "/dashboard", icon: Bell },
+];
+
+const subscribe = () => () => {};
+const getToday = () =>
+  new Intl.DateTimeFormat("bn-BD", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date());
+
+function Brand() {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+        <Landmark className="size-5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-xs font-bold text-emerald-950">
+          মাদরাসা তালীমুল ইসলাম
+        </span>
+        <span className="block text-[9px] text-muted-foreground">
+          ব্যবস্থাপনা প্যানেল
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function Navigation({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="space-y-1" aria-label="প্রধান নেভিগেশন">
+      {navigation.map(({ title, href, icon: Icon }) => {
+        const active =
+          pathname === href ||
+          (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+        return (
+          <Link
+            key={title}
+            href={href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors ${active ? "bg-primary font-semibold text-primary-foreground shadow-sm" : "text-emerald-950/75 hover:bg-white/70 hover:text-primary"}`}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{title}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function AdminShell({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const today = useSyncExternalStore(subscribe, getToday, () => "");
+  const admin = useCurrentAdmin();
+  const logout = useLogout();
+
+  useEffect(() => {
+    if (admin.isError) router.replace("/");
+  }, [admin.isError, router]);
+
+  if (admin.isPending || admin.isError) {
+    return (
+      <main className="mint-pattern grid min-h-screen place-items-center px-4">
+        <div className="flex items-center gap-2 text-sm text-emerald-900">
+          <span className="size-2 animate-pulse rounded-full bg-primary" />
+          নিরাপদ সংযোগ যাচাই করা হচ্ছে…
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#eafbf2] text-emerald-950">
+      <div className="flex min-h-screen">
+        <aside className="hidden min-h-screen w-54.5 shrink-0 flex-col border-r border-emerald-900/5 bg-[#e1f7eb] lg:flex">
+          <div className="flex h-15 items-center px-4">
+            <Brand />
+          </div>
+          <Separator className="bg-emerald-900/10" />
+          <div className="flex-1 overflow-y-auto px-2.5 py-3">
+            <Navigation pathname={pathname} />
+          </div>
+          <div className="border-t border-emerald-900/5 px-4 py-3 text-[10px] text-emerald-900/60">
+            ভার্সন ১.০.০ · নিরাপদ সংযোগ
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-emerald-900/5 bg-[#f7fffa]/95 px-3 backdrop-blur sm:px-5 lg:px-7">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                <SheetTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="lg:hidden"
+                      aria-label="মেনু খুলুন"
+                    />
+                  }
+                >
+                  <Menu />
+                </SheetTrigger>
+                <SheetContent
+                  side="left"
+                  className="w-70 bg-[#e1f7eb] p-0 sm:max-w-70"
+                >
+                  <SheetHeader className="border-b border-emerald-900/10 px-4 py-4">
+                    <SheetTitle>
+                      <Brand />
+                    </SheetTitle>
+                  </SheetHeader>
+                  <div className="overflow-y-auto px-2.5 py-3">
+                    <Navigation
+                      pathname={pathname}
+                      onNavigate={() => setMobileOpen(false)}
+                    />
+                  </div>
+                </SheetContent>
+              </Sheet>
+              <div className="hidden sm:block">
+                <Brand />
+              </div>
+              <Separator
+                orientation="vertical"
+                className="mx-1 hidden h-7 sm:block"
+              />
+              <p className="truncate text-[11px] text-muted-foreground">
+                শিক্ষাবর্ষ: ২০২৪-২০২৫ <span className="px-1">|</span> {today}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="বিজ্ঞপ্তি"
+                    />
+                  }
+                >
+                  <Bell />
+                </TooltipTrigger>
+                <TooltipContent>বিজ্ঞপ্তি</TooltipContent>
+              </Tooltip>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      className="h-9 gap-2 px-2"
+                      aria-label="অ্যাডমিন মেনু"
+                    />
+                  }
+                >
+                  <Avatar className="size-7">
+                    <AvatarFallback className="bg-primary text-[10px] text-primary-foreground">
+                      {admin.data.name.slice(0, 1)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="hidden max-w-32.5 truncate text-left text-[11px] sm:block">
+                    <span className="block font-semibold">
+                      {admin.data.name}
+                    </span>
+                    <span className="block text-[9px] text-muted-foreground">
+                      অ্যাডমিন
+                    </span>
+                  </span>
+                  <ChevronDown className="hidden size-3.5 sm:block" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>{admin.data.email}</DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() =>
+                      logout.mutate(undefined, {
+                        onSuccess: () => router.replace("/"),
+                      })
+                    }
+                  >
+                    <LogOut /> লগআউট
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+
+          <main className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-5 lg:px-7 lg:py-5">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-lg bg-linear-to-r from-[#d6f5e5] to-[#e9fbf2] px-4 py-4 sm:px-5">
+              <div className="min-w-0">
+                <div className="mb-1 flex items-center gap-2 text-[10px] text-emerald-900/60">
+                  <span>ব্যবস্থাপনা</span>
+                  <span>/</span>
+                  <span>{title}</span>
+                </div>
+                <h1 className="text-lg font-bold leading-tight text-emerald-950 sm:text-xl">
+                  {title}
+                </h1>
+                <p className="mt-1 text-[11px] text-emerald-900/65">
+                  {description}
+                </p>
+              </div>
+              {actions}
+            </div>
+            {children}
+            <footer className="mt-5 border-t border-emerald-900/10 py-3 text-center text-[10px] text-muted-foreground">
+              © ২০২৫ মাদরাসা তালীমুল ইসলাম <span className="px-1">·</span> সকল
+              স্বত্ব সংরক্ষিত
+            </footer>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

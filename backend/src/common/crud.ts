@@ -6,6 +6,9 @@ import { db } from "../prisma/db";
 
 type CrudModel = {
   all(): PromiseLike<unknown[]>;
+  aggregate(
+    project: (aggregate: { count(): number }) => { total: number },
+  ): PromiseLike<{ total: number }>;
   limit(limit: number): {
     offset(offset: number): { all(): PromiseLike<unknown[]> };
   };
@@ -30,6 +33,12 @@ export const createCrudService = (modelName: string) => {
         .limit(limit)
         .offset((page - 1) * limit)
         .all(),
+    async count() {
+      const result = await model.aggregate((aggregate) => ({
+        total: aggregate.count(),
+      }));
+      return result.total;
+    },
     async get(id: string) {
       const record = await model.first({ id });
       if (!record) throw new AppError(404, "Record not found");
@@ -72,10 +81,19 @@ export const createCrudController = (
   return {
     list: async (req: Request, res: Response) => {
       const { page, limit } = listQuerySchema.parse(req.query);
+      const [data, total] = await Promise.all([
+        service.list(page, limit),
+        service.count(),
+      ]);
       res.json({
         success: true,
-        data: await service.list(page, limit),
-        pagination: { page, limit },
+        data,
+        pagination: {
+          page,
+          limit,
+          total,
+          pageCount: Math.ceil(total / limit),
+        },
       });
     },
     get: async (req: Request, res: Response) => {
