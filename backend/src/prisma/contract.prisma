@@ -1,0 +1,473 @@
+// use prisma-8
+
+// ====================== ENUMS ======================
+
+enum Shift {
+  @@type("pg/text@1")
+  MORNING = "morning"
+  DAY     = "day"
+  EVENING = "evening"
+}
+
+enum SubjectType {
+  @@type("pg/text@1")
+  GENERAL = "general"
+  ISLAMIC = "islamic"
+  HIFZ    = "hifz"
+}
+
+enum Gender {
+  @@type("pg/text@1")
+  MALE   = "male"
+  FEMALE = "female"
+}
+
+enum ResidentialType {
+  @@type("pg/text@1")
+  RESIDENTIAL     = "residential"
+  NON_RESIDENTIAL = "non_residential"
+}
+
+enum AttendanceStatus {
+  @@type("pg/text@1")
+  PRESENT = "present"
+  ABSENT  = "absent"
+  LEAVE   = "leave"
+}
+
+enum MealType {
+  @@type("pg/text@1")
+  BREAKFAST = "breakfast"
+  LUNCH     = "lunch"
+  DINNER    = "dinner"
+}
+
+enum MealAttendanceStatus {
+  @@type("pg/text@1")
+  EATEN   = "eaten"
+  SKIPPED = "skipped"
+  ABSENT  = "absent"
+}
+
+enum FeeType {
+  @@type("pg/text@1")
+  ADMISSION = "admission"
+  MONTHLY   = "monthly"
+  HOSTEL    = "hostel"
+  EXAM      = "exam"
+  OTHER     = "other"
+}
+
+enum FeeStatus {
+  @@type("pg/text@1")
+  PENDING = "pending"
+  PARTIAL = "partial"
+  PAID    = "paid"
+  OVERDUE = "overdue"
+}
+
+enum PaymentMethod {
+  @@type("pg/text@1")
+  CASH  = "cash"
+  BKASH = "bkash"
+  NAGAD = "nagad"
+  BANK  = "bank"
+}
+
+enum DonationType {
+  @@type("pg/text@1")
+  ZAKAT        = "zakat"
+  SADAQAH      = "sadaqah"
+  LILLAH       = "lillah"
+  CONSTRUCTION = "construction"
+  GENERAL      = "general"
+}
+
+enum ExpenseCategory {
+  @@type("pg/text@1")
+  SALARY      = "salary"
+  FOOD        = "food"
+  UTILITY     = "utility"
+  MAINTENANCE = "maintenance"
+  OFFICE      = "office"
+  OTHER       = "other"
+}
+
+enum DayOfWeek {
+  @@type("pg/text@1")
+  SATURDAY  = "saturday"
+  SUNDAY    = "sunday"
+  MONDAY    = "monday"
+  TUESDAY   = "tuesday"
+  WEDNESDAY = "wednesday"
+  THURSDAY  = "thursday"
+  FRIDAY    = "friday"
+}
+
+enum TargetAudience {
+  @@type("pg/text@1")
+  ALL      = "all"
+  STUDENTS = "students"
+  TEACHERS = "teachers"
+  STAFF    = "staff"
+  HOSTEL   = "hostel"
+}
+
+// ====================== ADMIN ======================
+
+model Admin {
+  id        Uuid     @id @onCreate(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("admin")
+}
+
+// ====================== ACADEMIC ======================
+
+model Class {
+  id           Uuid     @id @onCreate(uuid())
+  name         String
+  section      String?
+  shift        Shift
+  academicYear String   @map("academic_year")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  students      Student[]
+  classSubjects ClassSubject[]
+  feeStructures FeeStructure[]
+  exams         Exam[]
+  timetables    Timetable[]
+
+  @@map("classes")
+}
+
+model Subject {
+  id        Uuid        @id @onCreate(uuid())
+  name      String
+  code      String
+  type      SubjectType
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  classSubjects ClassSubject[]
+  examResults   ExamResult[]
+  timetables    Timetable[]
+
+  @@map("subjects")
+}
+
+model ClassSubject {
+  id        Uuid @id @onCreate(uuid())
+  classId   Uuid @map("class_id")
+  subjectId Uuid @map("subject_id")
+  teacherId Uuid @map("teacher_id")
+
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+  teacher Teacher @relation(fields: [teacherId], references: [id])
+
+  @@index([classId])
+  @@index([subjectId])
+  @@index([teacherId])
+  @@map("class_subjects")
+}
+
+// ====================== PEOPLE ======================
+
+model Student {
+  id               Uuid            @id @onCreate(uuid())
+  studentId        String          @unique @map("student_id")
+  name             String
+  nameBn           String          @map("name_bn")
+  dateOfBirth      Date            @map("date_of_birth")
+  gender           Gender
+  bloodGroup       String?         @map("blood_group")
+  residentialType  ResidentialType @map("residential_type")
+  admissionDate    Date            @map("admission_date")
+  classId          Uuid            @map("class_id")
+  rollNumber       String          @map("roll_number")
+  guardianName     String          @map("guardian_name")
+  guardianPhone    String          @map("guardian_phone")
+  guardianRelation String          @map("guardian_relation")
+  address          String
+  isActive         Boolean         @default(true) @map("is_active")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  class             Class               @relation(fields: [classId], references: [id])
+  attendances       StudentAttendance[]
+  hostelAllocations StudentHostel[]
+  mealAttendances   MealAttendance[]
+  fees              StudentFee[]
+  examResults       ExamResult[]
+
+  @@index([classId])
+  @@map("students")
+}
+
+model Teacher {
+  id          Uuid     @id @onCreate(uuid())
+  teacherId   String   @unique @map("teacher_id")
+  name        String
+  nameBn      String   @map("name_bn")
+  phone       String
+  email       String?
+  designation String
+  joiningDate Date     @map("joining_date")
+  salary      Decimal(precision: 10, scale: 2)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  classSubjects ClassSubject[]
+  attendances   TeacherAttendance[]
+  timetables    Timetable[]
+
+  @@map("teachers")
+}
+
+model Staff {
+  id          Uuid    @id @onCreate(uuid())
+  name        String
+  phone       String
+  designation String
+  salary      Decimal(precision: 10, scale: 2)
+  joiningDate Date    @map("joining_date")
+  isActive    Boolean @default(true) @map("is_active")
+
+  @@map("staff")
+}
+
+// ====================== ATTENDANCE ======================
+
+model StudentAttendance {
+  id        Uuid             @id @onCreate(uuid())
+  studentId Uuid             @map("student_id")
+  date      Date
+  status    AttendanceStatus
+  remarks   String?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@unique([studentId, date])
+  @@map("student_attendance")
+}
+
+model TeacherAttendance {
+  id        Uuid             @id @onCreate(uuid())
+  teacherId Uuid             @map("teacher_id")
+  date      Date
+  status    AttendanceStatus
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  teacher Teacher @relation(fields: [teacherId], references: [id])
+
+  @@unique([teacherId, date])
+  @@map("teacher_attendance")
+}
+
+// ====================== HOSTEL & MEAL ======================
+
+model HostelRoom {
+  id               Uuid    @id @onCreate(uuid())
+  roomNumber       String  @map("room_number")
+  capacity         Int
+  currentOccupancy Int     @default(0) @map("current_occupancy")
+  floor            String
+  isActive         Boolean @default(true) @map("is_active")
+
+  allocations StudentHostel[]
+
+  @@map("hostel_rooms")
+}
+
+model StudentHostel {
+  id            Uuid    @id @onCreate(uuid())
+  studentId     Uuid    @map("student_id")
+  roomId        Uuid    @map("room_id")
+  bedNumber     String  @map("bed_number")
+  allocatedDate Date    @map("allocated_date")
+  releaseDate   Date?   @map("release_date")
+  isActive      Boolean @default(true) @map("is_active")
+
+  student Student    @relation(fields: [studentId], references: [id])
+  room    HostelRoom @relation(fields: [roomId], references: [id])
+
+  @@index([studentId])
+  @@index([roomId])
+  @@map("student_hostel")
+}
+
+model MealPlan {
+  id        Uuid     @id @onCreate(uuid())
+  date      Date
+  mealType  MealType @map("meal_type")
+  menu      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  mealAttendances MealAttendance[]
+
+  @@map("meal_plans")
+}
+
+model MealAttendance {
+  id         Uuid                 @id @onCreate(uuid())
+  studentId  Uuid                 @map("student_id")
+  mealPlanId Uuid                 @map("meal_plan_id")
+  status     MealAttendanceStatus
+  createdAt  DateTime             @default(now()) @map("created_at")
+
+  student  Student  @relation(fields: [studentId], references: [id])
+  mealPlan MealPlan @relation(fields: [mealPlanId], references: [id])
+
+  @@unique([studentId, mealPlanId])
+  @@map("meal_attendance")
+}
+
+// ====================== FEES & FINANCE ======================
+
+model FeeStructure {
+  id           Uuid    @id @onCreate(uuid())
+  classId      Uuid    @map("class_id")
+  feeType      FeeType @map("fee_type")
+  amount       Decimal(precision: 10, scale: 2)
+  academicYear String  @map("academic_year")
+  isActive     Boolean @default(true) @map("is_active")
+
+  class       Class        @relation(fields: [classId], references: [id])
+  studentFees StudentFee[]
+
+  @@index([classId])
+  @@map("fee_structures")
+}
+
+model StudentFee {
+  id             Uuid      @id @onCreate(uuid())
+  studentId      Uuid      @map("student_id")
+  feeStructureId Uuid      @map("fee_structure_id")
+  amount         Decimal(precision: 10, scale: 2)
+  dueDate        Date      @map("due_date")
+  status         FeeStatus
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  student      Student      @relation(fields: [studentId], references: [id])
+  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id])
+  payments     FeePayment[]
+
+  @@index([studentId])
+  @@index([feeStructureId])
+  @@map("student_fees")
+}
+
+model FeePayment {
+  id            Uuid          @id @onCreate(uuid())
+  studentFeeId  Uuid          @map("student_fee_id")
+  amount        Decimal(precision: 10, scale: 2)
+  paymentMethod PaymentMethod @map("payment_method")
+  transactionId String?       @map("transaction_id")
+  paidAt        DateTime      @default(now()) @map("paid_at")
+  remarks       String?
+
+  studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
+
+  @@index([studentFeeId])
+  @@map("fee_payments")
+}
+
+model Donation {
+  id            Uuid         @id @onCreate(uuid())
+  donorName     String       @map("donor_name")
+  donorPhone    String?      @map("donor_phone")
+  amount        Decimal(precision: 10, scale: 2)
+  donationType  DonationType @map("donation_type")
+  paymentMethod String       @map("payment_method")
+  receivedAt    DateTime     @default(now()) @map("received_at")
+  remarks       String?
+
+  @@map("donations")
+}
+
+model Expense {
+  id            Uuid            @id @onCreate(uuid())
+  category      ExpenseCategory
+  title         String
+  amount        Decimal(precision: 10, scale: 2)
+  expenseDate   Date            @map("expense_date")
+  paymentMethod String          @map("payment_method")
+  remarks       String?
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  @@map("expenses")
+}
+
+// ====================== EXAM & RESULTS ======================
+
+model Exam {
+  id           Uuid   @id @onCreate(uuid())
+  name         String
+  classId      Uuid   @map("class_id")
+  examDate     Date   @map("exam_date")
+  academicYear String @map("academic_year")
+
+  class       Class        @relation(fields: [classId], references: [id])
+  examResults ExamResult[]
+
+  @@index([classId])
+  @@map("exams")
+}
+
+model ExamResult {
+  id            Uuid    @id @onCreate(uuid())
+  examId        Uuid    @map("exam_id")
+  studentId     Uuid    @map("student_id")
+  subjectId     Uuid    @map("subject_id")
+  marksObtained Decimal(precision: 5, scale: 2) @map("marks_obtained")
+  totalMarks    Decimal(precision: 5, scale: 2) @map("total_marks")
+  grade         String
+  remarks       String?
+
+  exam    Exam    @relation(fields: [examId], references: [id])
+  student Student @relation(fields: [studentId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([examId, studentId, subjectId])
+  @@map("exam_results")
+}
+
+// ====================== TIMETABLE ======================
+
+model Timetable {
+  id        Uuid      @id @onCreate(uuid())
+  classId   Uuid      @map("class_id")
+  subjectId Uuid      @map("subject_id")
+  teacherId Uuid      @map("teacher_id")
+  dayOfWeek DayOfWeek @map("day_of_week")
+  startTime Time      @map("start_time")
+  endTime   Time      @map("end_time")
+  room      String?
+
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+  teacher Teacher @relation(fields: [teacherId], references: [id])
+
+  @@index([classId])
+  @@index([subjectId])
+  @@index([teacherId])
+  @@map("timetables")
+}
+
+// ====================== NOTICES ======================
+
+model Notice {
+  id             Uuid           @id @onCreate(uuid())
+  title          String
+  content        String
+  targetAudience TargetAudience @map("target_audience")
+  publishedAt    DateTime       @default(now()) @map("published_at")
+  isActive       Boolean        @default(true) @map("is_active")
+
+  @@map("notices")
+}
