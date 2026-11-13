@@ -1,0 +1,36 @@
+import { Request, Response } from "express";
+import { env } from "../../config/env";
+import { login } from "./auth.service";
+import { loginSchema } from "./auth.validation";
+import { getAdmin } from "./auth.service";
+
+export const AUTH_COOKIE = "madrasa_token";
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+};
+
+export const loginController = async (req: Request, res: Response) => {
+  const input = loginSchema.parse(req.body);
+  const result = await login(input.email, input.password);
+  res.cookie(AUTH_COOKIE, result.token, cookieOptions);
+  res.json({ success: true, data: { admin: result.admin } });
+};
+
+export const meController = async (req: Request, res: Response) => {
+  res.json({ success: true, data: { admin: await getAdmin(req.adminId!) } });
+};
+
+export const logoutController = (_req: Request, res: Response) => {
+  res.clearCookie(AUTH_COOKIE, {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+  res.status(204).end();
+};

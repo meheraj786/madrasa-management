@@ -1,0 +1,19 @@
+import { z } from "zod";
+import { updateSchema as makeUpdateSchema } from "../../common/crud";
+
+export const donationCreateSchema = z.object({
+  donorName: z.string().trim().min(1),
+  donorPhone: z.string().trim().nullable().optional(),
+  amount: z.coerce.number().positive(),
+  donationType: z.enum([
+    "zakat",
+    "sadaqah",
+    "lillah",
+    "construction",
+    "general",
+  ]),
+  paymentMethod: z.string().trim().min(1),
+  receivedAt: z.coerce.date().optional(),
+  remarks: z.string().trim().nullable().optional(),
+});
+export const donationUpdateSchema = makeUpdateSchema(donationCreateSchema);

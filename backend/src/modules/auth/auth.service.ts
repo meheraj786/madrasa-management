@@ -1,0 +1,25 @@
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { AppError } from "../../middlewares/errorHandler";
+import { db } from "../../prisma/db";
+import { env } from "../../config/env";
+
+export const login = async (email: string, password: string) => {
+  const admin = await db.orm.public.Admin.first({ email });
+  if (!admin || !(await bcrypt.compare(password, admin.password))) {
+    throw new AppError(401, "Invalid email or password");
+  }
+
+  const token = jwt.sign({ sub: admin.id }, env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
+  const { password: _password, ...safeAdmin } = admin;
+  return { token, admin: safeAdmin };
+};
+
+export const getAdmin = async (id: string) => {
+  const admin = await db.orm.public.Admin.first({ id });
+  if (!admin) throw new AppError(401, "Admin account no longer exists");
+  const { password: _password, ...safeAdmin } = admin;
+  return safeAdmin;
+};
