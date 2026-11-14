@@ -19,27 +19,33 @@ import {
   classesApi,
   classStatsApi,
   classSubjectsApi,
-  donationsApi,
   dashboardApi,
+  donationsApi,
   examResultsApi,
   examsApi,
   expensesApi,
   feePaymentsApi,
   feeStructuresApi,
   healthApi,
+  hostelAllocationListApi,
+  hostelRoomListApi,
   hostelRoomsApi,
+  hostelStatsApi,
   mealAttendanceApi,
+  mealAttendanceListApi,
+  mealPlanListApi,
   mealPlansApi,
+  mealStatsApi,
   noticesApi,
   staffApi,
   studentAttendanceApi,
   studentFeesApi,
+  studentHostelApi,
   studentProfileApi,
   studentStatsApi,
-  studentHostelApi,
   studentsApi,
-  subjectsApi,
   subjectStatsApi,
+  subjectsApi,
   teacherAttendanceApi,
   teacherStatsApi,
   teachersApi,
@@ -73,8 +79,16 @@ function createCrudHooks<
 >(
   key: string,
   api: CrudApi<TRecord, TCreate, TUpdate>,
+  relatedKeys: readonly (readonly unknown[])[] = [],
 ): CrudHooks<TRecord, TCreate, TUpdate> {
   const rootKey = ["api", key] as const;
+  const invalidateRelated = (queryClient: ReturnType<typeof useQueryClient>) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: rootKey }),
+      ...relatedKeys.map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    ]);
 
   return {
     useList: (query = {}, enabled = true) =>
@@ -93,7 +107,7 @@ function createCrudHooks<
       const queryClient = useQueryClient();
       return useMutation({
         mutationFn: api.create,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: rootKey }),
+        onSuccess: () => invalidateRelated(queryClient),
       });
     },
     useUpdate: () => {
@@ -101,14 +115,14 @@ function createCrudHooks<
       return useMutation({
         mutationFn: ({ id, data }: { id: string; data: TUpdate }) =>
           api.update(id, data),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: rootKey }),
+        onSuccess: () => invalidateRelated(queryClient),
       });
     },
     useDelete: () => {
       const queryClient = useQueryClient();
       return useMutation({
         mutationFn: api.remove,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: rootKey }),
+        onSuccess: () => invalidateRelated(queryClient),
       });
     },
   };
@@ -165,16 +179,64 @@ export const donationHooks = createCrudHooks("donations", donationsApi);
 export const expenseHooks = createCrudHooks("expenses", expensesApi);
 export const examHooks = createCrudHooks("exams", examsApi);
 export const examResultHooks = createCrudHooks("exam-results", examResultsApi);
-export const hostelRoomHooks = createCrudHooks("hostel-rooms", hostelRoomsApi);
+export const hostelRoomHooks = createCrudHooks("hostel-rooms", hostelRoomsApi, [
+  ["api", "hostel-stats"],
+]);
+export const useHostelRooms = (query: PaginationQuery = {}, enabled = true) =>
+  useQuery({
+    queryKey: ["api", "hostel-rooms", "list", query],
+    queryFn: () => hostelRoomListApi.list(query),
+    enabled,
+  });
+export const useHostelStats = (enabled = true) =>
+  useQuery({
+    queryKey: ["api", "hostel-stats"],
+    queryFn: hostelStatsApi.get,
+    enabled,
+  });
 export const studentHostelHooks = createCrudHooks(
   "student-hostel",
   studentHostelApi,
+  [["api", "hostel-stats"]],
 );
-export const mealPlanHooks = createCrudHooks("meal-plans", mealPlansApi);
+export const useHostelAllocations = (
+  query: PaginationQuery = {},
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: ["api", "student-hostel", "list", query],
+    queryFn: () => hostelAllocationListApi.list(query),
+    enabled,
+  });
+export const mealPlanHooks = createCrudHooks("meal-plans", mealPlansApi, [
+  ["api", "meal-stats"],
+]);
+export const useMealPlans = (query: PaginationQuery = {}, enabled = true) =>
+  useQuery({
+    queryKey: ["api", "meal-plans", "list", query],
+    queryFn: () => mealPlanListApi.list(query),
+    enabled,
+  });
 export const mealAttendanceHooks = createCrudHooks(
   "meal-attendance",
   mealAttendanceApi,
+  [["api", "meal-stats"]],
 );
+export const useMealAttendance = (
+  query: PaginationQuery = {},
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: ["api", "meal-attendance", "list", query],
+    queryFn: () => mealAttendanceListApi.list(query),
+    enabled,
+  });
+export const useMealStats = (date: string, enabled = true) =>
+  useQuery({
+    queryKey: ["api", "meal-stats", date],
+    queryFn: () => mealStatsApi.get(date),
+    enabled: enabled && Boolean(date),
+  });
 export const feeStructureHooks = createCrudHooks(
   "fee-structures",
   feeStructuresApi,

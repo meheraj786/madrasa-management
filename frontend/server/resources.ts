@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 import type { EntityMetadata } from "@/validators/common";
 import {
   classCreateSchema,
@@ -11,8 +11,13 @@ import {
   feePaymentCreateSchema,
   feeStructureCreateSchema,
   hostelRoomCreateSchema,
+  hostelRoomListItemSchema,
+  hostelStatsSchema,
   mealAttendanceCreateSchema,
+  mealAttendanceListItemSchema,
+  mealPlanListItemSchema,
   mealPlanCreateSchema,
+  mealStatsSchema,
   noticeCreateSchema,
   staffCreateSchema,
   studentAttendanceCreateSchema,
@@ -21,6 +26,7 @@ import {
   studentStatsSchema,
   studentFeeCreateSchema,
   studentHostelCreateSchema,
+  studentHostelListItemSchema,
   subjectCreateSchema,
   subjectStatsSchema,
   teacherAttendanceCreateSchema,
@@ -30,7 +36,12 @@ import {
 } from "@/validators";
 import type { DashboardSummary } from "@/validators/dashboard";
 import { healthResponseSchema, type HealthResponse } from "@/validators/health";
-import type { ApiEnvelope, PaginationQuery } from "@/validators/common";
+import {
+  paginationSchema,
+  type ApiEnvelope,
+  type PaginatedData,
+  type PaginationQuery,
+} from "@/validators/common";
 import { apiClient } from "./api-client";
 import { createCrudApi } from "./crud-api";
 
@@ -40,6 +51,20 @@ const resource = <TCreate extends object, TUpdate extends object>(
 ) => createCrudApi<Entity<TCreate>, TCreate, TUpdate>(path);
 type CreateOf<T extends z.ZodType> = z.output<T>;
 type UpdateOf<T extends z.ZodType> = z.output<T>;
+
+const getPaginated = async <TSchema extends z.ZodType>(
+  path: string,
+  schema: TSchema,
+  query: PaginationQuery = {},
+): Promise<PaginatedData<z.output<TSchema>>> => {
+  const { data } = await apiClient.get<
+    ApiEnvelope<unknown[]> & { pagination: unknown }
+  >(path, { params: query });
+  return {
+    data: z.array(schema).parse(data.data),
+    pagination: paginationSchema.parse(data.pagination),
+  };
+};
 
 export const studentsApi = resource<
   CreateOf<typeof studentCreateSchema>,
@@ -129,18 +154,48 @@ export const hostelRoomsApi = resource<
   CreateOf<typeof hostelRoomCreateSchema>,
   UpdateOf<typeof import("@/validators").hostelRoomUpdateSchema>
 >("/hostel/rooms");
+export const hostelRoomListApi = {
+  list: (query?: PaginationQuery) =>
+    getPaginated("/hostel/rooms", hostelRoomListItemSchema, query),
+};
+export const hostelStatsApi = {
+  async get() {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>("/hostel/stats");
+    return hostelStatsSchema.parse(data.data);
+  },
+};
 export const studentHostelApi = resource<
   CreateOf<typeof studentHostelCreateSchema>,
   UpdateOf<typeof import("@/validators").studentHostelUpdateSchema>
 >("/hostel/allocations");
+export const hostelAllocationListApi = {
+  list: (query?: PaginationQuery) =>
+    getPaginated("/hostel/allocations", studentHostelListItemSchema, query),
+};
 export const mealPlansApi = resource<
   CreateOf<typeof mealPlanCreateSchema>,
   UpdateOf<typeof import("@/validators").mealPlanUpdateSchema>
 >("/meals/plans");
+export const mealPlanListApi = {
+  list: (query?: PaginationQuery) =>
+    getPaginated("/meals/plans", mealPlanListItemSchema, query),
+};
 export const mealAttendanceApi = resource<
   CreateOf<typeof mealAttendanceCreateSchema>,
   UpdateOf<typeof import("@/validators").mealAttendanceUpdateSchema>
 >("/meals/attendance");
+export const mealAttendanceListApi = {
+  list: (query?: PaginationQuery) =>
+    getPaginated("/meals/attendance", mealAttendanceListItemSchema, query),
+};
+export const mealStatsApi = {
+  async get(date: string) {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>("/meals/stats", {
+      params: { date },
+    });
+    return mealStatsSchema.parse(data.data);
+  },
+};
 export const feeStructuresApi = resource<
   CreateOf<typeof feeStructureCreateSchema>,
   UpdateOf<typeof import("@/validators").feeStructureUpdateSchema>
