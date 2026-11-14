@@ -95,6 +95,23 @@ export const teacherStatsSchema = z.object({
   subjectAssignments: z.number().int().nonnegative(),
 });
 
+export const classStatsSchema = z.object({
+  totalClasses: z.number().int().nonnegative(),
+  totalStudents: z.number().int().nonnegative(),
+  subjectAssignments: z.number().int().nonnegative(),
+  generalSubjects: z.number().int().nonnegative(),
+  islamicSubjects: z.number().int().nonnegative(),
+  hifzSubjects: z.number().int().nonnegative(),
+});
+
+export const subjectStatsSchema = z.object({
+  total: z.number().int().nonnegative(),
+  general: z.number().int().nonnegative(),
+  islamic: z.number().int().nonnegative(),
+  hifz: z.number().int().nonnegative(),
+  assignments: z.number().int().nonnegative(),
+});
+
 export const studentProfileSchema = z.object({
   student: studentCreateSchema.extend({
     id: uuidSchema,
@@ -175,4 +192,6 @@ export type StaffCreate = z.output<typeof staffCreateSchema>;
 export type StaffUpdate = z.output<typeof staffUpdateSchema>;
 export type StudentStats = z.output<typeof studentStatsSchema>;
 export type TeacherStats = z.output<typeof teacherStatsSchema>;
+export type ClassStats = z.output<typeof classStatsSchema>;
+export type SubjectStats = z.output<typeof subjectStatsSchema>;
 export type StudentProfile = z.output<typeof studentProfileSchema>;

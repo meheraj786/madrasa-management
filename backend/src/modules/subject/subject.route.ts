@@ -1,8 +1,16 @@
 import { Router } from "express";
-import { mountCrudRoutes } from "../../common/crud";
-import { subjectController } from "./subject.controller";
+import {
+  subjectController,
+  subjectListController,
+  subjectStatsController,
+} from "./subject.controller";
 
 const router = Router();
-mountCrudRoutes(router, "/", subjectController);
+router.get("/stats", subjectStatsController);
+router.get("/", subjectListController);
+router.get("/:id", subjectController.get);
+router.post("/", subjectController.create);
+router.patch("/:id", subjectController.update);
+router.delete("/:id", subjectController.remove);
 
 export default router;

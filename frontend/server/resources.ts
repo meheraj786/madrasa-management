@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { EntityMetadata } from "@/validators/common";
 import {
   classCreateSchema,
+  classStatsSchema,
   classSubjectCreateSchema,
   donationCreateSchema,
   examCreateSchema,
@@ -21,6 +22,7 @@ import {
   studentFeeCreateSchema,
   studentHostelCreateSchema,
   subjectCreateSchema,
+  subjectStatsSchema,
   teacherAttendanceCreateSchema,
   teacherCreateSchema,
   teacherStatsSchema,
@@ -77,6 +79,13 @@ export const classesApi = resource<
   CreateOf<typeof classCreateSchema>,
   UpdateOf<typeof import("@/validators").classUpdateSchema>
 >("/classes");
+export const classStatsApi = {
+  async get() {
+    const { data } =
+      await apiClient.get<ApiEnvelope<unknown>>("/classes/stats");
+    return classStatsSchema.parse(data.data);
+  },
+};
 export const classSubjectsApi = resource<
   CreateOf<typeof classSubjectCreateSchema>,
   UpdateOf<typeof import("@/validators").classSubjectUpdateSchema>
@@ -85,6 +94,13 @@ export const subjectsApi = resource<
   CreateOf<typeof subjectCreateSchema>,
   UpdateOf<typeof import("@/validators").subjectUpdateSchema>
 >("/subjects");
+export const subjectStatsApi = {
+  async get() {
+    const { data } =
+      await apiClient.get<ApiEnvelope<unknown>>("/subjects/stats");
+    return subjectStatsSchema.parse(data.data);
+  },
+};
 export const studentAttendanceApi = resource<
   CreateOf<typeof studentAttendanceCreateSchema>,
   UpdateOf<typeof import("@/validators").studentAttendanceUpdateSchema>

@@ -17,6 +17,7 @@ import type { CrudApi } from "@/server/crud-api";
 import {
   authApi,
   classesApi,
+  classStatsApi,
   classSubjectsApi,
   donationsApi,
   dashboardApi,
@@ -38,6 +39,7 @@ import {
   studentHostelApi,
   studentsApi,
   subjectsApi,
+  subjectStatsApi,
   teacherAttendanceApi,
   teacherStatsApi,
   teachersApi,
@@ -134,11 +136,23 @@ export const useTeacherStats = (enabled = true) =>
   });
 export const staffHooks = createCrudHooks("staff", staffApi);
 export const classHooks = createCrudHooks("classes", classesApi);
+export const useClassStats = (enabled = true) =>
+  useQuery({
+    queryKey: ["api", "classes", "stats"],
+    queryFn: classStatsApi.get,
+    enabled,
+  });
 export const classSubjectHooks = createCrudHooks(
   "class-subjects",
   classSubjectsApi,
 );
 export const subjectHooks = createCrudHooks("subjects", subjectsApi);
+export const useSubjectStats = (enabled = true) =>
+  useQuery({
+    queryKey: ["api", "subjects", "stats"],
+    queryFn: subjectStatsApi.get,
+    enabled,
+  });
 export const studentAttendanceHooks = createCrudHooks(
   "student-attendance",
   studentAttendanceApi,

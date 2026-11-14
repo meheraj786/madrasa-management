@@ -17,3 +17,11 @@ export const classSubjectCreateSchema = z.object({
 export const classSubjectUpdateSchema = makeUpdateSchema(
   classSubjectCreateSchema,
 );
+
+export const classListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  q: z.string().trim().max(120).optional(),
+  shift: z.enum(["morning", "day", "evening"]).optional(),
+  academicYear: z.string().trim().max(30).optional(),
+});
