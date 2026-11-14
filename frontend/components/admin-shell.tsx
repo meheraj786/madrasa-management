@@ -19,6 +19,7 @@ import {
   GraduationCap,
   HandCoins,
   House,
+  CalendarDays,
   Landmark,
   LayoutDashboard,
   LogOut,
@@ -65,9 +66,9 @@ const navigation = [
   { title: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
   { title: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
   { title: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
-  { title: "পরীক্ষা ও ফলাফল", href: "/dashboard", icon: ClipboardCheck },
-  { title: "রুটিন / সময়সূচি", href: "/dashboard", icon: AlarmClock },
-  { title: "নোটিশ বোর্ড", href: "/dashboard", icon: Bell },
+  { title: "পরীক্ষা ও ফলাফল", href: "/exams", icon: ClipboardCheck },
+  { title: "রুটিন / সময়সূচি", href: "/routines", icon: CalendarDays },
+  { title: "নোটিশ বোর্ড", href: "/notices", icon: Bell },
 ];
 
 const subscribe = () => () => {};

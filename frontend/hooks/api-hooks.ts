@@ -128,8 +128,41 @@ function createCrudHooks<
   };
 }
 
+function useAllCrudRecords<
+  TRecord extends EntityMetadata,
+  TCreate extends object,
+  TUpdate extends object,
+>(
+  key: string,
+  api: CrudApi<TRecord, TCreate, TUpdate>,
+): UseQueryResult<PaginatedData<TRecord>, Error> {
+  return useQuery({
+    queryKey: ["api", key, "all"],
+    queryFn: async () => {
+      const firstPage = await api.list({ page: 1, limit: 100 });
+      if (firstPage.pagination.pageCount <= 1) return firstPage;
+
+      const remainingPages = await Promise.all(
+        Array.from(
+          { length: firstPage.pagination.pageCount - 1 },
+          (_, index) => api.list({ page: index + 2, limit: 100 }),
+        ),
+      );
+      return {
+        data: [
+          ...firstPage.data,
+          ...remainingPages.flatMap((page) => page.data),
+        ],
+        pagination: firstPage.pagination,
+      };
+    },
+  });
+}
+
 export const studentHooks = createCrudHooks("students", studentsApi);
+export const useAllStudents = () => useAllCrudRecords("students", studentsApi);
 export const teacherHooks = createCrudHooks("teachers", teachersApi);
+export const useAllTeachers = () => useAllCrudRecords("teachers", teachersApi);
 export const useStudentStats = (enabled = true) =>
   useQuery({
     queryKey: ["api", "students", "stats"],
@@ -150,6 +183,7 @@ export const useTeacherStats = (enabled = true) =>
   });
 export const staffHooks = createCrudHooks("staff", staffApi);
 export const classHooks = createCrudHooks("classes", classesApi);
+export const useAllClasses = () => useAllCrudRecords("classes", classesApi);
 export const useClassStats = (enabled = true) =>
   useQuery({
     queryKey: ["api", "classes", "stats"],
@@ -160,7 +194,10 @@ export const classSubjectHooks = createCrudHooks(
   "class-subjects",
   classSubjectsApi,
 );
+export const useAllClassSubjects = () =>
+  useAllCrudRecords("class-subjects", classSubjectsApi);
 export const subjectHooks = createCrudHooks("subjects", subjectsApi);
+export const useAllSubjects = () => useAllCrudRecords("subjects", subjectsApi);
 export const useSubjectStats = (enabled = true) =>
   useQuery({
     queryKey: ["api", "subjects", "stats"],
@@ -178,7 +215,10 @@ export const teacherAttendanceHooks = createCrudHooks(
 export const donationHooks = createCrudHooks("donations", donationsApi);
 export const expenseHooks = createCrudHooks("expenses", expensesApi);
 export const examHooks = createCrudHooks("exams", examsApi);
+export const useAllExams = () => useAllCrudRecords("exams", examsApi);
 export const examResultHooks = createCrudHooks("exam-results", examResultsApi);
+export const useAllExamResults = () =>
+  useAllCrudRecords("exam-results", examResultsApi);
 export const hostelRoomHooks = createCrudHooks("hostel-rooms", hostelRoomsApi, [
   ["api", "hostel-stats"],
 ]);
@@ -244,7 +284,10 @@ export const feeStructureHooks = createCrudHooks(
 export const studentFeeHooks = createCrudHooks("student-fees", studentFeesApi);
 export const feePaymentHooks = createCrudHooks("fee-payments", feePaymentsApi);
 export const noticeHooks = createCrudHooks("notices", noticesApi);
+export const useAllNotices = () => useAllCrudRecords("notices", noticesApi);
 export const timetableHooks = createCrudHooks("timetables", timetablesApi);
+export const useAllTimetables = () =>
+  useAllCrudRecords("timetables", timetablesApi);
 
 export const useLogin = () => {
   const queryClient = useQueryClient();
