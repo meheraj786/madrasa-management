@@ -7,18 +7,24 @@ import {
   Banknote,
   BookOpenCheck,
   CreditCard,
+  Download,
   Plus,
+  Printer,
   Search,
   UsersRound,
 } from "lucide-react";
 import {
-  classHooks,
   feePaymentHooks,
   feeStructureHooks,
   studentFeeHooks,
-  studentHooks,
+  useAllClasses,
+  useAllFeePayments,
+  useAllFeeStructures,
+  useAllStudents,
+  useAllStudentFees,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
+import { exportCsv, matchesDatePeriod, printReport } from "@/lib/report-export";
 import {
   feePaymentCreateSchema,
   feeStructureCreateSchema,
@@ -48,6 +54,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -76,7 +89,12 @@ type Student = {
   rollNumber: string;
   classId: string;
 };
-type ClassRecord = { id: string; name: string; section?: string | null };
+type ClassRecord = {
+  id: string;
+  name: string;
+  section?: string | null;
+  academicYear: string;
+};
 type Tab = "payments" | "dues" | "structures";
 type FormKind = "payment" | "due" | "structure";
 type EditingRecord =
@@ -87,6 +105,10 @@ type EditingRecord =
 type DeleteTarget = { kind: FormKind; id: string } | null;
 const emptyDueRows: StudentFee[] = [];
 const emptyStructureRows: FeeStructure[] = [];
+const classLabel = (record?: ClassRecord) =>
+  record
+    ? `${record.name}${record.section ? ` · ${record.section}` : ""} · ${record.academicYear}`
+    : "ক্লাস তথ্য নেই";
 
 const feeTypes: Record<FeeStructureCreate["feeType"], string> = {
   admission: "ভর্তি ফি",
@@ -153,17 +175,19 @@ export function FeesPage() {
   const [duesPage, setDuesPage] = useState(1);
   const [structuresPage, setStructuresPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [period, setPeriod] = useState<"all" | "date" | "month" | "year">("all");
+  const [periodValue, setPeriodValue] = useState("");
   const [formKind, setFormKind] = useState<FormKind>("payment");
   const [editing, setEditing] = useState<EditingRecord>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [open, setOpen] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const payments = feePaymentHooks.useList({ page: paymentsPage, limit: 20 });
-  const dues = studentFeeHooks.useList({ page: duesPage, limit: 20 });
-  const structures = feeStructureHooks.useList({ page: structuresPage, limit: 20 });
-  const students = studentHooks.useList({ page: 1, limit: 100 });
-  const classes = classHooks.useList({ page: 1, limit: 100 });
+  const payments = useAllFeePayments();
+  const dues = useAllStudentFees();
+  const structures = useAllFeeStructures();
+  const students = useAllStudents();
+  const classes = useAllClasses();
   const createPayment = feePaymentHooks.useCreate();
   const updatePayment = feePaymentHooks.useUpdate();
   const deletePayment = feePaymentHooks.useDelete();
@@ -206,12 +230,85 @@ export function FeesPage() {
   ].filter(Boolean);
   const listError =
     payments.error ?? dues.error ?? structures.error ?? students.error ?? classes.error;
-  const currentList =
-    tab === "payments" ? payments : tab === "dues" ? dues : structures;
   const currentPage =
     tab === "payments" ? paymentsPage : tab === "dues" ? duesPage : structuresPage;
   const setCurrentPage =
     tab === "payments" ? setPaymentsPage : tab === "dues" ? setDuesPage : setStructuresPage;
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const filteredPaymentRows = paymentRows.filter((row) => {
+    const due = dueMap.get(row.studentFeeId);
+    const student = due ? studentMap.get(due.studentId) : undefined;
+    return (
+      (!normalizedSearch ||
+        `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${row.transactionId ?? ""}`
+          .toLocaleLowerCase()
+          .includes(normalizedSearch)) &&
+      matchesDatePeriod(row.paidAt, period, periodValue)
+    );
+  });
+  const filteredDueRows = dueRows.filter((row) => {
+    const student = studentMap.get(row.studentId);
+    const structure = structureMap.get(row.feeStructureId);
+    return (
+      (!normalizedSearch ||
+        `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${structure ? feeTypes[structure.feeType] : ""}`
+          .toLocaleLowerCase()
+          .includes(normalizedSearch)) &&
+      matchesDatePeriod(row.dueDate, period, periodValue)
+    );
+  });
+  const filteredStructureRows = structureRows.filter((row) => !normalizedSearch ||
+    `${classLabel(classMap.get(row.classId))} ${feeTypes[row.feeType]} ${row.academicYear}`
+      .toLocaleLowerCase()
+      .includes(normalizedSearch));
+  const currentTotalRows =
+    tab === "payments" ? filteredPaymentRows.length :
+    tab === "dues" ? filteredDueRows.length : filteredStructureRows.length;
+  const currentPageCount = Math.ceil(currentTotalRows / 20);
+  const visiblePaymentRows = filteredPaymentRows.slice((paymentsPage - 1) * 20, paymentsPage * 20);
+  const visibleDueRows = filteredDueRows.slice((duesPage - 1) * 20, duesPage * 20);
+  const visibleStructureRows = filteredStructureRows.slice((structuresPage - 1) * 20, structuresPage * 20);
+  const reportHeaders =
+    tab === "payments"
+      ? ["তারিখ", "শিক্ষার্থী", "ফি-এর ধরন", "মাধ্যম", "পরিমাণ", "লেনদেন আইডি"]
+      : tab === "dues"
+        ? ["শিক্ষার্থী", "ক্লাস", "ফি-এর ধরন", "শেষ তারিখ", "ধার্য", "অবস্থা"]
+        : ["ক্লাস", "ফি-এর ধরন", "শিক্ষাবর্ষ", "পরিমাণ", "অবস্থা"];
+  const reportRows =
+    tab === "payments"
+      ? filteredPaymentRows.map((row) => {
+          const due = dueMap.get(row.studentFeeId);
+          const student = due ? studentMap.get(due.studentId) : undefined;
+          const structure = due ? structureMap.get(due.feeStructureId) : undefined;
+          return [
+            row.paidAt.slice(0, 10),
+            student?.nameBn ?? student?.name ?? "শিক্ষার্থী তথ্য নেই",
+            structure ? feeTypes[structure.feeType] : "—",
+            methodLabels[row.paymentMethod] ?? row.paymentMethod,
+            formatTaka(Number(row.amount)),
+            row.transactionId ?? "—",
+          ];
+        })
+      : tab === "dues"
+        ? filteredDueRows.map((row) => {
+            const student = studentMap.get(row.studentId);
+            const structure = structureMap.get(row.feeStructureId);
+            return [
+              student?.nameBn ?? student?.name ?? "শিক্ষার্থী তথ্য নেই",
+              classLabel(classMap.get(student?.classId ?? "")),
+              structure ? feeTypes[structure.feeType] : "—",
+              row.dueDate.slice(0, 10),
+              formatTaka(Number(row.amount)),
+              feeStatuses[row.status],
+            ];
+          })
+        : filteredStructureRows.map((row) => [
+            classLabel(classMap.get(row.classId)),
+            feeTypes[row.feeType],
+            row.academicYear,
+            formatTaka(Number(row.amount)),
+            row.isActive ? "সক্রিয়" : "নিষ্ক্রিয়",
+          ]);
 
   const openForm = (kind: FormKind, record?: FeePayment | StudentFee | FeeStructure) => {
     setFormKind(kind);
@@ -321,9 +418,35 @@ export function FeesPage() {
               <Plus /> {tab === "payments" ? "পেমেন্ট নথিভুক্ত" : tab === "dues" ? "শিক্ষার্থী ফি যোগ" : "ফি কাঠামো যোগ"}
             </Button>
           </div>
-          <div className="relative max-w-lg">
+          <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-56 max-w-lg flex-1">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="এই পৃষ্ঠার রেকর্ড খুঁজুন" className="h-9 bg-white pl-9 text-xs" aria-label="ফি রেকর্ড খুঁজুন" />
+            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPaymentsPage(1); setDuesPage(1); setStructuresPage(1); }} placeholder="রেকর্ড খুঁজুন" className="h-9 bg-white pl-9 text-xs" aria-label="ফি রেকর্ড খুঁজুন" />
+          </div>
+          {(tab === "payments" || tab === "dues") && <>
+            <Select value={period} onValueChange={(value) => { setPeriod((value ?? "all") as typeof period); setPeriodValue(""); setPaymentsPage(1); }}>
+              <SelectTrigger className="h-9 w-36 bg-white text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">সব সময়</SelectItem>
+                <SelectItem value="date">তারিখ অনুযায়ী</SelectItem>
+                <SelectItem value="month">মাস অনুযায়ী</SelectItem>
+                <SelectItem value="year">বছর অনুযায়ী</SelectItem>
+              </SelectContent>
+            </Select>
+            {period !== "all" && <Input
+              type={period === "year" ? "number" : period}
+              min={period === "year" ? "1900" : undefined}
+              max={period === "year" ? "2200" : undefined}
+              value={periodValue}
+              onChange={(event) => { setPeriodValue(event.target.value); setPaymentsPage(1); }}
+              aria-label={period === "date"
+                ? tab === "payments" ? "পেমেন্টের তারিখ" : "ফি পরিশোধের শেষ তারিখ"
+                : period === "month" ? "পেমেন্টের মাস" : "পেমেন্টের বছর"}
+              className="h-9 w-40 bg-white text-xs"
+            />}
+          </>}
+          <Button variant="outline" size="sm" onClick={() => exportCsv("fees.csv", reportHeaders, reportRows)}><Download /> Export CSV</Button>
+          <Button variant="outline" size="sm" onClick={() => printReport(tab === "payments" ? "পেমেন্টের হিসাব" : tab === "dues" ? "শিক্ষার্থী ফি ও বকেয়া" : "ফি কাঠামো", reportHeaders, reportRows)}><Printer /> প্রিন্ট</Button>
           </div>
         </CardContent>
       </Card>
@@ -334,7 +457,7 @@ export function FeesPage() {
       <FinanceTableFrame
         title={tab === "payments" ? "পেমেন্টের হিসাব" : tab === "dues" ? "শিক্ষার্থী ফি ও বকেয়া" : "নির্ধারিত ফি কাঠামো"}
         description={tab === "payments" ? "শিক্ষার্থীর জমা ও পরিশোধের মাধ্যম" : tab === "dues" ? "প্রতিটি শিক্ষার্থীর নির্ধারিত ফি ও অবস্থা" : "ক্লাস, ফি-এর ধরন ও শিক্ষাবর্ষভিত্তিক নির্ধারণ"}
-        count={currentList.data?.pagination.total ?? 0}
+        count={currentTotalRows}
       >
         <div className="overflow-x-auto">
           <Table>
@@ -342,16 +465,8 @@ export function FeesPage() {
               <TableHeader><TableRow><TableHead>তারিখ</TableHead><TableHead>শিক্ষার্থী</TableHead><TableHead>ফি-এর ধরন</TableHead><TableHead>মাধ্যম</TableHead><TableHead className="text-right">পরিমাণ</TableHead><TableHead>লেনদেন আইডি</TableHead><TableHead className="text-right">অ্যাকশন</TableHead></TableRow></TableHeader>
               <TableBody>
                 {payments.isPending ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>পেমেন্ট লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
-                  paymentRows.filter((row) => {
-                    const due = dueMap.get(row.studentFeeId);
-                    const student = due ? studentMap.get(due.studentId) : undefined;
-                    return !search.trim() || `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${row.transactionId ?? ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
-                  }).length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>এই পৃষ্ঠায় কোনো পেমেন্ট পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
-                  paymentRows.filter((row) => {
-                    const due = dueMap.get(row.studentFeeId);
-                    const student = due ? studentMap.get(due.studentId) : undefined;
-                    return !search.trim() || `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${row.transactionId ?? ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
-                  }).map((row) => {
+                  visiblePaymentRows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো পেমেন্ট পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
+                  visiblePaymentRows.map((row) => {
                     const due = dueMap.get(row.studentFeeId);
                     const student = due ? studentMap.get(due.studentId) : undefined;
                     const structure = due ? structureMap.get(due.feeStructureId) : undefined;
@@ -370,21 +485,13 @@ export function FeesPage() {
               <TableHeader><TableRow><TableHead>শিক্ষার্থী</TableHead><TableHead>ক্লাস</TableHead><TableHead>ফি-এর ধরন</TableHead><TableHead>শেষ তারিখ</TableHead><TableHead className="text-right">ধার্য</TableHead><TableHead>অবস্থা</TableHead><TableHead className="text-right">অ্যাকশন</TableHead></TableRow></TableHeader>
               <TableBody>
                 {dues.isPending ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>শিক্ষার্থী ফি লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
-                  dueRows.filter((row) => {
-                    const student = studentMap.get(row.studentId);
-                    const structure = structureMap.get(row.feeStructureId);
-                    return !search.trim() || `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${structure ? feeTypes[structure.feeType] : ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
-                  }).length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>এই পৃষ্ঠায় কোনো ফি রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
-                  dueRows.filter((row) => {
-                    const student = studentMap.get(row.studentId);
-                    const structure = structureMap.get(row.feeStructureId);
-                    return !search.trim() || `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${structure ? feeTypes[structure.feeType] : ""}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
-                  }).map((row) => {
+                  visibleDueRows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো ফি রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
+                  visibleDueRows.map((row) => {
                     const student = studentMap.get(row.studentId);
                     const structure = structureMap.get(row.feeStructureId);
                     return <TableRow key={row.id}>
                       <TableCell className="min-w-36"><span className="block text-xs font-semibold">{student?.nameBn ?? student?.name ?? "শিক্ষার্থী তথ্য নেই"}</span><span className="text-[10px] text-muted-foreground">{student?.studentId ?? row.studentId.slice(0, 8)}</span></TableCell>
-                      <TableCell className="text-xs">{classMap.get(student?.classId ?? "")?.name ?? "—"}</TableCell>
+                      <TableCell className="text-xs">{classLabel(classMap.get(student?.classId ?? ""))}</TableCell>
                       <TableCell className="text-xs">{structure ? feeTypes[structure.feeType] : "—"}</TableCell>
                       <TableCell className="whitespace-nowrap text-xs">{new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${row.dueDate.slice(0, 10)}T00:00:00`))}</TableCell>
                       <TableCell className="whitespace-nowrap text-right text-xs font-bold">{formatTaka(Number(row.amount))}</TableCell>
@@ -397,9 +504,9 @@ export function FeesPage() {
               <TableHeader><TableRow><TableHead>ক্লাস</TableHead><TableHead>ফি-এর ধরন</TableHead><TableHead>শিক্ষাবর্ষ</TableHead><TableHead className="text-right">পরিমাণ</TableHead><TableHead>অবস্থা</TableHead><TableHead className="text-right">অ্যাকশন</TableHead></TableRow></TableHeader>
               <TableBody>
                 {structures.isPending ? <TableRow><TableCell colSpan={6}><EmptyFinanceRows>ফি কাঠামো লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
-                  structureRows.filter((row) => !search.trim() || `${classMap.get(row.classId)?.name ?? ""} ${feeTypes[row.feeType]} ${row.academicYear}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).length === 0 ? <TableRow><TableCell colSpan={6}><EmptyFinanceRows>এই পৃষ্ঠায় কোনো ফি কাঠামো নেই।</EmptyFinanceRows></TableCell></TableRow> :
-                  structureRows.filter((row) => !search.trim() || `${classMap.get(row.classId)?.name ?? ""} ${feeTypes[row.feeType]} ${row.academicYear}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).map((row) => <TableRow key={row.id}>
-                    <TableCell className="text-xs font-semibold">{classMap.get(row.classId)?.name ?? "ক্লাস তথ্য নেই"}</TableCell>
+                  visibleStructureRows.length === 0 ? <TableRow><TableCell colSpan={6}><EmptyFinanceRows>কোনো ফি কাঠামো পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
+                  visibleStructureRows.map((row) => <TableRow key={row.id}>
+                    <TableCell className="text-xs font-semibold">{classLabel(classMap.get(row.classId))}</TableCell>
                     <TableCell className="text-xs">{feeTypes[row.feeType]}</TableCell>
                     <TableCell className="text-xs">{row.academicYear}</TableCell>
                     <TableCell className="whitespace-nowrap text-right text-xs font-bold">{formatTaka(Number(row.amount))}</TableCell>
@@ -412,9 +519,9 @@ export function FeesPage() {
         </div>
         <PageControls
           page={currentPage}
-          pageCount={currentList.data?.pagination.pageCount ?? 0}
+          pageCount={currentPageCount}
           onChange={setCurrentPage}
-          disabled={currentList.isPending}
+          disabled={payments.isPending || dues.isPending || structures.isPending}
         />
       </FinanceTableFrame>
 
@@ -426,19 +533,97 @@ export function FeesPage() {
           </SheetHeader>
           <form key={`${formKind}-${editing ? "edit" : "new"}`} onSubmit={submit} className="space-y-3 px-4 pb-5">
             {formKind === "structure" ? <>
-              <label className="block space-y-1 text-xs">ক্লাস<select name="classId" required defaultValue={editing?.kind === "structure" ? editing.record.classId : ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>ক্লাস নির্বাচন করুন</option>{(classRows ?? []).map((record) => <option key={record.id} value={record.id}>{record.name}{record.section ? ` - ${record.section}` : ""}</option>)}</select></label>
+              <label className="block space-y-1 text-xs">ক্লাস
+                <Select
+                  name="classId"
+                  required
+                  defaultValue={editing?.kind === "structure" ? editing.record.classId : ""}
+                  itemToStringValue={(value) => classLabel(classMap.get(value))}
+                >
+                  <SelectTrigger className="w-full bg-white text-xs"><SelectValue placeholder="ক্লাস নির্বাচন করুন" /></SelectTrigger>
+                  <SelectContent>
+                    {(classRows ?? []).map((record) => (
+                      <SelectItem key={record.id} value={record.id}>{classLabel(record)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
               <label className="block space-y-1 text-xs">ফি-এর ধরন<select name="feeType" required defaultValue={editing?.kind === "structure" ? editing.record.feeType : "monthly"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{Object.entries(feeTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
               <label className="block space-y-1 text-xs">শিক্ষাবর্ষ<Input name="academicYear" required defaultValue={editing?.kind === "structure" ? editing.record.academicYear : new Date().getFullYear().toString()} className="bg-white" /></label>
               <label className="block space-y-1 text-xs">পরিমাণ (টাকা)<Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={editing?.kind === "structure" ? editing.record.amount : ""} className="bg-white" /></label>
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="isActive" defaultChecked={editing?.kind === "structure" ? editing.record.isActive : true} /> সক্রিয় ফি কাঠামো</label>
             </> : formKind === "due" ? <>
-              <label className="block space-y-1 text-xs">শিক্ষার্থী<select name="studentId" required defaultValue={editing?.kind === "due" ? editing.record.studentId : ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>শিক্ষার্থী নির্বাচন করুন</option>{(studentRows ?? []).map((student) => <option key={student.id} value={student.id}>{student.nameBn || student.name} · {student.studentId}</option>)}</select></label>
-              <label className="block space-y-1 text-xs">ফি কাঠামো<select name="feeStructureId" required defaultValue={editing?.kind === "due" ? editing.record.feeStructureId : ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>ফি কাঠামো নির্বাচন করুন</option>{(structures.data?.data as FeeStructure[] | undefined ?? []).map((record) => <option key={record.id} value={record.id}>{classMap.get(record.classId)?.name ?? "ক্লাস"} · {feeTypes[record.feeType]} · {formatTaka(Number(record.amount))}</option>)}</select></label>
+              <label className="block space-y-1 text-xs">শিক্ষার্থী
+                <Select
+                  name="studentId"
+                  required
+                  defaultValue={editing?.kind === "due" ? editing.record.studentId : ""}
+                  itemToStringValue={(value) => {
+                    const student = studentMap.get(value);
+                    return student ? `${student.nameBn || student.name} · ${student.studentId}` : "";
+                  }}
+                >
+                  <SelectTrigger className="w-full bg-white text-xs"><SelectValue placeholder="শিক্ষার্থী নির্বাচন করুন" /></SelectTrigger>
+                  <SelectContent>
+                    {(studentRows ?? []).map((student) => (
+                      <SelectItem key={student.id} value={student.id}>{student.nameBn || student.name} · {student.studentId}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="block space-y-1 text-xs">ফি কাঠামো
+                <Select
+                  name="feeStructureId"
+                  required
+                  defaultValue={editing?.kind === "due" ? editing.record.feeStructureId : ""}
+                  itemToStringValue={(value) => {
+                    const structure = structureMap.get(value);
+                    return structure
+                      ? `${classLabel(classMap.get(structure.classId))} · ${feeTypes[structure.feeType]} · ${formatTaka(Number(structure.amount))}`
+                      : "";
+                  }}
+                >
+                  <SelectTrigger className="w-full bg-white text-xs"><SelectValue placeholder="ফি কাঠামো নির্বাচন করুন" /></SelectTrigger>
+                  <SelectContent>
+                    {structureRows.map((record) => (
+                      <SelectItem key={record.id} value={record.id}>
+                        {classLabel(classMap.get(record.classId))} · {feeTypes[record.feeType]} · {formatTaka(Number(record.amount))}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
               <label className="block space-y-1 text-xs">ধার্য পরিমাণ (টাকা)<Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={editing?.kind === "due" ? editing.record.amount : ""} className="bg-white" /></label>
               <label className="block space-y-1 text-xs">পরিশোধের শেষ তারিখ<Input name="dueDate" type="date" required defaultValue={editing?.kind === "due" ? editing.record.dueDate.slice(0, 10) : ""} className="bg-white" /></label>
               <label className="block space-y-1 text-xs">অবস্থা<select name="status" required defaultValue={editing?.kind === "due" ? editing.record.status : "pending"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{Object.entries(feeStatuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
             </> : <>
-              <label className="block space-y-1 text-xs">শিক্ষার্থী ফি<select name="studentFeeId" required defaultValue={editing?.kind === "payment" ? editing.record.studentFeeId : ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>বকেয়া ফি নির্বাচন করুন</option>{dueRows.filter((due) => due.status !== "paid" || editing?.kind === "payment" && editing.record.studentFeeId === due.id).map((due) => { const student = studentMap.get(due.studentId); return <option key={due.id} value={due.id}>{student?.nameBn ?? student?.name ?? "শিক্ষার্থী"} · {student?.studentId ?? "ID"} · {feeStatuses[due.status]} · {formatTaka(Number(due.amount))}</option>; })}</select></label>
+              <label className="block space-y-1 text-xs">শিক্ষার্থী ফি
+                <Select
+                  name="studentFeeId"
+                  required
+                  defaultValue={editing?.kind === "payment" ? editing.record.studentFeeId : ""}
+                  itemToStringValue={(value) => {
+                    const due = dueMap.get(value);
+                    const student = due ? studentMap.get(due.studentId) : undefined;
+                    return due
+                      ? `${student?.nameBn ?? student?.name ?? "শিক্ষার্থী"} · ${student?.studentId ?? ""} · ${feeStatuses[due.status]} · ${formatTaka(Number(due.amount))}`
+                      : "";
+                  }}
+                >
+                  <SelectTrigger className="w-full bg-white text-xs"><SelectValue placeholder="বকেয়া ফি নির্বাচন করুন" /></SelectTrigger>
+                  <SelectContent>
+                    {dueRows.filter((due) =>
+                      due.status !== "paid" ||
+                      editing?.kind === "payment" && editing.record.studentFeeId === due.id,
+                    ).map((due) => {
+                      const student = studentMap.get(due.studentId);
+                      return <SelectItem key={due.id} value={due.id}>
+                        {student?.nameBn ?? student?.name ?? "শিক্ষার্থী"} · {student?.studentId ?? "ID"} · {feeStatuses[due.status]} · {formatTaka(Number(due.amount))}
+                      </SelectItem>;
+                    })}
+                  </SelectContent>
+                </Select>
+              </label>
               <label className="block space-y-1 text-xs">জমার পরিমাণ (টাকা)<Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={editing?.kind === "payment" ? editing.record.amount : ""} className="bg-white" /></label>
               <label className="block space-y-1 text-xs">পরিশোধের মাধ্যম<select name="paymentMethod" required defaultValue={editing?.kind === "payment" ? editing.record.paymentMethod : "cash"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{methods.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
               <label className="block space-y-1 text-xs">লেনদেন আইডি (ঐচ্ছিক)<Input name="transactionId" defaultValue={editing?.kind === "payment" ? editing.record.transactionId ?? "" : ""} className="bg-white" /></label>

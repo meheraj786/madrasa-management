@@ -19,10 +19,12 @@ import { getApiErrorMessage } from "@/server/api-client";
 import {
   mealAttendanceHooks,
   mealPlanHooks,
+  useAllClasses,
   useMealAttendance,
   useMealPlans,
   useMealStats,
 } from "@/hooks/api-hooks";
+import { localDate } from "@/components/academic-ui";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,7 +67,7 @@ const mealIcons = {
   dinner: MoonStar,
 } as const;
 const dateSubscribe = () => () => {};
-const getTodayIso = () => new Date().toISOString().slice(0, 10);
+const getTodayIso = () => localDate();
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat("bn-BD", {
     weekday: "long",
@@ -116,6 +118,7 @@ export function MealsPage() {
   const today = useSyncExternalStore(dateSubscribe, getTodayIso, () => "");
   const [date, setDate] = useState("");
   const [mealType, setMealType] = useState("all");
+  const [classId, setClassId] = useState("all");
   const [planPage, setPlanPage] = useState(1);
   const [attendancePage, setAttendancePage] = useState(1);
   const [search, setSearch] = useState("");
@@ -135,8 +138,10 @@ export function MealsPage() {
     limit: 10,
     date: selectedDate || undefined,
     mealType: mealType === "all" ? undefined : mealType,
+    classId: classId === "all" ? undefined : classId,
     q: search.trim() || undefined,
   });
+  const classes = useAllClasses();
   const stats = useMealStats(selectedDate);
   const removePlan = mealPlanHooks.useDelete();
   const removeAttendance = mealAttendanceHooks.useDelete();
@@ -147,7 +152,7 @@ export function MealsPage() {
     <>
       <section className="mb-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
         <Metric
-          title="আজকের খাবার পরিকল্পনা"
+          title="আজকের খাবার পরিকল্পনা (ঐচ্ছিক)"
           value={stats.data?.plannedMeals}
           note={selectedDate ? formatDate(selectedDate) : "তারিখ নির্বাচন করুন"}
           icon={CalendarDays}
@@ -176,7 +181,7 @@ export function MealsPage() {
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="flex flex-wrap items-end justify-between gap-3 p-3 sm:p-4">
-          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
               <label
                 htmlFor="mealDate"
@@ -202,6 +207,10 @@ export function MealsPage() {
               </label>
               <Select
                 value={mealType}
+                itemToStringValue={(value) => {
+                  if (value === "all") return "সকল খাবার";
+                  return mealNames[value as keyof typeof mealNames] ?? value;
+                }}
                 onValueChange={(value) => {
                   setMealType(value ?? "all");
                   setPlanPage(1);
@@ -216,6 +225,42 @@ export function MealsPage() {
                   <SelectItem value="breakfast">সকালের নাস্তা</SelectItem>
                   <SelectItem value="lunch">দুপুরের খাবার</SelectItem>
                   <SelectItem value="dinner">রাতের খাবার</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] text-muted-foreground">
+                শ্রেণি
+              </label>
+              <Select
+                value={classId}
+                disabled={classes.isPending}
+                itemToStringValue={(value) => {
+                  if (value === "all") return "সকল শ্রেণি";
+                  const selectedClass = classes.data?.data.find(
+                    (item) => item.id === value,
+                  );
+                  return selectedClass
+                    ? `${selectedClass.name}${selectedClass.section ? ` · ${selectedClass.section}` : ""} · ${selectedClass.academicYear}`
+                    : value;
+                }}
+                onValueChange={(value) => {
+                  setClassId(value ?? "all");
+                  setAttendancePage(1);
+                }}
+              >
+                <SelectTrigger className="h-9 w-full rounded-md bg-white text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">সকল শ্রেণি</SelectItem>
+                  {(classes.data?.data ?? []).map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                      {item.section ? ` · ${item.section}` : ""} ·{" "}
+                      {item.academicYear}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -234,7 +279,7 @@ export function MealsPage() {
               className="h-9 rounded-md text-[10px]"
               render={<Link href="/meals/plans/new" />}
             >
-              <Utensils /> খাবার পরিকল্পনা
+              <Utensils /> ঐচ্ছিক খাবার পরিকল্পনা
             </Button>
           </div>
         </CardContent>
@@ -419,6 +464,11 @@ export function MealsPage() {
               {getApiErrorMessage(attendance.error)}
             </p>
           )}
+          {classes.isError && (
+            <p role="alert" className="text-xs text-destructive">
+              শ্রেণির তালিকা লোড করা যায়নি: {getApiErrorMessage(classes.error)}
+            </p>
+          )}
           {removePlan.isError && (
             <p role="alert" className="text-xs text-destructive">
               {getApiErrorMessage(removePlan.error)}
@@ -463,7 +513,7 @@ export function MealsPage() {
                 ) : (
                   attendanceRows.map((row) => (
                     <TableRow key={row.id}>
-                      <TableCell>{formatDate(row.mealPlan.date)}</TableCell>
+                      <TableCell>{formatDate(row.date)}</TableCell>
                       <TableCell>
                         <span className="block font-semibold">
                           {row.student.nameBn}
@@ -472,9 +522,9 @@ export function MealsPage() {
                           {row.student.studentId}
                         </span>
                       </TableCell>
-                      <TableCell>{mealNames[row.mealPlan.mealType]}</TableCell>
+                      <TableCell>{mealNames[row.mealType]}</TableCell>
                       <TableCell className="max-w-48 truncate">
-                        {row.mealPlan.menu}
+                        {row.mealPlan?.menu ?? "—"}
                       </TableCell>
                       <TableCell>
                         <Badge

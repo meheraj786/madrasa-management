@@ -2,15 +2,18 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import {
+  Download,
   HandCoins,
   Landmark,
   Plus,
+  Printer,
   Search,
   UsersRound,
 } from "lucide-react";
-import { donationHooks } from "@/hooks/api-hooks";
+import { donationHooks, useAllDonations } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import { donationCreateSchema, type DonationCreate } from "@/validators/finance";
+import { exportCsv, matchesDatePeriod, printReport } from "@/lib/report-export";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -58,6 +61,7 @@ const donationLabels: Record<DonationCreate["donationType"], string> = {
   lillah: "লিল্লাহ",
   construction: "নির্মাণ",
   general: "সাধারণ",
+  member_fee: "সদস্য ফি",
 };
 const paymentLabels: Record<string, string> = {
   cash: "নগদ",
@@ -82,12 +86,14 @@ const formatDonationDate = (value?: string) =>
 
 export function DonationsPage() {
   const [page, setPage] = useState(1);
-  const donations = donationHooks.useList({ page, limit: 20 });
+  const donations = useAllDonations();
   const createDonation = donationHooks.useCreate();
   const updateDonation = donationHooks.useUpdate();
   const removeDonation = donationHooks.useDelete();
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
+  const [period, setPeriod] = useState<"all" | "date" | "month" | "year">("all");
+  const [periodValue, setPeriodValue] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Donation | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -104,12 +110,20 @@ export function DonationsPage() {
             .join(" ")
             .toLocaleLowerCase()
             .includes(query);
-        return matchesSearch && (type === "all" || row.donationType === type);
-      }),
-    [records, search, type],
+        const receivedAt = row.receivedAt ?? row.createdAt;
+        return matchesSearch &&
+          (type === "all" || row.donationType === type) &&
+          matchesDatePeriod(receivedAt, period, periodValue);
+      }).sort((a, b) =>
+        (b.receivedAt ?? b.createdAt ?? "").localeCompare(a.receivedAt ?? a.createdAt ?? ""),
+      ),
+    [records, search, type, period, periodValue],
   );
-  const total = (records ?? []).reduce((sum, record) => sum + Number(record.amount), 0);
-  const monthTotal = (records ?? [])
+  const pageSize = 20;
+  const pageCount = Math.ceil(rows.length / pageSize);
+  const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
+  const total = rows.reduce((sum, record) => sum + Number(record.amount), 0);
+  const monthTotal = rows
     .filter((record) => {
       const receivedAt = record.receivedAt ?? record.createdAt;
       if (!receivedAt) return false;
@@ -118,7 +132,7 @@ export function DonationsPage() {
       return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
     })
     .reduce((sum, record) => sum + Number(record.amount), 0);
-  const uniqueDonors = new Set((records ?? []).map((record) => record.donorName.trim().toLocaleLowerCase())).size;
+  const uniqueDonors = new Set(rows.map((record) => record.donorName.trim().toLocaleLowerCase())).size;
   const mutationError =
     createDonation.error ?? updateDonation.error ?? removeDonation.error;
 
@@ -159,16 +173,16 @@ export function DonationsPage() {
   return (
     <>
       <section className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <FinanceMetric title="মোট অনুদান" value={formatTaka(total)} detail="বর্তমান পৃষ্ঠার মোট" icon={HandCoins} />
+        <FinanceMetric title="মোট অনুদান" value={formatTaka(total)} detail="নির্বাচিত ফিল্টারের মোট" icon={HandCoins} />
         <FinanceMetric title="এই মাসে প্রাপ্ত" value={formatTaka(monthTotal)} detail="চলতি মাসের অনুদান" icon={Landmark} />
         <FinanceMetric title="দাতা" value={uniqueDonors.toLocaleString("bn-BD")} detail="লোড করা রেকর্ডে অনন্য দাতা" icon={UsersRound} />
       </section>
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
-        <CardContent className="grid gap-2 p-3 sm:grid-cols-[minmax(220px,1fr)_190px_auto] sm:p-4">
+        <CardContent className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_170px_140px_minmax(150px,170px)_auto_auto_auto] sm:p-4">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="বর্তমান পৃষ্ঠায় দাতা বা ফোন খুঁজুন" aria-label="অনুদান খুঁজুন" className="h-9 bg-white pl-9 text-xs" />
+            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="দাতা বা ফোন খুঁজুন" aria-label="অনুদান খুঁজুন" className="h-9 bg-white pl-9 text-xs" />
           </div>
           <Select value={type} onValueChange={(value) => { setType(value ?? "all"); setPage(1); }}>
             <SelectTrigger className="h-9 bg-white text-xs"><SelectValue /></SelectTrigger>
@@ -177,7 +191,29 @@ export function DonationsPage() {
               {Object.entries(donationLabels).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={period} onValueChange={(value) => { setPeriod((value ?? "all") as typeof period); setPeriodValue(""); setPage(1); }}>
+            <SelectTrigger className="h-9 bg-white text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">সব সময়</SelectItem>
+              <SelectItem value="date">তারিখ অনুযায়ী</SelectItem>
+              <SelectItem value="month">মাস অনুযায়ী</SelectItem>
+              <SelectItem value="year">বছর অনুযায়ী</SelectItem>
+            </SelectContent>
+          </Select>
+          {period !== "all" ? (
+            <Input
+              type={period === "year" ? "number" : period}
+              min={period === "year" ? "1900" : undefined}
+              max={period === "year" ? "2200" : undefined}
+              value={periodValue}
+              onChange={(event) => { setPeriodValue(event.target.value); setPage(1); }}
+              aria-label={period === "date" ? "অনুদানের তারিখ" : period === "month" ? "অনুদানের মাস" : "অনুদানের বছর"}
+              className="h-9 bg-white text-xs"
+            />
+          ) : <div />}
           <Button className="h-9 text-xs" onClick={() => openForm()}><Plus /> নতুন অনুদান</Button>
+          <Button variant="outline" className="h-9 text-xs" onClick={() => exportCsv("donations.csv", ["তারিখ", "দাতা", "ধরন", "মাধ্যম", "পরিমাণ", "ফোন", "মন্তব্য"], rows.map((row) => [(row.receivedAt ?? row.createdAt ?? "").slice(0, 10), row.donorName, donationLabels[row.donationType], paymentLabels[row.paymentMethod] ?? row.paymentMethod, Number(row.amount), row.donorPhone ?? "", row.remarks ?? ""]))}><Download /> Export CSV</Button>
+          <Button variant="outline" className="h-9 text-xs" onClick={() => printReport("অনুদানের হিসাব", ["তারিখ", "দাতা", "ধরন", "মাধ্যম", "পরিমাণ", "ফোন", "মন্তব্য"], rows.map((row) => [(row.receivedAt ?? row.createdAt ?? "").slice(0, 10), row.donorName, donationLabels[row.donationType], paymentLabels[row.paymentMethod] ?? row.paymentMethod, formatTaka(Number(row.amount)), row.donorPhone ?? "", row.remarks ?? ""]))}><Printer /> প্রিন্ট</Button>
         </CardContent>
       </Card>
 
@@ -192,8 +228,8 @@ export function DonationsPage() {
             </TableRow></TableHeader>
             <TableBody>
               {donations.isPending ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>অনুদানের তথ্য লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
-                rows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো অনুদানের রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
-                rows.map((row) => <TableRow key={row.id}>
+                pageRows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো অনুদানের রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
+                pageRows.map((row) => <TableRow key={row.id}>
                   <TableCell className="whitespace-nowrap text-xs">{formatDonationDate(row.receivedAt ?? row.createdAt)}</TableCell>
                   <TableCell className="min-w-36"><span className="block text-xs font-semibold">{row.donorName}</span><span className="text-[10px] text-muted-foreground">{row.donorPhone || "ফোন দেওয়া হয়নি"}</span></TableCell>
                   <TableCell><span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px]">{donationLabels[row.donationType]}</span></TableCell>
@@ -207,7 +243,7 @@ export function DonationsPage() {
         </div>
         <FinancePagination
           page={page}
-          pageCount={donations.data?.pagination.pageCount ?? 0}
+          pageCount={pageCount}
           onChange={setPage}
           disabled={donations.isPending}
         />

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
+import { ChevronDownIcon, CheckIcon, ChevronUpIcon, SearchIcon } from "lucide-react"
 
 const Select = SelectPrimitive.Root
 
@@ -69,6 +69,52 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
+  const [search, setSearch] = React.useState("")
+
+  const getNodeText = (node: React.ReactNode): string => {
+    if (typeof node === "string" || typeof node === "number") return String(node)
+    if (Array.isArray(node)) return node.map(getNodeText).join(" ")
+    if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+      return getNodeText(node.props.children)
+    }
+    return ""
+  }
+
+  const filterChildren = (items: React.ReactNode): React.ReactNode => {
+    const normalizedQuery = search.trim().toLowerCase()
+
+    if (!normalizedQuery) return items
+
+    const walk = (node: React.ReactNode): React.ReactNode => {
+      if (!React.isValidElement<{ children?: React.ReactNode }>(node)) return null
+
+      const element = node as React.ReactElement<{ children?: React.ReactNode }>
+
+      if (element.type === SelectGroup || element.type === SelectPrimitive.Group) {
+        const filteredGroupChildren = filterChildren(element.props.children)
+        return filteredGroupChildren ? React.cloneElement(element, { children: filteredGroupChildren }) : null
+      }
+
+      const text = getNodeText(element.props.children)
+      if (element.type === SelectItem || element.type === SelectPrimitive.Item) {
+        return text.toLowerCase().includes(normalizedQuery) ? element : null
+      }
+
+      if (element.props.children) {
+        const filteredChildren = filterChildren(element.props.children)
+        if (filteredChildren) return React.cloneElement(element, { children: filteredChildren })
+      }
+
+      return element
+    }
+
+    return React.Children.toArray(items)
+      .map(walk)
+      .filter(Boolean)
+  }
+
+  const filteredChildren = React.Children.toArray(filterChildren(children))
+
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
@@ -85,8 +131,27 @@ function SelectContent({
           className={cn("relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
           {...props}
         >
+          <div className="sticky top-0 z-10 border-b border-border bg-popover/95 p-2 backdrop-blur-sm">
+            <label className="relative block">
+              <span className="sr-only">Search options</span>
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                aria-label="Search options"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="খুঁজুন..."
+                className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-2 text-xs outline-none ring-0 placeholder:text-muted-foreground focus:border-ring"
+              />
+            </label>
+          </div>
           <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
+          <SelectPrimitive.List>
+            {filteredChildren.length === 0 ? (
+              <div className="px-3 py-2 text-xs text-muted-foreground">কোনো বিকল্প পাওয়া যায়নি</div>
+            ) : (
+              filteredChildren
+            )}
+          </SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>

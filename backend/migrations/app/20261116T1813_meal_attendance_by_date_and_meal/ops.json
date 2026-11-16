@@ -1,0 +1,516 @@
+[
+  {
+    "id": "dropConstraint.meal_attendance.meal_attendance_student_id_meal_plan_id_key",
+    "label": "Drop constraint \"meal_attendance_student_id_meal_plan_id_key\" on \"meal_attendance\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "meal_attendance_student_id_meal_plan_id_key",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"meal_attendance_student_id_meal_plan_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_meal_plan_id_key",
+          "public",
+          "\"public\".\"meal_attendance\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"meal_attendance_student_id_meal_plan_id_key\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"meal_attendance_student_id_meal_plan_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" DROP CONSTRAINT \"meal_attendance_student_id_meal_plan_id_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"meal_attendance_student_id_meal_plan_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_meal_plan_id_key",
+          "public",
+          "\"public\".\"meal_attendance\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"meal_attendance_student_id_meal_plan_id_key\" on \"meal_attendance\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.meal_attendance.date",
+    "label": "Add column \"date\" to \"meal_attendance\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "date",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"date\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "date"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"date\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"date\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" ADD COLUMN \"date\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"date\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "date"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"date\" on \"meal_attendance\""
+        }
+      },
+      {
+        "description": "verify column \"date\" has type \"date\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "date",
+          "date"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-meal_attendance-date",
+    "label": "Data transform: backfill-meal_attendance-date",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "date",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-meal_attendance-date has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"meal_attendance\" WHERE \"date\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-meal_attendance-date",
+        "sql": "UPDATE public.meal_attendance AS attendance SET date = plans.date FROM public.meal_plans AS plans WHERE attendance.meal_plan_id = plans.id AND attendance.date IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-meal_attendance-date resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"meal_attendance\" WHERE \"date\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "meal_attendance",
+            "column": "date",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.meal_attendance.date",
+    "label": "Set NOT NULL on \"meal_attendance\".\"date\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "date",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"date\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "date"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"date\" on \"meal_attendance\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"date\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"meal_attendance\" WHERE \"date\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "meal_attendance",
+            "column": "date",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"date\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" ALTER COLUMN \"date\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"date\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "date",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.meal_attendance.meal_type",
+    "label": "Add column \"meal_type\" to \"meal_attendance\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meal_type",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"meal_type\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "meal_type"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"meal_type\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"meal_type\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" ADD COLUMN \"meal_type\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"meal_type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "meal_type"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"meal_type\" on \"meal_attendance\""
+        }
+      },
+      {
+        "description": "verify column \"meal_type\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "meal_type",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-meal_attendance-meal_type",
+    "label": "Data transform: backfill-meal_attendance-meal_type",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meal_type",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-meal_attendance-meal_type has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"meal_attendance\" WHERE \"meal_type\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-meal_attendance-meal_type",
+        "sql": "UPDATE public.meal_attendance AS attendance SET meal_type = plans.meal_type FROM public.meal_plans AS plans WHERE attendance.meal_plan_id = plans.id AND attendance.meal_type IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-meal_attendance-meal_type resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"meal_attendance\" WHERE \"meal_type\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "meal_attendance",
+            "column": "meal_type",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.meal_attendance.meal_type",
+    "label": "Set NOT NULL on \"meal_attendance\".\"meal_type\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meal_type",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"meal_type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "meal_type"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"meal_type\" on \"meal_attendance\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"meal_type\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"meal_attendance\" WHERE \"meal_type\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "meal_attendance",
+            "column": "meal_type",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"meal_type\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" ALTER COLUMN \"meal_type\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"meal_type\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "meal_type",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.meal_attendance.meal_plan_id",
+    "label": "Drop NOT NULL on \"meal_attendance\".\"meal_plan_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meal_plan_id",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"meal_plan_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "meal_plan_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"meal_plan_id\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"meal_plan_id\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" ALTER COLUMN \"meal_plan_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"meal_plan_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "meal_attendance",
+          "meal_plan_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.meal_attendance.meal_attendance_meal_type_check_b69949a1",
+    "label": "Add check constraint \"meal_attendance_meal_type_check_b69949a1\" on \"meal_attendance\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "meal_attendance_meal_type_check_b69949a1",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"meal_attendance_meal_type_check_b69949a1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meal_attendance_meal_type_check_b69949a1",
+          "public",
+          "\"public\".\"meal_attendance\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"meal_attendance_meal_type_check_b69949a1\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"meal_attendance_meal_type_check_b69949a1\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" ADD CONSTRAINT \"meal_attendance_meal_type_check_b69949a1\" CHECK (\"meal_type\" IN ('breakfast', 'lunch', 'dinner'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"meal_attendance_meal_type_check_b69949a1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "meal_attendance_meal_type_check_b69949a1",
+          "public",
+          "\"public\".\"meal_attendance\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.meal_attendance.meal_attendance_student_id_date_meal_type_key",
+    "label": "Add unique constraint on \"meal_attendance\" (student_id, date, meal_type)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "meal_attendance_student_id_date_meal_type_key",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"meal_attendance_student_id_date_meal_type_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_date_meal_type_key",
+          "public",
+          "\"public\".\"meal_attendance\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"meal_attendance_student_id_date_meal_type_key\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"meal_attendance_student_id_date_meal_type_key\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" ADD CONSTRAINT \"meal_attendance_student_id_date_meal_type_key\" UNIQUE (\"student_id\", \"date\", \"meal_type\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"meal_attendance_student_id_date_meal_type_key\" exists on (student_id, date, meal_type)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_date_meal_type_key",
+          "public",
+          "\"public\".\"meal_attendance\"",
+          "u",
+          "[\"student_id\",\"date\",\"meal_type\"]"
+        ]
+      }
+    ]
+  }
+]

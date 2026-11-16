@@ -101,6 +101,12 @@ export function ClassSubjectForm({
             </Label>
             <Select
               value={selectedClass || "empty"}
+              itemToStringValue={(value) => {
+                const item = classes.data?.data.find((record) => record.id === value);
+                return item
+                  ? `${item.name}${item.section ? ` · ${item.section}` : ""} · ${item.academicYear}`
+                  : "শ্রেণি নির্বাচন করুন";
+              }}
               onValueChange={(value) =>
                 form.setValue(
                   "classId",
@@ -135,6 +141,10 @@ export function ClassSubjectForm({
             </Label>
             <Select
               value={selectedSubject || "empty"}
+              itemToStringValue={(value) => {
+                const item = subjects.data?.data.find((record) => record.id === value);
+                return item ? `${item.name} · ${item.code}` : "বিষয় নির্বাচন করুন";
+              }}
               onValueChange={(value) =>
                 form.setValue(
                   "subjectId",
@@ -167,6 +177,10 @@ export function ClassSubjectForm({
             </Label>
             <Select
               value={selectedTeacher || "empty"}
+              itemToStringValue={(value) => {
+                const item = teachers.data?.data.find((record) => record.id === value);
+                return item ? `${item.nameBn} · ${item.designation}` : "শিক্ষক নির্বাচন করুন";
+              }}
               onValueChange={(value) =>
                 form.setValue(
                   "teacherId",

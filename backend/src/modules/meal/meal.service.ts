@@ -50,6 +50,7 @@ type MealAttendanceListQuery = {
   limit: number;
   date?: string;
   mealType?: "breakfast" | "lunch" | "dinner";
+  classId?: string;
   studentId?: string;
   status?: "eaten" | "skipped" | "absent";
   q?: string;
@@ -60,21 +61,19 @@ export const listMealAttendance = async ({
   limit,
   date,
   mealType,
+  classId,
   studentId,
   status,
   q,
 }: MealAttendanceListQuery) => {
-  let mealPlanIds: string[] | undefined;
-  if (date || mealType) {
-    let plans = db.orm.public.MealPlan;
-    if (date) plans = plans.where({ date });
-    if (mealType) plans = plans.where({ mealType });
-    mealPlanIds = (await plans.select("id").all()).map((plan) => plan.id);
-  }
-
   let studentIds: string[] | undefined;
-  if (q) {
+  if (classId) {
     studentIds = (
+      await db.orm.public.Student.where({ classId }).select("id").all()
+    ).map((student) => student.id);
+  }
+  if (q) {
+    const matchingStudentIds = (
       await db.orm.public.Student.where((student) =>
         or(
           student.name.ilike(`%${q}%`),
@@ -85,11 +84,14 @@ export const listMealAttendance = async ({
         .select("id")
         .all()
     ).map((student) => student.id);
+    studentIds = studentIds
+      ? studentIds.filter((id) => matchingStudentIds.includes(id))
+      : matchingStudentIds;
   }
 
   let records = db.orm.public.MealAttendance;
-  if (mealPlanIds)
-    records = records.where((record) => record.mealPlanId.in(mealPlanIds));
+  if (date) records = records.where({ date });
+  if (mealType) records = records.where({ mealType });
   if (studentId) records = records.where({ studentId });
   if (status) records = records.where({ status });
   if (studentIds)
@@ -103,7 +105,7 @@ export const listMealAttendance = async ({
       .include("mealPlan", (plan) =>
         plan.select("id", "date", "mealType", "menu"),
       )
-      .orderBy((record) => record.createdAt.desc())
+      .orderBy((record) => record.date.desc())
       .limit(limit)
       .offset((page - 1) * limit)
       .all(),
@@ -114,21 +116,8 @@ export const listMealAttendance = async ({
 
 export const getMealStats = async (date: string) => {
   const plans = await db.orm.public.MealPlan.where({ date }).select("id").all();
-  const planIds = plans.map((plan) => plan.id);
-  if (planIds.length === 0) {
-    return {
-      date,
-      plannedMeals: 0,
-      eaten: 0,
-      skipped: 0,
-      absent: 0,
-      totalAttendance: 0,
-    };
-  }
   const filter = (status: "eaten" | "skipped" | "absent") =>
-    db.orm.public.MealAttendance.where((record) =>
-      record.mealPlanId.in(planIds),
-    ).where({ status });
+    db.orm.public.MealAttendance.where({ date, status });
   const [eaten, skipped, absent] = await Promise.all([
     filter("eaten").aggregate((result) => ({ total: result.count() })),
     filter("skipped").aggregate((result) => ({ total: result.count() })),

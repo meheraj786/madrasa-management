@@ -1,10 +1,19 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Banknote, ClipboardList, Plus, Search, Wallet } from "lucide-react";
-import { expenseHooks } from "@/hooks/api-hooks";
+import {
+  Banknote,
+  ClipboardList,
+  Download,
+  Plus,
+  Printer,
+  Search,
+  Wallet,
+} from "lucide-react";
+import { expenseHooks, useAllExpenses } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import { expenseCreateSchema, type ExpenseCreate } from "@/validators/finance";
+import { exportCsv, matchesDatePeriod, printReport } from "@/lib/report-export";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -60,12 +69,14 @@ const methodLabels: Record<string, string> = Object.fromEntries(methods);
 
 export function ExpensesPage() {
   const [page, setPage] = useState(1);
-  const expenses = expenseHooks.useList({ page, limit: 20 });
+  const expenses = useAllExpenses();
   const createExpense = expenseHooks.useCreate();
   const updateExpense = expenseHooks.useUpdate();
   const removeExpense = expenseHooks.useDelete();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [period, setPeriod] = useState<"all" | "date" | "month" | "year">("all");
+  const [periodValue, setPeriodValue] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -75,10 +86,14 @@ export function ExpensesPage() {
   const rows = useMemo(() => (records ?? []).filter((row) => {
     const query = search.trim().toLocaleLowerCase();
     return (!query || `${row.title} ${row.remarks ?? ""}`.toLocaleLowerCase().includes(query)) &&
-      (category === "all" || row.category === category);
-  }), [records, search, category]);
-  const total = (records ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
-  const currentMonthTotal = (records ?? []).filter((row) => {
+      (category === "all" || row.category === category) &&
+      matchesDatePeriod(row.expenseDate, period, periodValue);
+  }).sort((a, b) => b.expenseDate.localeCompare(a.expenseDate)), [records, search, category, period, periodValue]);
+  const pageSize = 20;
+  const pageCount = Math.ceil(rows.length / pageSize);
+  const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
+  const total = rows.reduce((sum, row) => sum + Number(row.amount), 0);
+  const currentMonthTotal = rows.filter((row) => {
     const date = new Date(`${row.expenseDate.slice(0, 10)}T00:00:00`);
     const now = new Date();
     return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
@@ -119,16 +134,38 @@ export function ExpensesPage() {
       </section>
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
-        <CardContent className="grid gap-2 p-3 sm:grid-cols-[minmax(220px,1fr)_190px_auto] sm:p-4">
+        <CardContent className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_170px_140px_minmax(150px,170px)_auto_auto_auto] sm:p-4">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="বর্তমান পৃষ্ঠায় বিবরণ খুঁজুন" aria-label="ব্যয় খুঁজুন" className="h-9 bg-white pl-9 text-xs" />
+            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="বিবরণ খুঁজুন" aria-label="ব্যয় খুঁজুন" className="h-9 bg-white pl-9 text-xs" />
           </div>
           <Select value={category} onValueChange={(value) => { setCategory(value ?? "all"); setPage(1); }}>
             <SelectTrigger className="h-9 bg-white text-xs"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="all">সকল খাত</SelectItem>{Object.entries(categories).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent>
           </Select>
+          <Select value={period} onValueChange={(value) => { setPeriod((value ?? "all") as typeof period); setPeriodValue(""); setPage(1); }}>
+            <SelectTrigger className="h-9 bg-white text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">সব সময়</SelectItem>
+              <SelectItem value="date">তারিখ অনুযায়ী</SelectItem>
+              <SelectItem value="month">মাস অনুযায়ী</SelectItem>
+              <SelectItem value="year">বছর অনুযায়ী</SelectItem>
+            </SelectContent>
+          </Select>
+          {period !== "all" ? (
+            <Input
+              type={period === "year" ? "number" : period}
+              min={period === "year" ? "1900" : undefined}
+              max={period === "year" ? "2200" : undefined}
+              value={periodValue}
+              onChange={(event) => { setPeriodValue(event.target.value); setPage(1); }}
+              aria-label={period === "date" ? "ব্যয়ের তারিখ" : period === "month" ? "ব্যয়ের মাস" : "ব্যয়ের বছর"}
+              className="h-9 bg-white text-xs"
+            />
+          ) : <div />}
           <Button className="h-9 text-xs" onClick={() => openForm()}><Plus /> নতুন ব্যয়</Button>
+          <Button variant="outline" className="h-9 text-xs" onClick={() => exportCsv("expenses.csv", ["তারিখ", "খাত", "বিবরণ", "মাধ্যম", "পরিমাণ", "মন্তব্য"], rows.map((row) => [row.expenseDate.slice(0, 10), categories[row.category], row.title, methodLabels[row.paymentMethod] ?? row.paymentMethod, Number(row.amount), row.remarks ?? ""]))}><Download /> Export CSV</Button>
+          <Button variant="outline" className="h-9 text-xs" onClick={() => printReport("ব্যয়ের খতিয়ান", ["তারিখ", "খাত", "বিবরণ", "মাধ্যম", "পরিমাণ", "মন্তব্য"], rows.map((row) => [row.expenseDate.slice(0, 10), categories[row.category], row.title, methodLabels[row.paymentMethod] ?? row.paymentMethod, formatTaka(Number(row.amount)), row.remarks ?? ""]))}><Printer /> প্রিন্ট</Button>
         </CardContent>
       </Card>
       {expenses.isError && <div className="mb-3"><FinanceNotice error message={getApiErrorMessage(expenses.error)} /></div>}
@@ -140,8 +177,8 @@ export function ExpensesPage() {
             <TableHeader><TableRow><TableHead>তারিখ</TableHead><TableHead>খাত</TableHead><TableHead>ব্যয়ের বিবরণ</TableHead><TableHead>পরিশোধের মাধ্যম</TableHead><TableHead className="text-right">পরিমাণ</TableHead><TableHead>মন্তব্য</TableHead><TableHead className="text-right">অ্যাকশন</TableHead></TableRow></TableHeader>
             <TableBody>
               {expenses.isPending ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>ব্যয়ের তথ্য লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
-                rows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো ব্যয়ের রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
-                rows.map((row) => <TableRow key={row.id}>
+                pageRows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো ব্যয়ের রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
+                pageRows.map((row) => <TableRow key={row.id}>
                   <TableCell className="whitespace-nowrap text-xs">{new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${row.expenseDate.slice(0, 10)}T00:00:00`))}</TableCell>
                   <TableCell><span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px]">{categories[row.category]}</span></TableCell>
                   <TableCell className="min-w-44 text-xs font-semibold">{row.title}</TableCell>
@@ -155,7 +192,7 @@ export function ExpensesPage() {
         </div>
         <FinancePagination
           page={page}
-          pageCount={expenses.data?.pagination.pageCount ?? 0}
+          pageCount={pageCount}
           onChange={setPage}
           disabled={expenses.isPending}
         />

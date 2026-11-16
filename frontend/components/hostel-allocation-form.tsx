@@ -5,8 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, LoaderCircle, Save } from "lucide-react";
 import {
-  studentHooks,
   studentHostelHooks,
+  useAllStudents,
   useHostelRooms,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
@@ -33,11 +33,7 @@ export function HostelAllocationForm({
   initialAllocation?: StudentHostelCreate & { id: string };
 }) {
   const router = useRouter();
-  const students = studentHooks.useList({
-    page: 1,
-    limit: 100,
-    isActive: true,
-  });
+  const students = useAllStudents();
   const roomOptions = useHostelRooms({ page: 1, limit: 100, isActive: true });
   const createAllocation = studentHostelHooks.useCreate();
   const updateAllocation = studentHostelHooks.useUpdate();
@@ -68,6 +64,11 @@ export function HostelAllocationForm({
   const availableRooms = (roomOptions.data?.data ?? []).filter(
     (room) =>
       room.id === initialAllocation?.roomId || room.allocations < room.capacity,
+  );
+  const residentialStudents = (students.data?.data ?? []).filter(
+    (student) =>
+      student.isActive &&
+      student.residentialType === "residential",
   );
 
   const onSubmit = (input: StudentHostelCreate) => {
@@ -105,6 +106,15 @@ export function HostelAllocationForm({
             </Label>
             <Select
               value={studentId || "empty"}
+              itemToStringValue={(value) => {
+                if (value === "empty") return "শিক্ষার্থী নির্বাচন করুন";
+                const student = students.data?.data.find(
+                  (item) => item.id === value,
+                );
+                return student
+                  ? `${student.nameBn || student.name} · ${student.studentId}`
+                  : value;
+              }}
               onValueChange={(value) =>
                 form.setValue(
                   "studentId",
@@ -118,9 +128,9 @@ export function HostelAllocationForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="empty">শিক্ষার্থী নির্বাচন করুন</SelectItem>
-                {(students.data?.data ?? []).map((student) => (
+                {residentialStudents.map((student) => (
                   <SelectItem key={student.id} value={student.id}>
-                    {student.nameBn} · {student.studentId}
+                    {student.nameBn || student.name} · {student.studentId}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -137,6 +147,11 @@ export function HostelAllocationForm({
             </Label>
             <Select
               value={roomId || "empty"}
+              itemToStringValue={(value) => {
+                if (value === "empty") return "কক্ষ নির্বাচন করুন";
+                const room = availableRooms.find((item) => item.id === value);
+                return room ? `কক্ষ ${room.roomNumber}` : value;
+              }}
               onValueChange={(value) =>
                 form.setValue(
                   "roomId",

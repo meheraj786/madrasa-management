@@ -11,6 +11,7 @@ export const donationCreateSchema = z.object({
     "lillah",
     "construction",
     "general",
+    "member_fee",
   ]),
   paymentMethod: z.string().trim().min(1),
   receivedAt: dateTimeSchema.optional(),

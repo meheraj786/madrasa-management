@@ -12,7 +12,9 @@ export const mealPlanUpdateSchema = mealPlanCreateSchema
 
 export const mealAttendanceCreateSchema = z.object({
   studentId: uuidSchema,
-  mealPlanId: uuidSchema,
+  date: dateSchema,
+  mealType: z.enum(["breakfast", "lunch", "dinner"]),
+  mealPlanId: uuidSchema.optional(),
   status: z.enum(["eaten", "skipped", "absent"]),
 });
 export const mealAttendanceUpdateSchema = mealAttendanceCreateSchema
@@ -41,6 +43,7 @@ export const mealPlanListItemSchema = mealPlanCreateSchema.extend({
 export const mealAttendanceListItemSchema = mealAttendanceCreateSchema.extend({
   id: uuidSchema,
   createdAt: dateTimeSchema,
+  mealPlanId: uuidSchema.nullable().optional(),
   student: z.object({
     id: uuidSchema,
     studentId: z.string(),
@@ -48,12 +51,14 @@ export const mealAttendanceListItemSchema = mealAttendanceCreateSchema.extend({
     nameBn: z.string(),
     classId: uuidSchema,
   }),
-  mealPlan: z.object({
-    id: uuidSchema,
-    date: dateSchema,
-    mealType: z.enum(["breakfast", "lunch", "dinner"]),
-    menu: z.string(),
-  }),
+  mealPlan: z
+    .object({
+      id: uuidSchema,
+      date: dateSchema,
+      mealType: z.enum(["breakfast", "lunch", "dinner"]),
+      menu: z.string(),
+    })
+    .nullable(),
 });
 
 export type MealPlanCreate = z.output<typeof mealPlanCreateSchema>;

@@ -1,0 +1,347 @@
+[
+  {
+    "id": "table.exam_schedules",
+    "label": "Create table \"exam_schedules\"",
+    "summary": "Creates table \"exam_schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"exam_schedules\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"exam_schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"exam_schedules\"",
+        "sql": "CREATE TABLE \"public\".\"exam_schedules\" (\n  \"academic_year\" text NOT NULL,\n  \"class_id\" uuid NOT NULL,\n  \"end_time\" time NOT NULL,\n  \"exam_date\" date NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"start_time\" time NOT NULL,\n  \"subject_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"exam_schedules\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"exam_schedules\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.exam_schedules.exam_schedules_name_class_id_subject_id_academic_year_key",
+    "label": "Add unique constraint on \"exam_schedules\" (name, class_id, subject_id, academic_year)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "exam_schedules_name_class_id_subject_id_academic_year_key",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"exam_schedules_name_class_id_subject_id_academic_year_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_schedules_name_class_id_subject_id_academic_year_key",
+          "public",
+          "\"public\".\"exam_schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"exam_schedules_name_class_id_subject_id_academic_year_key\" on \"exam_schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"exam_schedules_name_class_id_subject_id_academic_year_key\"",
+        "sql": "ALTER TABLE \"public\".\"exam_schedules\" ADD CONSTRAINT \"exam_schedules_name_class_id_subject_id_academic_year_key\" UNIQUE (\"name\", \"class_id\", \"subject_id\", \"academic_year\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"exam_schedules_name_class_id_subject_id_academic_year_key\" exists on (name, class_id, subject_id, academic_year)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "exam_schedules_name_class_id_subject_id_academic_year_key",
+          "public",
+          "\"public\".\"exam_schedules\"",
+          "u",
+          "[\"name\",\"class_id\",\"subject_id\",\"academic_year\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.exam_schedules.exam_schedules_class_id_academic_year_idx_41bc8e81",
+    "label": "Create index \"exam_schedules_class_id_academic_year_idx_41bc8e81\" on \"exam_schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "exam_schedules_class_id_academic_year_idx_41bc8e81",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"exam_schedules_class_id_academic_year_idx_41bc8e81\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules_class_id_academic_year_idx_41bc8e81\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"exam_schedules_class_id_academic_year_idx_41bc8e81\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"exam_schedules_class_id_academic_year_idx_41bc8e81\"",
+        "sql": "CREATE INDEX \"exam_schedules_class_id_academic_year_idx_41bc8e81\" ON \"public\".\"exam_schedules\" (\"class_id\", \"academic_year\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"exam_schedules_class_id_academic_year_idx_41bc8e81\" exists on \"exam_schedules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules_class_id_academic_year_idx_41bc8e81\"",
+          "i",
+          "I",
+          "\"public\".\"exam_schedules\"",
+          "btree",
+          "[\"class_id\",\"academic_year\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.exam_schedules.exam_schedules_class_id_idx_0031a3d7",
+    "label": "Create index \"exam_schedules_class_id_idx_0031a3d7\" on \"exam_schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "exam_schedules_class_id_idx_0031a3d7",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"exam_schedules_class_id_idx_0031a3d7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules_class_id_idx_0031a3d7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"exam_schedules_class_id_idx_0031a3d7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"exam_schedules_class_id_idx_0031a3d7\"",
+        "sql": "CREATE INDEX \"exam_schedules_class_id_idx_0031a3d7\" ON \"public\".\"exam_schedules\" (\"class_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"exam_schedules_class_id_idx_0031a3d7\" exists on \"exam_schedules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules_class_id_idx_0031a3d7\"",
+          "i",
+          "I",
+          "\"public\".\"exam_schedules\"",
+          "btree",
+          "[\"class_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.exam_schedules.exam_schedules_subject_id_idx_89a59b1c",
+    "label": "Create index \"exam_schedules_subject_id_idx_89a59b1c\" on \"exam_schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "exam_schedules_subject_id_idx_89a59b1c",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"exam_schedules_subject_id_idx_89a59b1c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules_subject_id_idx_89a59b1c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"exam_schedules_subject_id_idx_89a59b1c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"exam_schedules_subject_id_idx_89a59b1c\"",
+        "sql": "CREATE INDEX \"exam_schedules_subject_id_idx_89a59b1c\" ON \"public\".\"exam_schedules\" (\"subject_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"exam_schedules_subject_id_idx_89a59b1c\" exists on \"exam_schedules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"exam_schedules_subject_id_idx_89a59b1c\"",
+          "i",
+          "I",
+          "\"public\".\"exam_schedules\"",
+          "btree",
+          "[\"subject_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.exam_schedules.exam_schedules_class_id_fkey",
+    "label": "Add foreign key \"exam_schedules_class_id_fkey\" on \"exam_schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_schedules_class_id_fkey",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"exam_schedules_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_schedules_class_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"exam_schedules_class_id_fkey\" on \"exam_schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"exam_schedules_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_schedules\"\nADD CONSTRAINT \"exam_schedules_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"exam_schedules_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "exam_schedules_class_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.exam_schedules.exam_schedules_subject_id_fkey",
+    "label": "Add foreign key \"exam_schedules_subject_id_fkey\" on \"exam_schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_schedules_subject_id_fkey",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"exam_schedules_subject_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_schedules_subject_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"exam_schedules_subject_id_fkey\" on \"exam_schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"exam_schedules_subject_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_schedules\"\nADD CONSTRAINT \"exam_schedules_subject_id_fkey\"\nFOREIGN KEY (\"subject_id\")\nREFERENCES \"public\".\"subjects\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"exam_schedules_subject_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "exam_schedules_subject_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\"",
+          "f",
+          "[\"subject_id\"]",
+          "\"public\".\"subjects\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

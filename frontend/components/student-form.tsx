@@ -260,6 +260,15 @@ export function StudentForm({
               render={({ field }) => (
                 <Select
                   value={field.value || "empty"}
+                  itemToStringValue={(value) => {
+                    if (value === "empty") return "শ্রেণি নির্বাচন করুন";
+                    const selectedClass = classes.data?.data.find(
+                      (item) => item.id === value,
+                    );
+                    return selectedClass
+                      ? `${selectedClass.name}${selectedClass.section ? ` · ${selectedClass.section}` : ""} · ${selectedClass.academicYear}`
+                      : value;
+                  }}
                   onValueChange={(value) =>
                     field.onChange(value === "empty" ? "" : value)
                   }

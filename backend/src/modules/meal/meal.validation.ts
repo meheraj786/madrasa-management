@@ -13,7 +13,9 @@ export const mealPlanUpdateSchema = makeUpdateSchema(mealPlanCreateSchema);
 
 export const mealAttendanceCreateSchema = z.object({
   studentId: z.uuid(),
-  mealPlanId: z.uuid(),
+  date: dateSchema,
+  mealType: z.enum(["breakfast", "lunch", "dinner"]),
+  mealPlanId: z.uuid().optional(),
   status: z.enum(["eaten", "skipped", "absent"]),
 });
 export const mealAttendanceUpdateSchema = makeUpdateSchema(
@@ -32,6 +34,7 @@ export const mealAttendanceListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   date: dateSchema.optional(),
   mealType: z.enum(["breakfast", "lunch", "dinner"]).optional(),
+  classId: uuidSchema.optional(),
   studentId: uuidSchema.optional(),
   status: z.enum(["eaten", "skipped", "absent"]).optional(),
   q: z.string().trim().max(120).optional(),

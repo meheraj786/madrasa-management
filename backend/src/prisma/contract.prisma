@@ -81,6 +81,7 @@ enum DonationType {
   LILLAH       = "lillah"
   CONSTRUCTION = "construction"
   GENERAL      = "general"
+  MEMBER_FEE   = "member_fee"
 }
 
 enum ExpenseCategory {
@@ -140,6 +141,7 @@ model Class {
   classSubjects ClassSubject[]
   feeStructures FeeStructure[]
   exams         Exam[]
+  examSchedules ExamSchedule[]
   timetables    Timetable[]
 
   @@map("classes")
@@ -154,6 +156,7 @@ model Subject {
 
   classSubjects ClassSubject[]
   examResults   ExamResult[]
+  examSchedules ExamSchedule[]
   timetables    Timetable[]
 
   @@map("subjects")
@@ -316,14 +319,16 @@ model MealPlan {
 model MealAttendance {
   id         Uuid                 @id @onCreate(uuid())
   studentId  Uuid                 @map("student_id")
-  mealPlanId Uuid                 @map("meal_plan_id")
+  date       Date
+  mealType   MealType             @map("meal_type")
+  mealPlanId Uuid?                @map("meal_plan_id")
   status     MealAttendanceStatus
   createdAt  DateTime             @default(now()) @map("created_at")
 
-  student  Student  @relation(fields: [studentId], references: [id])
-  mealPlan MealPlan @relation(fields: [mealPlanId], references: [id])
+  student  Student   @relation(fields: [studentId], references: [id])
+  mealPlan MealPlan? @relation(fields: [mealPlanId], references: [id])
 
-  @@unique([studentId, mealPlanId])
+  @@unique([studentId, date, mealType])
   @@map("meal_attendance")
 }
 
@@ -435,6 +440,24 @@ model ExamResult {
 
   @@unique([examId, studentId, subjectId])
   @@map("exam_results")
+}
+
+model ExamSchedule {
+  id           Uuid   @id @onCreate(uuid())
+  name         String
+  classId      Uuid   @map("class_id")
+  subjectId    Uuid   @map("subject_id")
+  academicYear String @map("academic_year")
+  examDate     Date   @map("exam_date")
+  startTime    Time   @map("start_time")
+  endTime      Time   @map("end_time")
+
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([name, classId, subjectId, academicYear])
+  @@index([classId, academicYear])
+  @@map("exam_schedules")
 }
 
 // ====================== TIMETABLE ======================

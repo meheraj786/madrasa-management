@@ -19,3 +19,21 @@ export const examResultCreateSchema = z.object({
   remarks: z.string().trim().nullable().optional(),
 });
 export const examResultUpdateSchema = makeUpdateSchema(examResultCreateSchema);
+
+const examScheduleBaseSchema = z.object({
+  name: z.string().trim().min(1),
+  classId: z.uuid(),
+  subjectId: z.uuid(),
+  academicYear: z.string().trim().min(1),
+  examDate: z.coerce.date(),
+  startTime: z.string().regex(/^\d{2}:\d{2}(?::\d{2})?$/),
+  endTime: z.string().regex(/^\d{2}:\d{2}(?::\d{2})?$/),
+});
+export const examScheduleCreateSchema = examScheduleBaseSchema.refine(
+  (value) => value.endTime > value.startTime,
+  { path: ["endTime"], message: "End time must be after start time" },
+);
+export const examScheduleUpdateSchema = makeUpdateSchema(examScheduleBaseSchema).refine(
+  (value) => !value.startTime || !value.endTime || value.endTime > value.startTime,
+  { path: ["endTime"], message: "End time must be after start time" },
+);

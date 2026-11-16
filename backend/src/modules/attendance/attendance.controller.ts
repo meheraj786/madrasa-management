@@ -1,9 +1,13 @@
 import { createCrudController } from "../../common/crud";
+import { Request, Response } from "express";
 import {
+  listStudentAttendance,
+  listTeacherAttendance,
   studentAttendanceService,
   teacherAttendanceService,
 } from "./attendance.service";
 import {
+  attendanceListQuerySchema,
   studentAttendanceCreateSchema,
   studentAttendanceUpdateSchema,
   teacherAttendanceCreateSchema,
@@ -20,3 +24,35 @@ export const teacherAttendanceController = createCrudController(
   teacherAttendanceCreateSchema,
   teacherAttendanceUpdateSchema,
 );
+
+const sendAttendanceList = (
+  res: Response,
+  result: Awaited<ReturnType<typeof listStudentAttendance>>,
+) => {
+  res.json({
+    success: true,
+    data: result.data,
+    pagination: {
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      pageCount: Math.ceil(result.total / result.limit),
+    },
+  });
+};
+
+export const studentAttendanceListController = async (
+  req: Request,
+  res: Response,
+) => {
+  const query = attendanceListQuerySchema.parse(req.query);
+  sendAttendanceList(res, await listStudentAttendance(query));
+};
+
+export const teacherAttendanceListController = async (
+  req: Request,
+  res: Response,
+) => {
+  const query = attendanceListQuerySchema.parse(req.query);
+  sendAttendanceList(res, await listTeacherAttendance(query));
+};

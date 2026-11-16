@@ -19,3 +19,11 @@ export const teacherAttendanceCreateSchema = z.object({
 export const teacherAttendanceUpdateSchema = makeUpdateSchema(
   teacherAttendanceCreateSchema,
 );
+
+export const attendanceListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(100),
+  date: z.iso.date().optional(),
+  classId: z.uuid().optional(),
+  q: z.string().trim().max(120).optional(),
+});

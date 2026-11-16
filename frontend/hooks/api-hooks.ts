@@ -22,6 +22,7 @@ import {
   dashboardApi,
   donationsApi,
   examResultsApi,
+  examSchedulesApi,
   examsApi,
   expensesApi,
   feePaymentsApi,
@@ -39,6 +40,7 @@ import {
   noticesApi,
   staffApi,
   studentAttendanceApi,
+  studentAttendanceListApi,
   studentFeesApi,
   studentHostelApi,
   studentProfileApi,
@@ -47,6 +49,7 @@ import {
   subjectStatsApi,
   subjectsApi,
   teacherAttendanceApi,
+  teacherAttendanceListApi,
   teacherStatsApi,
   teachersApi,
   timetablesApi,
@@ -142,12 +145,16 @@ function useAllCrudRecords<
       const firstPage = await api.list({ page: 1, limit: 100 });
       if (firstPage.pagination.pageCount <= 1) return firstPage;
 
-      const remainingPages = await Promise.all(
-        Array.from(
-          { length: firstPage.pagination.pageCount - 1 },
-          (_, index) => api.list({ page: index + 2, limit: 100 }),
-        ),
-      );
+      const remainingPages = [];
+      for (let page = 2; page <= firstPage.pagination.pageCount; page += 5) {
+        const batch = await Promise.all(
+          Array.from(
+            { length: Math.min(5, firstPage.pagination.pageCount - page + 1) },
+            (_, index) => api.list({ page: page + index, limit: 100 }),
+          ),
+        );
+        remainingPages.push(...batch);
+      }
       return {
         data: [
           ...firstPage.data,
@@ -208,17 +215,65 @@ export const studentAttendanceHooks = createCrudHooks(
   "student-attendance",
   studentAttendanceApi,
 );
+const fetchAllAttendancePages = async <TRecord extends EntityMetadata>(
+  list: (query: PaginationQuery) => Promise<PaginatedData<TRecord>>,
+  query: PaginationQuery,
+) => {
+  const firstPage = await list({ ...query, page: 1, limit: 100 });
+  if (firstPage.pagination.pageCount <= 1) return firstPage;
+  const pages = [];
+  for (let page = 2; page <= firstPage.pagination.pageCount; page += 5) {
+    const batch = await Promise.all(
+      Array.from(
+        { length: Math.min(5, firstPage.pagination.pageCount - page + 1) },
+        (_, index) => list({ ...query, page: page + index, limit: 100 }),
+      ),
+    );
+    pages.push(...batch);
+  }
+  return {
+    data: [...firstPage.data, ...pages.flatMap((page) => page.data)],
+    pagination: firstPage.pagination,
+  };
+};
+export const useStudentAttendanceForDate = (query: PaginationQuery) =>
+  useQuery({
+    queryKey: ["api", "student-attendance", "list", query],
+    queryFn: () => fetchAllAttendancePages(studentAttendanceListApi.list, query),
+    enabled: Boolean(query.date),
+  });
 export const teacherAttendanceHooks = createCrudHooks(
   "teacher-attendance",
   teacherAttendanceApi,
 );
+export const useTeacherAttendanceForDate = (query: PaginationQuery) =>
+  useQuery({
+    queryKey: ["api", "teacher-attendance", "list", query],
+    queryFn: () => fetchAllAttendancePages(teacherAttendanceListApi.list, query),
+    enabled: Boolean(query.date),
+  });
 export const donationHooks = createCrudHooks("donations", donationsApi);
+export const useAllDonations = () =>
+  useAllCrudRecords("donations", donationsApi);
 export const expenseHooks = createCrudHooks("expenses", expensesApi);
+export const useAllExpenses = () => useAllCrudRecords("expenses", expensesApi);
+export const useAllFeeStructures = () =>
+  useAllCrudRecords("fee-structures", feeStructuresApi);
+export const useAllStudentFees = () =>
+  useAllCrudRecords("student-fees", studentFeesApi);
+export const useAllFeePayments = () =>
+  useAllCrudRecords("fee-payments", feePaymentsApi);
 export const examHooks = createCrudHooks("exams", examsApi);
 export const useAllExams = () => useAllCrudRecords("exams", examsApi);
 export const examResultHooks = createCrudHooks("exam-results", examResultsApi);
 export const useAllExamResults = () =>
   useAllCrudRecords("exam-results", examResultsApi);
+export const examScheduleHooks = createCrudHooks(
+  "exam-schedules",
+  examSchedulesApi,
+);
+export const useAllExamSchedules = () =>
+  useAllCrudRecords("exam-schedules", examSchedulesApi);
 export const hostelRoomHooks = createCrudHooks("hostel-rooms", hostelRoomsApi, [
   ["api", "hostel-stats"],
 ]);

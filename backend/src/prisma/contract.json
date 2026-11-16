@@ -24,6 +24,10 @@
       "model": "ExamResult",
       "namespace": "public"
     },
+    "exam_schedules": {
+      "model": "ExamSchedule",
+      "namespace": "public"
+    },
     "exams": {
       "model": "Exam",
       "namespace": "public"
@@ -169,6 +173,10 @@
               {
                 "name": "GENERAL",
                 "value": "general"
+              },
+              {
+                "name": "MEMBER_FEE",
+                "value": "member_fee"
               }
             ]
           },
@@ -530,6 +538,21 @@
                 },
                 "to": {
                   "model": "ClassSubject",
+                  "namespace": "public"
+                }
+              },
+              "examSchedules": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "classId"
+                  ]
+                },
+                "to": {
+                  "model": "ExamSchedule",
                   "namespace": "public"
                 }
               },
@@ -1064,6 +1087,130 @@
               "table": "exam_results"
             }
           },
+          "ExamSchedule": {
+            "fields": {
+              "academicYear": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "classId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "endTime": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "examDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "startTime": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "subjectId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "class": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "classId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Class",
+                  "namespace": "public"
+                }
+              },
+              "subject": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "subjectId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Subject",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "academicYear": {
+                  "column": "academic_year"
+                },
+                "classId": {
+                  "column": "class_id"
+                },
+                "endTime": {
+                  "column": "end_time"
+                },
+                "examDate": {
+                  "column": "exam_date"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "startTime": {
+                  "column": "start_time"
+                },
+                "subjectId": {
+                  "column": "subject_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "exam_schedules"
+            }
+          },
           "Expense": {
             "fields": {
               "amount": {
@@ -1491,6 +1638,13 @@
                   }
                 }
               },
+              "date": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1499,10 +1653,23 @@
                 }
               },
               "mealPlanId": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
+                }
+              },
+              "mealType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "MealType",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "status": {
@@ -1529,7 +1696,7 @@
             "relations": {
               "mealPlan": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "mealPlanId"
@@ -1565,11 +1732,17 @@
                 "createdAt": {
                   "column": "created_at"
                 },
+                "date": {
+                  "column": "date"
+                },
                 "id": {
                   "column": "id"
                 },
                 "mealPlanId": {
                   "column": "meal_plan_id"
+                },
+                "mealType": {
+                  "column": "meal_type"
                 },
                 "status": {
                   "column": "status"
@@ -2565,6 +2738,21 @@
                   "namespace": "public"
                 }
               },
+              "examSchedules": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "subjectId"
+                  ]
+                },
+                "to": {
+                  "model": "ExamSchedule",
+                  "namespace": "public"
+                }
+              },
               "timetables": {
                 "cardinality": "1:N",
                 "on": {
@@ -3254,8 +3442,8 @@
             "donations": {
               "checks": [
                 {
-                  "expression": "\"donation_type\" IN ('zakat', 'sadaqah', 'lillah', 'construction', 'general')",
-                  "name": "donations_donation_type_check_3fd86b08",
+                  "expression": "\"donation_type\" IN ('zakat', 'sadaqah', 'lillah', 'construction', 'general', 'member_fee')",
+                  "name": "donations_donation_type_check_a7610a0d",
                   "prefix": "donations_donation_type_check"
                 }
               ],
@@ -3474,6 +3662,132 @@
                     "exam_id",
                     "student_id",
                     "subject_id"
+                  ]
+                }
+              ]
+            },
+            "exam_schedules": {
+              "columns": {
+                "academic_year": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "class_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "end_time": {
+                  "codecId": "pg/time-string@1",
+                  "dataType": "pg/time",
+                  "nullable": false
+                },
+                "exam_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "start_time": {
+                  "codecId": "pg/time-string@1",
+                  "dataType": "pg/time",
+                  "nullable": false
+                },
+                "subject_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "exam_schedules_class_id_idx_0031a3d7"
+                  },
+                  "source": {
+                    "columns": [
+                      "class_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "exam_schedules"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "classes"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "exam_schedules_subject_id_idx_89a59b1c"
+                  },
+                  "source": {
+                    "columns": [
+                      "subject_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "exam_schedules"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "subjects"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "class_id",
+                    "academic_year"
+                  ],
+                  "name": "exam_schedules_class_id_academic_year_idx_41bc8e81",
+                  "prefix": "exam_schedules_class_id_academic_year_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "class_id"
+                  ],
+                  "name": "exam_schedules_class_id_idx_0031a3d7",
+                  "prefix": "exam_schedules_class_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "subject_id"
+                  ],
+                  "name": "exam_schedules_subject_id_idx_89a59b1c",
+                  "prefix": "exam_schedules_subject_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "name",
+                    "class_id",
+                    "subject_id",
+                    "academic_year"
                   ]
                 }
               ]
@@ -3865,6 +4179,11 @@
             "meal_attendance": {
               "checks": [
                 {
+                  "expression": "\"meal_type\" IN ('breakfast', 'lunch', 'dinner')",
+                  "name": "meal_attendance_meal_type_check_b69949a1",
+                  "prefix": "meal_attendance_meal_type_check"
+                },
+                {
                   "expression": "\"status\" IN ('eaten', 'skipped', 'absent')",
                   "name": "meal_attendance_status_check_7641086f",
                   "prefix": "meal_attendance_status_check"
@@ -3883,6 +4202,11 @@
                     "precision": 3
                   }
                 },
+                "date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -3891,7 +4215,18 @@
                 "meal_plan_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
+                },
+                "meal_type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "MealType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "status": {
                   "codecId": "pg/text@1",
@@ -3977,7 +4312,8 @@
                 {
                   "columns": [
                     "student_id",
-                    "meal_plan_id"
+                    "date",
+                    "meal_type"
                   ]
                 }
               ]
@@ -5082,7 +5418,8 @@
                 "sadaqah",
                 "lillah",
                 "construction",
-                "general"
+                "general",
+                "member_fee"
               ]
             },
             "ExpenseCategory": {
@@ -5186,10 +5523,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "84699ab528bec3b5a1e1edb694887f58523caaa6e3e436ba65d338048c536a66"
+    "storageHash": "db47ec3c0e6f257f083687e05bfe9282b17948ac52931240e9e3cae98b889202"
   },
   "execution": {
-    "executionHash": "3008ad733b814fd24c7b0b012b2f5e72bcc07bec6b146e3e3980e07c278d3a92",
+    "executionHash": "19da973b2de5974557970c189f7e9c1c879680c000bf1efcd1d8c1bec95e600a",
     "mutations": {
       "defaults": [
         {
@@ -5243,6 +5580,17 @@
           },
           "ref": {
             "entry": "exam_results",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "exam_schedules",
             "field": "id",
             "namespace": "public"
           }

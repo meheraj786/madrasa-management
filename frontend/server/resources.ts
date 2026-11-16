@@ -4,9 +4,11 @@ import {
   classCreateSchema,
   classStatsSchema,
   classSubjectCreateSchema,
+  attendanceListQuerySchema,
   donationCreateSchema,
   examCreateSchema,
   examResultCreateSchema,
+  examScheduleCreateSchema,
   expenseCreateSchema,
   feePaymentCreateSchema,
   feeStructureCreateSchema,
@@ -21,6 +23,7 @@ import {
   noticeCreateSchema,
   staffCreateSchema,
   studentAttendanceCreateSchema,
+  studentAttendanceListItemSchema,
   studentCreateSchema,
   studentProfileSchema,
   studentStatsSchema,
@@ -30,6 +33,7 @@ import {
   subjectCreateSchema,
   subjectStatsSchema,
   teacherAttendanceCreateSchema,
+  teacherAttendanceListItemSchema,
   teacherCreateSchema,
   teacherStatsSchema,
   timetableCreateSchema,
@@ -134,6 +138,22 @@ export const teacherAttendanceApi = resource<
   CreateOf<typeof teacherAttendanceCreateSchema>,
   UpdateOf<typeof import("@/validators").teacherAttendanceUpdateSchema>
 >("/attendance/teachers");
+export const studentAttendanceListApi = {
+  list: (query: PaginationQuery) =>
+    getPaginated(
+      "/attendance/students",
+      studentAttendanceListItemSchema,
+      attendanceListQuerySchema.parse(query),
+    ),
+};
+export const teacherAttendanceListApi = {
+  list: (query: PaginationQuery) =>
+    getPaginated(
+      "/attendance/teachers",
+      teacherAttendanceListItemSchema,
+      attendanceListQuerySchema.parse(query),
+    ),
+};
 export const donationsApi = resource<
   CreateOf<typeof donationCreateSchema>,
   UpdateOf<typeof import("@/validators").donationUpdateSchema>
@@ -150,6 +170,10 @@ export const examResultsApi = resource<
   CreateOf<typeof examResultCreateSchema>,
   UpdateOf<typeof import("@/validators").examResultUpdateSchema>
 >("/exams/results");
+export const examSchedulesApi = resource<
+  CreateOf<typeof examScheduleCreateSchema>,
+  UpdateOf<typeof import("@/validators").examScheduleUpdateSchema>
+>("/exams/schedules");
 export const hostelRoomsApi = resource<
   CreateOf<typeof hostelRoomCreateSchema>,
   UpdateOf<typeof import("@/validators").hostelRoomUpdateSchema>

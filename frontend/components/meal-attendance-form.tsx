@@ -6,16 +6,17 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, LoaderCircle, Save } from "lucide-react";
 import {
   mealAttendanceHooks,
-  studentHooks,
-  useMealPlans,
+  useAllStudents,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
+import { localDate } from "@/components/academic-ui";
 import {
   mealAttendanceCreateSchema,
   type MealAttendanceCreate,
 } from "@/validators/meal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -35,41 +36,39 @@ const statusNames = {
   skipped: "বাদ দিয়েছেন",
   absent: "অনুপস্থিত",
 } as const;
-const dateLabel = (date: string) =>
-  new Intl.DateTimeFormat("bn-BD", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(`${date}T00:00:00`));
-
 export function MealAttendanceForm({
   initialAttendance,
 }: {
   initialAttendance?: MealAttendanceCreate & { id: string };
 }) {
   const router = useRouter();
-  const students = studentHooks.useList({
-    page: 1,
-    limit: 100,
-    isActive: true,
-  });
-  const plans = useMealPlans({ page: 1, limit: 100 });
+  const students = useAllStudents();
   const createAttendance = mealAttendanceHooks.useCreate();
   const updateAttendance = mealAttendanceHooks.useUpdate();
   const defaultValues: MealAttendanceCreate = initialAttendance
     ? {
         studentId: initialAttendance.studentId,
-        mealPlanId: initialAttendance.mealPlanId,
+        date: initialAttendance.date,
+        mealType: initialAttendance.mealType,
         status: initialAttendance.status,
       }
-    : { studentId: "", mealPlanId: "", status: "eaten" };
+    : {
+        studentId: "",
+        date: localDate(),
+        mealType: "breakfast",
+        status: "eaten",
+      };
   const form = useForm<MealAttendanceCreate>({
     resolver: zodResolver(mealAttendanceCreateSchema),
     defaultValues,
   });
   const studentId = useWatch({ control: form.control, name: "studentId" });
-  const mealPlanId = useWatch({ control: form.control, name: "mealPlanId" });
+  const attendanceDate = useWatch({ control: form.control, name: "date" });
+  const mealType = useWatch({ control: form.control, name: "mealType" });
   const mealStatus = useWatch({ control: form.control, name: "status" });
+  const studentRows = (students.data?.data ?? []).filter(
+    (student) => student.isActive,
+  );
 
   const onSubmit = (input: MealAttendanceCreate) => {
     if (initialAttendance) {
@@ -84,13 +83,11 @@ export function MealAttendanceForm({
   const error =
     createAttendance.error ??
     updateAttendance.error ??
-    students.error ??
-    plans.error;
+    students.error;
   const pending =
     createAttendance.isPending ||
     updateAttendance.isPending ||
-    students.isPending ||
-    plans.isPending;
+    students.isPending;
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
@@ -100,42 +97,55 @@ export function MealAttendanceForm({
             শিক্ষার্থীর খাবার উপস্থিতি
           </CardTitle>
           <p className="text-[10px] text-muted-foreground">
-            বিদ্যমান খাবার পরিকল্পনায় একজন শিক্ষার্থীর অবস্থা নথিভুক্ত করুন
+            তারিখ ও খাবারের বেলা বেছে নিয়ে শিক্ষার্থীর উপস্থিতি নথিভুক্ত করুন
           </p>
         </CardHeader>
         <CardContent className="grid gap-4 p-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>
-              খাবার পরিকল্পনা <span className="text-destructive">*</span>
+              তারিখ <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              type="date"
+              value={attendanceDate}
+              onChange={(event) =>
+                form.setValue("date", event.target.value, {
+                  shouldValidate: true,
+                })
+              }
+              className="h-9 rounded-md"
+            />
+            {form.formState.errors.date && (
+              <p className="text-[10px] text-destructive">
+                তারিখ নির্বাচন আবশ্যক
+              </p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label>
+              খাবারের বেলা <span className="text-destructive">*</span>
             </Label>
             <Select
-              value={mealPlanId || "empty"}
+              value={mealType}
+              itemToStringValue={(value) =>
+                mealNames[value as keyof typeof mealNames] ?? value
+              }
               onValueChange={(value) =>
-                form.setValue(
-                  "mealPlanId",
-                  value === "empty" ? "" : (value ?? ""),
-                  { shouldValidate: true },
-                )
+                value &&
+                form.setValue("mealType", value as MealAttendanceCreate["mealType"], {
+                  shouldValidate: true,
+                })
               }
             >
               <SelectTrigger className="h-9 w-full rounded-md">
-                <SelectValue placeholder="পরিকল্পনা নির্বাচন করুন" />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="empty">পরিকল্পনা নির্বাচন করুন</SelectItem>
-                {(plans.data?.data ?? []).map((plan) => (
-                  <SelectItem key={plan.id} value={plan.id}>
-                    {dateLabel(plan.date)} · {mealNames[plan.mealType]} ·{" "}
-                    {plan.menu}
-                  </SelectItem>
-                ))}
+                <SelectItem value="breakfast">{mealNames.breakfast}</SelectItem>
+                <SelectItem value="lunch">{mealNames.lunch}</SelectItem>
+                <SelectItem value="dinner">{mealNames.dinner}</SelectItem>
               </SelectContent>
             </Select>
-            {form.formState.errors.mealPlanId && (
-              <p className="text-[10px] text-destructive">
-                খাবার পরিকল্পনা নির্বাচন আবশ্যক
-              </p>
-            )}
           </div>
           <div className="space-y-1.5">
             <Label>
@@ -143,6 +153,13 @@ export function MealAttendanceForm({
             </Label>
             <Select
               value={studentId || "empty"}
+              itemToStringValue={(value) => {
+                if (value === "empty") return "শিক্ষার্থী নির্বাচন করুন";
+                const student = studentRows.find((item) => item.id === value);
+                return student
+                  ? `${student.nameBn || student.name} · ${student.studentId}`
+                  : value;
+              }}
               onValueChange={(value) =>
                 form.setValue(
                   "studentId",
@@ -156,9 +173,9 @@ export function MealAttendanceForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="empty">শিক্ষার্থী নির্বাচন করুন</SelectItem>
-                {(students.data?.data ?? []).map((student) => (
+                {studentRows.map((student) => (
                   <SelectItem key={student.id} value={student.id}>
-                    {student.nameBn} · {student.studentId}
+                    {student.nameBn || student.name} · {student.studentId}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -175,6 +192,9 @@ export function MealAttendanceForm({
             </Label>
             <Select
               value={mealStatus}
+              itemToStringValue={(value) =>
+                statusNames[value as keyof typeof statusNames] ?? value
+              }
               onValueChange={(value) => {
                 if (value)
                   form.setValue(

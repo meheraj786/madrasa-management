@@ -9,10 +9,8 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  AlarmClock,
   Bell,
   BookOpen,
-  Building2,
   ChevronDown,
   ClipboardCheck,
   CreditCard,
@@ -57,10 +55,10 @@ const navigation = [
   { title: "ড্যাশবোর্ড", href: "/dashboard", icon: LayoutDashboard },
   { title: "ছাত্র ব্যবস্থাপনা", href: "/students", icon: GraduationCap },
   { title: "শিক্ষক মণ্ডলী", href: "/teachers", icon: BookOpen },
-  { title: "স্টাফ ও কর্মচারী", href: "/dashboard", icon: Building2 },
+  // { title: "স্টাফ ও কর্মচারী", href: "/dashboard", icon: Building2 },
   { title: "ক্লাস ও বিষয়", href: "/classes", icon: BookOpen },
   { title: "বিষয় তালিকা", href: "/subjects", icon: BookOpen },
-  { title: "হাজিরা ও উপস্থিতি", href: "/dashboard", icon: ClipboardCheck },
+  { title: "হাজিরা ও উপস্থিতি", href: "/attendance", icon: ClipboardCheck },
   { title: "আবাসিক / হোস্টেল", href: "/hostel", icon: House },
   { title: "খাবার ব্যবস্থাপনা", href: "/meals", icon: Utensils },
   { title: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
