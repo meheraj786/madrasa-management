@@ -352,18 +352,23 @@ model FeeStructure {
 model StudentFee {
   id             Uuid      @id @onCreate(uuid())
   studentId      Uuid      @map("student_id")
-  feeStructureId Uuid      @map("fee_structure_id")
+  feeStructureId Uuid?     @map("fee_structure_id")
+  feeType        FeeType?  @map("fee_type")
+  feeMonth       String?   @map("fee_month")
+  examId         Uuid?     @map("exam_id")
   amount         Decimal(precision: 10, scale: 2)
   dueDate        Date      @map("due_date")
   status         FeeStatus
   createdAt      DateTime  @default(now()) @map("created_at")
 
-  student      Student      @relation(fields: [studentId], references: [id])
-  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id])
+  student      Student       @relation(fields: [studentId], references: [id])
+  feeStructure FeeStructure? @relation(fields: [feeStructureId], references: [id])
+  exam         Exam?         @relation(fields: [examId], references: [id])
   payments     FeePayment[]
 
   @@index([studentId])
   @@index([feeStructureId])
+  @@index([examId])
   @@map("student_fees")
 }
 
@@ -416,9 +421,11 @@ model Exam {
   classId      Uuid   @map("class_id")
   examDate     Date   @map("exam_date")
   academicYear String @map("academic_year")
+  isCancelled  Boolean @default(false) @map("is_cancelled")
 
   class       Class        @relation(fields: [classId], references: [id])
   examResults ExamResult[]
+  studentFees StudentFee[]
 
   @@index([classId])
   @@map("exams")
@@ -432,6 +439,7 @@ model ExamResult {
   marksObtained Decimal(precision: 5, scale: 2) @map("marks_obtained")
   totalMarks    Decimal(precision: 5, scale: 2) @map("total_marks")
   grade         String
+  status        String  @default("graded")
   remarks       String?
 
   exam    Exam    @relation(fields: [examId], references: [id])

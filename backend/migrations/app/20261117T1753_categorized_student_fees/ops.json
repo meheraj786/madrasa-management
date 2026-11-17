@@ -1,0 +1,376 @@
+[
+  {
+    "id": "column.public.student_fees.exam_id",
+    "label": "Add column \"exam_id\" to \"student_fees\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "exam_id",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"exam_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "exam_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"exam_id\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"exam_id\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\" ADD COLUMN \"exam_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"exam_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "exam_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"exam_id\" on \"student_fees\""
+        }
+      },
+      {
+        "description": "verify column \"exam_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "exam_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.student_fees.fee_month",
+    "label": "Add column \"fee_month\" to \"student_fees\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fee_month",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fee_month\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_month"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"fee_month\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"fee_month\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\" ADD COLUMN \"fee_month\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fee_month\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_month"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"fee_month\" on \"student_fees\""
+        }
+      },
+      {
+        "description": "verify column \"fee_month\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_month",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.student_fees.fee_type",
+    "label": "Add column \"fee_type\" to \"student_fees\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fee_type",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fee_type\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_type"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"fee_type\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"fee_type\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\" ADD COLUMN \"fee_type\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fee_type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_type"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"fee_type\" on \"student_fees\""
+        }
+      },
+      {
+        "description": "verify column \"fee_type\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_type",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.student_fees.fee_structure_id",
+    "label": "Drop NOT NULL on \"student_fees\".\"fee_structure_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fee_structure_id",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fee_structure_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_structure_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"fee_structure_id\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"fee_structure_id\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\" ALTER COLUMN \"fee_structure_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fee_structure_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "student_fees",
+          "fee_structure_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.student_fees.student_fees_fee_type_check_96dcb07e",
+    "label": "Add check constraint \"student_fees_fee_type_check_96dcb07e\" on \"student_fees\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "student_fees_fee_type_check_96dcb07e",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"student_fees_fee_type_check_96dcb07e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_fees_fee_type_check_96dcb07e",
+          "public",
+          "\"public\".\"student_fees\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"student_fees_fee_type_check_96dcb07e\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"student_fees_fee_type_check_96dcb07e\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\" ADD CONSTRAINT \"student_fees_fee_type_check_96dcb07e\" CHECK (\"fee_type\" IN ('admission', 'monthly', 'hostel', 'exam', 'other'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"student_fees_fee_type_check_96dcb07e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "student_fees_fee_type_check_96dcb07e",
+          "public",
+          "\"public\".\"student_fees\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.student_fees.student_fees_exam_id_idx_ca63cf3a",
+    "label": "Create index \"student_fees_exam_id_idx_ca63cf3a\" on \"student_fees\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "student_fees_exam_id_idx_ca63cf3a",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"student_fees_exam_id_idx_ca63cf3a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"student_fees_exam_id_idx_ca63cf3a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"student_fees_exam_id_idx_ca63cf3a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"student_fees_exam_id_idx_ca63cf3a\"",
+        "sql": "CREATE INDEX \"student_fees_exam_id_idx_ca63cf3a\" ON \"public\".\"student_fees\" (\"exam_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"student_fees_exam_id_idx_ca63cf3a\" exists on \"student_fees\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"student_fees_exam_id_idx_ca63cf3a\"",
+          "i",
+          "I",
+          "\"public\".\"student_fees\"",
+          "btree",
+          "[\"exam_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.student_fees.student_fees_exam_id_fkey",
+    "label": "Add foreign key \"student_fees_exam_id_fkey\" on \"student_fees\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_fees_exam_id_fkey",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"student_fees_exam_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_fees_exam_id_fkey",
+          "public",
+          "\"public\".\"student_fees\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"student_fees_exam_id_fkey\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"student_fees_exam_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\"\nADD CONSTRAINT \"student_fees_exam_id_fkey\"\nFOREIGN KEY (\"exam_id\")\nREFERENCES \"public\".\"exams\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"student_fees_exam_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "student_fees_exam_id_fkey",
+          "public",
+          "\"public\".\"student_fees\"",
+          "f",
+          "[\"exam_id\"]",
+          "\"public\".\"exams\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -143,14 +143,16 @@ export const studentProfileSchema = z.object({
     z.object({
       id: uuidSchema,
       studentId: uuidSchema,
-      feeStructureId: uuidSchema,
+      feeStructureId: uuidSchema.nullable(),
+      feeType: z
+        .enum(["admission", "monthly", "hostel", "exam", "other"])
+        .nullable(),
+      feeMonth: z.string().nullable(),
+      examId: uuidSchema.nullable(),
       amount: z.coerce.number().nonnegative(),
       dueDate: dateSchema,
       status: z.enum(["pending", "partial", "paid", "overdue"]),
       createdAt: dateTimeSchema,
-      feeType: z
-        .enum(["admission", "monthly", "hostel", "exam", "other"])
-        .nullable(),
     }),
   ),
   hostel: z.object({

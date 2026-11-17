@@ -25,6 +25,7 @@ import {
   examSchedulesApi,
   examsApi,
   expensesApi,
+  feeCollectionsApi,
   feePaymentsApi,
   feeStructuresApi,
   healthApi,
@@ -263,6 +264,17 @@ export const useAllStudentFees = () =>
   useAllCrudRecords("student-fees", studentFeesApi);
 export const useAllFeePayments = () =>
   useAllCrudRecords("fee-payments", feePaymentsApi);
+export const useCollectFee = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: feeCollectionsApi.collect,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["api", "student-fees"] }),
+        queryClient.invalidateQueries({ queryKey: ["api", "fee-payments"] }),
+      ]),
+  });
+};
 export const examHooks = createCrudHooks("exams", examsApi);
 export const useAllExams = () => useAllCrudRecords("exams", examsApi);
 export const examResultHooks = createCrudHooks("exam-results", examResultsApi);

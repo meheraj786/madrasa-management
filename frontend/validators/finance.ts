@@ -53,7 +53,10 @@ export const feeStructureUpdateSchema = feeStructureCreateSchema
 
 export const studentFeeCreateSchema = z.object({
   studentId: uuidSchema,
-  feeStructureId: uuidSchema,
+  feeStructureId: uuidSchema.nullable().optional(),
+  feeType: z.enum(["admission", "monthly", "hostel", "exam", "other"]).optional(),
+  feeMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable().optional(),
+  examId: uuidSchema.nullable().optional(),
   amount: z.coerce.number().positive(),
   dueDate: dateSchema,
   status: z.enum(["pending", "partial", "paid", "overdue"]),
@@ -74,6 +77,86 @@ export const feePaymentUpdateSchema = feePaymentCreateSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0);
 
+const feeCollectionPaymentFields = {
+  paymentMethod: z.enum(["cash", "bkash", "nagad", "bank"]).optional(),
+  transactionId: z.string().trim().nullable().optional(),
+  paidAt: dateTimeSchema.optional(),
+  remarks: z.string().trim().nullable().optional(),
+};
+
+const newFeeCollectionSchema = z.object({
+  mode: z.literal("new"),
+  classId: uuidSchema,
+  studentId: uuidSchema,
+  feeType: z.enum(["admission", "monthly", "hostel", "exam", "other"]),
+  feeMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable().optional(),
+  examId: uuidSchema.nullable().optional(),
+  amount: z.coerce.number().positive(),
+  paidAmount: z.coerce.number().nonnegative(),
+  dueDate: dateSchema,
+  ...feeCollectionPaymentFields,
+}).superRefine((value, context) => {
+  if (value.paidAmount > value.amount) {
+    context.addIssue({
+      code: "custom",
+      path: ["paidAmount"],
+      message: "জমার পরিমাণ মোট ফি-এর বেশি হতে পারবে না।",
+    });
+  }
+  if (value.paidAmount > 0 && !value.paymentMethod) {
+    context.addIssue({
+      code: "custom",
+      path: ["paymentMethod"],
+      message: "জমা নিলে পরিশোধের মাধ্যম দিতে হবে।",
+    });
+  }
+  if (value.feeType === "monthly" && !value.feeMonth) {
+    context.addIssue({
+      code: "custom",
+      path: ["feeMonth"],
+      message: "মাসিক ফি-এর মাস নির্বাচন করুন।",
+    });
+  }
+  if (value.feeType !== "monthly" && value.feeMonth) {
+    context.addIssue({
+      code: "custom",
+      path: ["feeMonth"],
+      message: "শুধু মাসিক ফি-এর জন্য মাস নির্বাচন করা যাবে।",
+    });
+  }
+  if (value.feeType === "exam" && !value.examId) {
+    context.addIssue({
+      code: "custom",
+      path: ["examId"],
+      message: "পরীক্ষার ফি-এর জন্য পরীক্ষা নির্বাচন করুন।",
+    });
+  }
+  if (value.feeType !== "exam" && value.examId) {
+    context.addIssue({
+      code: "custom",
+      path: ["examId"],
+      message: "শুধু পরীক্ষার ফি-এর জন্য পরীক্ষা নির্বাচন করা যাবে।",
+    });
+  }
+});
+
+const existingFeeCollectionSchema = z.object({
+  mode: z.literal("existing"),
+  classId: uuidSchema,
+  studentId: uuidSchema,
+  studentFeeId: uuidSchema,
+  paidAmount: z.coerce.number().positive(),
+  ...feeCollectionPaymentFields,
+}).refine((value) => Boolean(value.paymentMethod), {
+  path: ["paymentMethod"],
+  message: "পরিশোধের মাধ্যম নির্বাচন করুন।",
+});
+
+export const feeCollectionCreateSchema = z.discriminatedUnion("mode", [
+  newFeeCollectionSchema,
+  existingFeeCollectionSchema,
+]);
+
 export type DonationCreate = z.output<typeof donationCreateSchema>;
 export type DonationUpdate = z.output<typeof donationUpdateSchema>;
 export type ExpenseCreate = z.output<typeof expenseCreateSchema>;
@@ -84,3 +167,4 @@ export type StudentFeeCreate = z.output<typeof studentFeeCreateSchema>;
 export type StudentFeeUpdate = z.output<typeof studentFeeUpdateSchema>;
 export type FeePaymentCreate = z.output<typeof feePaymentCreateSchema>;
 export type FeePaymentUpdate = z.output<typeof feePaymentUpdateSchema>;
+export type FeeCollectionCreate = z.output<typeof feeCollectionCreateSchema>;

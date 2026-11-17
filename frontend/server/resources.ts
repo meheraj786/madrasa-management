@@ -11,6 +11,7 @@ import {
   examScheduleCreateSchema,
   expenseCreateSchema,
   feePaymentCreateSchema,
+  feeCollectionCreateSchema,
   feeStructureCreateSchema,
   hostelRoomCreateSchema,
   hostelRoomListItemSchema,
@@ -232,6 +233,15 @@ export const feePaymentsApi = resource<
   CreateOf<typeof feePaymentCreateSchema>,
   UpdateOf<typeof import("@/validators").feePaymentUpdateSchema>
 >("/fees/payments");
+export const feeCollectionsApi = {
+  async collect(input: CreateOf<typeof feeCollectionCreateSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/fees/collect",
+      input,
+    );
+    return data.data;
+  },
+};
 export const noticesApi = resource<
   CreateOf<typeof noticeCreateSchema>,
   UpdateOf<typeof import("@/validators").noticeUpdateSchema>

@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { expenseHooks, useAllExpenses } from "@/hooks/api-hooks";
+import { MonthFilter } from "@/components/month-filter";
 import { getApiErrorMessage } from "@/server/api-client";
 import { expenseCreateSchema, type ExpenseCreate } from "@/validators/finance";
 import { exportCsv, matchesDatePeriod, printReport } from "@/lib/report-export";
@@ -152,14 +153,20 @@ export function ExpensesPage() {
               <SelectItem value="year">বছর অনুযায়ী</SelectItem>
             </SelectContent>
           </Select>
-          {period !== "all" ? (
+          {period === "month" ? (
+            <MonthFilter
+              value={periodValue}
+              onChange={(value) => { setPeriodValue(value); setPage(1); }}
+              ariaLabel="ব্যয়ের মাস"
+            />
+          ) : period !== "all" ? (
             <Input
-              type={period === "year" ? "number" : period}
+              type={period === "year" ? "number" : "date"}
               min={period === "year" ? "1900" : undefined}
               max={period === "year" ? "2200" : undefined}
               value={periodValue}
               onChange={(event) => { setPeriodValue(event.target.value); setPage(1); }}
-              aria-label={period === "date" ? "ব্যয়ের তারিখ" : period === "month" ? "ব্যয়ের মাস" : "ব্যয়ের বছর"}
+              aria-label={period === "date" ? "ব্যয়ের তারিখ" : "ব্যয়ের বছর"}
               className="h-9 bg-white text-xs"
             />
           ) : <div />}

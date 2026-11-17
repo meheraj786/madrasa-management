@@ -157,6 +157,7 @@ export const getStudentProfile = async (id: string) => {
     fees: fees.map((fee) => ({
       ...fee,
       feeType:
+        fee.feeType ??
         feeStructures.find((structure) => structure.id === fee.feeStructureId)
           ?.feeType ?? null,
     })),

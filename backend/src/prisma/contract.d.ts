@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'db47ec3c0e6f257f083687e05bfe9282b17948ac52931240e9e3cae98b889202'>;
+  StorageHashBase<'1dbb72ffdebb9af77f4a7f380549f0845a4541013af188629719224d86420c94'>;
 export type ExecutionHash =
   ExecutionHashBase<'19da973b2de5974557970c189f7e9c1c879680c000bf1efcd1d8c1bec95e600a'>;
 export type ProfileHash =
@@ -346,6 +346,10 @@ type FieldTypeOverrides = {
         };
       };
       readonly StudentFee: {
+        readonly feeType: {
+          readonly output: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
+          readonly input: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
+        };
         readonly status: {
           readonly output: 'pending' | 'partial' | 'paid' | 'overdue';
           readonly input: 'pending' | 'partial' | 'paid' | 'overdue';
@@ -451,6 +455,10 @@ type ColumnTypeOverrides = {
       };
     };
     readonly student_fees: {
+      readonly fee_type: {
+        readonly output: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
+        readonly input: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
+      };
       readonly status: {
         readonly output: 'pending' | 'partial' | 'paid' | 'overdue';
         readonly input: 'pending' | 'partial' | 'paid' | 'overdue';
@@ -552,10 +560,12 @@ export namespace Models {
     classId: FieldOutputTypes['public']['Exam']['classId'];
     examDate: FieldOutputTypes['public']['Exam']['examDate'];
     id: FieldOutputTypes['public']['Exam']['id'];
+    isCancelled: FieldOutputTypes['public']['Exam']['isCancelled'];
     name: FieldOutputTypes['public']['Exam']['name'];
     class: public_Class;
     examResults: public_ExamResult[];
-    readonly [RelationKeys]?: 'class' | 'examResults';
+    studentFees: public_StudentFee[];
+    readonly [RelationKeys]?: 'class' | 'examResults' | 'studentFees';
   };
   export type public_ExamResult = {
     examId: FieldOutputTypes['public']['ExamResult']['examId'];
@@ -563,6 +573,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['ExamResult']['id'];
     marksObtained: FieldOutputTypes['public']['ExamResult']['marksObtained'];
     remarks: FieldOutputTypes['public']['ExamResult']['remarks'];
+    status: FieldOutputTypes['public']['ExamResult']['status'];
     studentId: FieldOutputTypes['public']['ExamResult']['studentId'];
     subjectId: FieldOutputTypes['public']['ExamResult']['subjectId'];
     totalMarks: FieldOutputTypes['public']['ExamResult']['totalMarks'];
@@ -709,14 +720,18 @@ export namespace Models {
     amount: FieldOutputTypes['public']['StudentFee']['amount'];
     createdAt: FieldOutputTypes['public']['StudentFee']['createdAt'];
     dueDate: FieldOutputTypes['public']['StudentFee']['dueDate'];
+    examId: FieldOutputTypes['public']['StudentFee']['examId'];
+    feeMonth: FieldOutputTypes['public']['StudentFee']['feeMonth'];
     feeStructureId: FieldOutputTypes['public']['StudentFee']['feeStructureId'];
+    feeType: FieldOutputTypes['public']['StudentFee']['feeType'];
     id: FieldOutputTypes['public']['StudentFee']['id'];
     status: FieldOutputTypes['public']['StudentFee']['status'];
     studentId: FieldOutputTypes['public']['StudentFee']['studentId'];
-    feeStructure: public_FeeStructure;
+    exam: public_Exam | null;
+    feeStructure: public_FeeStructure | null;
     payments: public_FeePayment[];
     student: public_Student;
-    readonly [RelationKeys]?: 'feeStructure' | 'payments' | 'student';
+    readonly [RelationKeys]?: 'exam' | 'feeStructure' | 'payments' | 'student';
   };
   export type public_StudentHostel = {
     allocatedDate: FieldOutputTypes['public']['StudentHostel']['allocatedDate'];
@@ -1102,6 +1117,16 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'graded'>;
+                  };
+                  readonly many: false;
+                };
                 readonly student_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1311,6 +1336,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly is_cancelled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                   readonly many: false;
                 };
                 readonly name: {
@@ -1924,10 +1959,28 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly exam_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly fee_month: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly fee_structure_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly fee_type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly id: {
@@ -1952,6 +2005,12 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'student_fees_exam_id_idx_ca63cf3a';
+                  readonly prefix: 'student_fees_exam_id_idx';
+                  readonly columns: readonly ['exam_id'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'student_fees_fee_structure_id_idx_bab7e26f';
                   readonly prefix: 'student_fees_fee_structure_id_idx';
@@ -1987,6 +2046,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'fee_structures';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'student_fees';
+                    readonly columns: readonly ['exam_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'exams';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2974,6 +3045,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly isCancelled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly name: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3003,6 +3078,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['examId'];
                 };
               };
+              readonly studentFees: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StudentFee';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['examId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'exams';
@@ -3012,6 +3098,7 @@ type ContractBase = Omit<
                 readonly classId: { readonly column: 'class_id' };
                 readonly examDate: { readonly column: 'exam_date' };
                 readonly id: { readonly column: 'id' };
+                readonly isCancelled: { readonly column: 'is_cancelled' };
                 readonly name: { readonly column: 'name' };
               };
             };
@@ -3040,6 +3127,10 @@ type ContractBase = Omit<
               };
               readonly remarks: {
                 readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly studentId: {
@@ -3103,6 +3194,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly marksObtained: { readonly column: 'marks_obtained' };
                 readonly remarks: { readonly column: 'remarks' };
+                readonly status: { readonly column: 'status' };
                 readonly studentId: { readonly column: 'student_id' };
                 readonly subjectId: { readonly column: 'subject_id' };
                 readonly totalMarks: { readonly column: 'total_marks' };
@@ -3912,9 +4004,21 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
               };
-              readonly feeStructureId: {
-                readonly nullable: false;
+              readonly examId: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly feeMonth: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly feeStructureId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly feeType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id: {
                 readonly nullable: false;
@@ -3930,13 +4034,22 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly exam: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Exam' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['examId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly feeStructure: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'FeeStructure';
                 };
                 readonly cardinality: 'N:1';
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['feeStructureId'];
                   readonly targetFields: readonly ['id'];
@@ -3973,7 +4086,10 @@ type ContractBase = Omit<
                 readonly amount: { readonly column: 'amount' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly dueDate: { readonly column: 'due_date' };
+                readonly examId: { readonly column: 'exam_id' };
+                readonly feeMonth: { readonly column: 'fee_month' };
                 readonly feeStructureId: { readonly column: 'fee_structure_id' };
+                readonly feeType: { readonly column: 'fee_type' };
                 readonly id: { readonly column: 'id' };
                 readonly status: { readonly column: 'status' };
                 readonly studentId: { readonly column: 'student_id' };

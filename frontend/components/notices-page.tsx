@@ -11,6 +11,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { madrasaContent } from "@/content";
+import { MonthFilter } from "@/components/month-filter";
 import { NoticeEditor } from "@/components/notice-editor";
 import { noticeHooks, useAllNotices } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
@@ -264,18 +265,29 @@ export function NoticesPage() {
               <SelectItem value="year">বছর অনুযায়ী</SelectItem>
             </SelectContent>
           </Select>
-          {period !== "all" && <Input
-            type={period === "year" ? "number" : period}
-            min={period === "year" ? "1900" : undefined}
-            max={period === "year" ? "2200" : undefined}
-            value={periodValue}
-            onChange={(event) => {
-              setPeriodValue(event.target.value);
-              setPage(1);
-            }}
-            aria-label="নোটিশের সময়সীমা"
-            className="h-9 w-40 bg-white text-xs"
-          />}
+          {period === "month" ? (
+            <MonthFilter
+              value={periodValue}
+              onChange={(value) => {
+                setPeriodValue(value);
+                setPage(1);
+              }}
+              ariaLabel="নোটিশের মাস"
+            />
+          ) : period !== "all" ? (
+            <Input
+              type={period === "year" ? "number" : "date"}
+              min={period === "year" ? "1900" : undefined}
+              max={period === "year" ? "2200" : undefined}
+              value={periodValue}
+              onChange={(event) => {
+                setPeriodValue(event.target.value);
+                setPage(1);
+              }}
+              aria-label="নোটিশের সময়সীমা"
+              className="h-9 w-40 bg-white text-xs"
+            />
+          ) : null}
           <div className="flex gap-2">
             <Button
               variant="outline"

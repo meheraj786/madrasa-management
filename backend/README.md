@@ -26,7 +26,7 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/attendance` | Student attendance at `/students`; teacher attendance at `/teachers`                  |
 | `/api/hostel`     | Rooms at `/rooms`; student allocations at `/allocations`                              |
 | `/api/meals`      | Plans at `/plans`; attendance at `/attendance`                                        |
-| `/api/fees`       | Structures at `/structures`; student fees at `/student-fees`; payments at `/payments` |
+| `/api/fees`       | Unified fee collection at `/collect`; fee records at `/student-fees`; payment history at `/payments`; legacy structures at `/structures` |
 | `/api/exams`      | Exams; results at `/results`                                                          |
 | `/api/routines`   | Timetable entries                                                                     |
 | `/api/donations`  | Donations                                                                             |

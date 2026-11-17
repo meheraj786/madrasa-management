@@ -6,6 +6,7 @@ export const examCreateSchema = z.object({
   classId: z.uuid(),
   examDate: z.coerce.date(),
   academicYear: z.string().trim().min(1),
+  isCancelled: z.boolean().optional(),
 });
 export const examUpdateSchema = makeUpdateSchema(examCreateSchema);
 
@@ -16,6 +17,7 @@ export const examResultCreateSchema = z.object({
   marksObtained: z.coerce.number().nonnegative(),
   totalMarks: z.coerce.number().positive(),
   grade: z.string().trim().min(1),
+  status: z.enum(["graded", "absent"]).optional(),
   remarks: z.string().trim().nullable().optional(),
 });
 export const examResultUpdateSchema = makeUpdateSchema(examResultCreateSchema);

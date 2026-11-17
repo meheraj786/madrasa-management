@@ -3,12 +3,14 @@
 import { useMemo, useState, type FormEvent } from "react";
 import {
   Award,
+  Ban,
   BookOpenCheck,
   CalendarDays,
   ClipboardList,
   Download,
   Plus,
   Printer,
+  RotateCcw,
   Search,
   Trash2,
   UsersRound,
@@ -47,12 +49,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -139,7 +141,9 @@ export function ExamsPage() {
   const [scoreClassId, setScoreClassId] = useState("");
   const [scoreExamId, setScoreExamId] = useState("");
   const [entryStudentId, setEntryStudentId] = useState("");
+  const [examClassId, setExamClassId] = useState("");
   const [scheduleClassId, setScheduleClassId] = useState("");
+  const [scheduleExamId, setScheduleExamId] = useState("");
   const [scheduleName, setScheduleName] = useState("");
   const [scheduleYear, setScheduleYear] = useState("");
   const [scheduleDrafts, setScheduleDrafts] = useState<ScheduleDraft[]>([]);
@@ -183,18 +187,25 @@ export function ExamsPage() {
   const resultSearch = search.trim().toLocaleLowerCase();
   const scoreExam = examMap.get(scoreExamId);
   const scoreSubjects = useMemo(() => {
-    if (!scoreClassId) return [];
+    if (!scoreClassId || !scoreExamId || !scoreExam) return [];
     const assignedIds = assignmentRows
       .filter((record) => record.classId === scoreClassId)
       .map((record) => record.subjectId);
     const resultSubjectIds = resultRows
       .filter((record) => record.examId === scoreExamId)
       .map((record) => record.subjectId);
-    const subjectIds = new Set([...assignedIds, ...resultSubjectIds]);
+    const scheduledSubjectIds = scheduleRows
+      .filter((record) =>
+        record.classId === scoreClassId &&
+        record.name === scoreExam?.name &&
+        record.academicYear === scoreExam.academicYear,
+      )
+      .map((record) => record.subjectId);
+    const subjectIds = new Set([...assignedIds, ...resultSubjectIds, ...scheduledSubjectIds]);
     return subjectRows.filter((subject) => subjectIds.has(subject.id));
-  }, [assignmentRows, resultRows, scoreClassId, scoreExamId, subjectRows]);
+  }, [assignmentRows, resultRows, scheduleRows, scoreClassId, scoreExam, scoreExamId, subjectRows]);
   const scoreboardRows = useMemo(() => {
-    if (!scoreClassId || !scoreExam || scoreExam.classId !== scoreClassId) return [];
+    if (!scoreClassId || !scoreExam || scoreExam.isCancelled || scoreExam.classId !== scoreClassId) return [];
     const studentsWithResults = new Set(
       resultRows
         .filter((result) => result.examId === scoreExam.id)
@@ -237,12 +248,47 @@ export function ExamsPage() {
   const pageCount = Math.ceil(currentRows.length / pageSize);
   const pageRows = currentRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const today = localDate();
-  const upcomingCount = examRows.filter((exam) => exam.examDate.slice(0, 10) >= today).length;
-  const completedCount = examRows.filter((exam) => exam.examDate.slice(0, 10) < today).length;
+  const upcomingCount = examRows.filter((exam) => !exam.isCancelled && exam.examDate.slice(0, 10) >= today).length;
+  const completedCount = examRows.filter((exam) => !exam.isCancelled && exam.examDate.slice(0, 10) < today).length;
   const average = resultRows.length
     ? resultRows.reduce((sum, item) => sum + Number(item.marksObtained) / Number(item.totalMarks), 0) /
       resultRows.length * 100
     : null;
+
+  const initializeScheduleForExam = (exam: Exam) => {
+    const existing = scheduleRows.filter(
+      (record) =>
+        record.classId === exam.classId &&
+        record.name === exam.name &&
+        record.academicYear === exam.academicYear,
+    );
+    setScheduleClassId(exam.classId);
+    setScheduleExamId(exam.id);
+    setScheduleYear(exam.academicYear);
+    setScheduleName(exam.name);
+    setScheduleEditingName(existing.length > 0);
+    setScheduleError("");
+    setScheduleMessage("");
+    setScheduleDrafts(
+      existing.length
+        ? existing.map((record) => ({
+            key: `${record.subjectId}-${record.id}`,
+            subjectId: record.subjectId,
+            examDate: record.examDate.slice(0, 10),
+            startTime: record.startTime.slice(0, 5),
+            endTime: record.endTime.slice(0, 5),
+          }))
+        : assignmentRows
+            .filter((record) => record.classId === exam.classId)
+            .map((record) => ({
+              key: `${record.subjectId}-${crypto.randomUUID()}`,
+              subjectId: record.subjectId,
+              examDate: exam.examDate.slice(0, 10),
+              startTime: "09:00",
+              endTime: "10:00",
+            })),
+    );
+  };
 
   const openForm = (kind: "exam" | "result", record?: Exam | ExamResult) => {
     setFormKind(kind);
@@ -253,7 +299,16 @@ export function ExamsPage() {
           ? { kind, record: record as Exam }
           : { kind, record: record as ExamResult },
     );
-    setSelectedExamId(kind === "result" ? (record as ExamResult | undefined)?.examId ?? "" : "");
+    setExamClassId(
+      kind === "exam"
+        ? (record as Exam | undefined)?.classId ?? (scheduleClassId || scoreClassId)
+        : "",
+    );
+    setSelectedExamId(
+      kind === "result"
+        ? (record as ExamResult | undefined)?.examId ?? scoreExamId
+        : "",
+    );
     setEntryStudentId(kind === "result" ? (record as ExamResult | undefined)?.studentId ?? "" : "");
     setFormError("");
     setOpen(true);
@@ -264,7 +319,7 @@ export function ExamsPage() {
     if (formKind === "exam") {
       const parsed = examCreateSchema.safeParse({
         name: data.get("name"),
-        classId: data.get("classId"),
+        classId: examClassId,
         examDate: data.get("examDate"),
         academicYear: data.get("academicYear"),
       });
@@ -272,44 +327,101 @@ export function ExamsPage() {
         setFormError(parsed.error.issues[0]?.message ?? "পরীক্ষার তথ্য যাচাই করুন।");
         return;
       }
-      const onSuccess = () => setOpen(false);
-      if (editing?.kind === "exam") updateExam.mutate({ id: editing.record.id, data: parsed.data }, { onSuccess });
-      else createExam.mutate(parsed.data, { onSuccess });
+      if (editing?.kind === "exam") {
+        updateExam.mutate(
+          { id: editing.record.id, data: parsed.data },
+          { onSuccess: () => setOpen(false) },
+        );
+      } else {
+        createExam.mutate(parsed.data, {
+          onSuccess: (exam) => {
+            setOpen(false);
+            setTab("exams");
+            initializeScheduleForExam(exam as Exam);
+            window.setTimeout(
+              () => document.getElementById("exam-routine")?.scrollIntoView({ behavior: "smooth" }),
+              0,
+            );
+          },
+        });
+      }
       return;
     }
 
-    const marksObtained = Number(data.get("marksObtained"));
-    const totalMarks = Number(data.get("totalMarks"));
-    if (marksObtained > totalMarks) {
-      setFormError("প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারবে না।");
+    const exam = examMap.get(selectedExamId);
+    if (!exam || !entryStudentId) {
+      setFormError("পরীক্ষা ও শিক্ষার্থী নির্বাচন করুন।");
       return;
     }
-    const parsed = examResultCreateSchema.safeParse({
-      examId: data.get("examId"),
-      studentId: data.get("studentId"),
-      subjectId: data.get("subjectId"),
-      marksObtained,
-      totalMarks,
-      grade: gradeFor(marksObtained, totalMarks),
-      remarks: String(data.get("remarks") ?? "").trim() || null,
+    if (!eligibleStudents.some((student) => student.id === entryStudentId)) {
+      setFormError("নির্বাচিত শিক্ষার্থী এই পরীক্ষার শ্রেণির অন্তর্ভুক্ত নয়।");
+      return;
+    }
+    if (exam.isCancelled) {
+      setFormError("বাতিল পরীক্ষার নম্বর নথিভুক্ত করা যাবে না।");
+      return;
+    }
+    const resultsToSave: { existing?: ExamResult; input: ExamResultCreate }[] = [];
+    for (const subject of eligibleSubjects) {
+      const status = String(data.get(`status:${subject.id}`) ?? "");
+      const marksText = String(data.get(`marks:${subject.id}`) ?? "").trim();
+      const totalMarks = Number(data.get(`total:${subject.id}`));
+      if (status !== "graded" && status !== "absent") {
+        setFormError(`${subject.name}: নম্বর অথবা অনুপস্থিত নির্বাচন করুন।`);
+        return;
+      }
+      if (status === "graded" && !marksText) {
+        setFormError(`${subject.name}: নম্বর লিখুন অথবা অনুপস্থিত নির্বাচন করুন।`);
+        return;
+      }
+      const marksObtained = status === "absent" ? 0 : Number(marksText);
+      if (marksObtained > totalMarks) {
+        setFormError(`${subject.name}: প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারবে না।`);
+        return;
+      }
+      const parsed = examResultCreateSchema.safeParse({
+        examId: exam.id,
+        studentId: entryStudentId,
+        subjectId: subject.id,
+        marksObtained,
+        totalMarks,
+        grade: status === "absent" ? "ABSENT" : gradeFor(marksObtained, totalMarks),
+        status,
+      });
+      if (!parsed.success) {
+        setFormError(parsed.error.issues[0]?.message ?? `${subject.name}: নম্বর যাচাই করুন।`);
+        return;
+      }
+      resultsToSave.push({
+        existing: resultRows.find((record) =>
+          record.examId === exam.id &&
+          record.studentId === entryStudentId &&
+          record.subjectId === subject.id,
+        ),
+        input: parsed.data,
+      });
+    }
+    if (resultsToSave.length === 0) {
+      setFormError("এই ক্লাসের জন্য কোনো বিষয় বরাদ্দ করা নেই।");
+      return;
+    }
+    void Promise.allSettled(
+      resultsToSave.map(({ existing, input }) =>
+        existing
+          ? updateResult.mutateAsync({ id: existing.id, data: input })
+          : createResult.mutateAsync(input),
+      ),
+    ).then((outcomes) => {
+      const failures = outcomes.filter((outcome) => outcome.status === "rejected");
+      if (failures.length) {
+        const firstFailure = failures[0];
+        setFormError(
+          `${bnNumber.format(outcomes.length - failures.length)}টি বিষয় সংরক্ষিত, ${bnNumber.format(failures.length)}টি ব্যর্থ। ${firstFailure.status === "rejected" ? getApiErrorMessage(firstFailure.reason) : ""}`,
+        );
+        return;
+      }
+      setOpen(false);
     });
-    if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? "নম্বরের তথ্য যাচাই করুন।");
-      return;
-    }
-    const duplicate = resultRows.some((record) =>
-      record.examId === parsed.data.examId &&
-      record.studentId === parsed.data.studentId &&
-      record.subjectId === parsed.data.subjectId &&
-      record.id !== (editing?.kind === "result" ? editing.record.id : ""),
-    );
-    if (duplicate) {
-      setFormError("এই পরীক্ষা, শিক্ষার্থী ও বিষয়ের ফলাফল আগে থেকেই নথিভুক্ত আছে।");
-      return;
-    }
-    const onSuccess = () => setOpen(false);
-    if (editing?.kind === "result") updateResult.mutate({ id: editing.record.id, data: parsed.data }, { onSuccess });
-    else createResult.mutate(parsed.data, { onSuccess });
   };
   const mutationError =
     createExam.error ?? updateExam.error ?? deleteExam.error ??
@@ -322,21 +434,43 @@ export function ExamsPage() {
       assignment.classId === scheduleClassId && assignment.subjectId === subject.id,
     ),
   );
+  const scheduleExam = examMap.get(scheduleExamId);
   const visibleSchedules = scheduleRows
-    .filter((record) => !scheduleClassId || record.classId === scheduleClassId)
+    .filter((record) =>
+      scheduleClassId &&
+      scheduleExam &&
+      record.classId === scheduleClassId &&
+      record.name === scheduleExam.name &&
+      record.academicYear === scheduleExam.academicYear,
+    )
     .slice()
     .sort((a, b) => a.examDate.localeCompare(b.examDate) || a.startTime.localeCompare(b.startTime));
 
   const selectedExam = examMap.get(selectedExamId);
+  const selectedResultStudent = studentRows.find((student) => student.id === entryStudentId);
   const eligibleStudents = selectedExam
-    ? studentRows.filter((student) => student.classId === selectedExam.classId)
-    : studentRows;
+    ? studentRows
+        .filter((student) => student.classId === selectedExam.classId)
+        .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber, undefined, { numeric: true }))
+    : [];
   const eligibleSubjectIds = selectedExam
-    ? new Set(assignmentRows.filter((item) => item.classId === selectedExam.classId).map((item) => item.subjectId))
+    ? new Set([
+        ...assignmentRows
+          .filter((item) => item.classId === selectedExam.classId)
+          .map((item) => item.subjectId),
+        ...resultRows
+          .filter((item) => item.examId === selectedExam.id)
+          .map((item) => item.subjectId),
+        ...scheduleRows
+        .filter((item) =>
+          item.classId === selectedExam.classId &&
+          item.name === selectedExam.name &&
+          item.academicYear === selectedExam.academicYear,
+        )
+        .map((item) => item.subjectId),
+      ])
     : new Set<string>();
-  const eligibleSubjects = eligibleSubjectIds.size
-    ? subjectRows.filter((subject) => eligibleSubjectIds.has(subject.id))
-    : subjectRows;
+  const eligibleSubjects = subjectRows.filter((subject) => eligibleSubjectIds.has(subject.id));
   const scoreReportHeaders = [
     "মেধাক্রম",
     "শিক্ষার্থী",
@@ -349,7 +483,9 @@ export function ExamsPage() {
     ...scoreSubjects.map((subject) => {
       const result = entry.subjectResults.get(subject.id);
       return result
-        ? `${Number(result.marksObtained)}/${Number(result.totalMarks)}`
+        ? result.status === "absent"
+          ? "অনুপস্থিত"
+          : `${Number(result.marksObtained)}/${Number(result.totalMarks)}`
         : "—";
     }),
     entry.totalMarks,
@@ -377,27 +513,29 @@ export function ExamsPage() {
   };
   const chooseScheduleClass = (classId: string) => {
     setScheduleClassId(classId);
-    setScheduleYear(classMap.get(classId)?.academicYear ?? "");
+    setScheduleExamId("");
+    setScheduleYear("");
     setScheduleName("");
     setScheduleEditingName(false);
     setScheduleError("");
     setScheduleMessage("");
-    setScheduleDrafts(assignmentRows
-      .filter((record) => record.classId === classId)
-      .map((record) => ({
-        key: `${record.subjectId}-${crypto.randomUUID()}`,
-        subjectId: record.subjectId,
-        examDate: localDate(),
-        startTime: "09:00",
-        endTime: "10:00",
-      })));
+    setScheduleDrafts([]);
+  };
+  const chooseScheduleExam = (examId: string) => {
+    const exam = examMap.get(examId);
+    if (!exam) {
+      setScheduleExamId("");
+      setScheduleDrafts([]);
+      return;
+    }
+    initializeScheduleForExam(exam);
   };
   const saveSchedules = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setScheduleError("");
     setScheduleMessage("");
-    if (!scheduleClassId || !scheduleName.trim() || !scheduleYear.trim() || scheduleDrafts.length === 0) {
-      setScheduleError("পরীক্ষার নাম, ক্লাস, শিক্ষাবর্ষ ও অন্তত একটি বিষয় যোগ করুন।");
+    if (!scheduleClassId || !scheduleExamId || !scheduleName.trim() || !scheduleYear.trim() || scheduleDrafts.length === 0) {
+      setScheduleError("ক্লাস, পরীক্ষা এবং অন্তত একটি বিষয়ের সময় নির্ধারণ করুন।");
       return;
     }
     if (new Set(scheduleDrafts.map((row) => row.subjectId)).size !== scheduleDrafts.length) {
@@ -478,7 +616,7 @@ export function ExamsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!scoreExam || !scoreClassId}
+                  disabled={!scoreExam || scoreExam.isCancelled || !scoreClassId}
                   onClick={() => {
                     if (!scoreExam || !scoreClassId) return;
                     printReport(
@@ -513,7 +651,13 @@ export function ExamsPage() {
                   <Printer /> মৌখিক নম্বরপত্র
                 </Button>
               </>}
-              <Button size="sm" onClick={() => openForm(tab === "results" ? "result" : "exam")}><Plus /> {tab === "results" ? "নম্বর নথিভুক্ত" : "নতুন পরীক্ষা"}</Button>
+              <Button
+                size="sm"
+                disabled={tab === "results" && (!scoreExam || scoreExam.isCancelled)}
+                onClick={() => tab === "results" ? openScoreEntry() : openForm("exam")}
+              >
+                <Plus /> {tab === "results" ? "নম্বর নথিভুক্ত" : "নতুন পরীক্ষা"}
+              </Button>
             </div>
           </div>
           {tab === "results" && <div className="grid gap-2 sm:grid-cols-2">
@@ -591,6 +735,8 @@ export function ExamsPage() {
                 <TableBody>
                   {isLoading ? <TableRow><TableCell colSpan={scoreSubjects.length + 4} className="h-24 text-center text-xs text-muted-foreground">ফলাফলের তথ্য লোড হচ্ছে…</TableCell></TableRow> :
                     !scoreClassId || !scoreExamId ? <TableRow><TableCell colSpan={scoreSubjects.length + 4} className="h-24 text-center text-xs text-muted-foreground">ফলাফল দেখতে ক্লাস ও পরীক্ষা নির্বাচন করুন।</TableCell></TableRow> :
+                    scoreExam?.isCancelled ? <TableRow><TableCell colSpan={scoreSubjects.length + 4} className="h-24 text-center text-xs text-destructive">এই ক্লাসের পরীক্ষা বাতিল করা হয়েছে।</TableCell></TableRow> :
+                    scoreSubjects.length === 0 ? <TableRow><TableCell colSpan={scoreSubjects.length + 4} className="h-24 text-center text-xs text-muted-foreground">এই ক্লাসে কোনো বিষয় বরাদ্দ নেই। আগে পরীক্ষার বিষয়ভিত্তিক সময়সূচি তৈরি করুন।</TableCell></TableRow> :
                     pageRows.length === 0 ? <TableRow><TableCell colSpan={scoreSubjects.length + 4} className="h-24 text-center text-xs text-muted-foreground">কোনো শিক্ষার্থী পাওয়া যায়নি।</TableCell></TableRow> :
                     (pageRows as ScoreboardEntry[]).map((entry) => {
                       const rank = scoreboardRows.findIndex((row) => row.student.id === entry.student.id) + 1;
@@ -603,12 +749,16 @@ export function ExamsPage() {
                         {scoreSubjects.map((subject) => {
                           const result = entry.subjectResults.get(subject.id);
                           return <TableCell key={subject.id} className="whitespace-nowrap text-xs">
-                            {result ? `${bnNumber.format(Number(result.marksObtained))} / ${bnNumber.format(Number(result.totalMarks))}` : "—"}
+                            {result
+                              ? result.status === "absent"
+                                ? <span className="font-medium text-rose-700">অনুপস্থিত</span>
+                                : `${bnNumber.format(Number(result.marksObtained))} / ${bnNumber.format(Number(result.totalMarks))}`
+                              : "—"}
                           </TableCell>;
                         })}
                         <TableCell className="text-xs font-bold">{bnNumber.format(entry.totalMarks)}</TableCell>
                         <TableCell className="text-right">
-                          <Button variant="outline" size="sm" onClick={() => openScoreEntry(entry.student.id)}>নম্বর দিন</Button>
+                          <Button variant="outline" size="sm" disabled={Boolean(scoreExam?.isCancelled)} onClick={() => openScoreEntry(entry.student.id)}>বিষয়ভিত্তিক নম্বর</Button>
                         </TableCell>
                       </TableRow>;
                     })}
@@ -625,8 +775,25 @@ export function ExamsPage() {
                         <TableCell className="text-xs">{className(classMap.get(exam.classId))}</TableCell>
                         <TableCell className="whitespace-nowrap text-xs">{formatDate(exam.examDate)}</TableCell>
                         <TableCell className="text-xs">{exam.academicYear}</TableCell>
-                        <TableCell><span className={`rounded-full px-2 py-1 text-[10px] ${upcoming ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}>{upcoming ? "আসন্ন" : "সম্পন্ন"}</span></TableCell>
-                        <TableCell><AcademicRecordActions label="পরীক্ষা" onEdit={() => openForm("exam", exam)} onDelete={() => deleteExam.mutate(exam.id)} deleting={deleteExam.isPending} /></TableCell>
+                        <TableCell><span className={`rounded-full px-2 py-1 text-[10px] ${exam.isCancelled ? "bg-rose-100 text-rose-900" : upcoming ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}>{exam.isCancelled ? "বাতিল" : upcoming ? "আসন্ন" : "সম্পন্ন"}</span></TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={exam.isCancelled ? "পরীক্ষা পুনরায় চালু" : "পরীক্ষা বাতিল"}
+                              title={exam.isCancelled ? "পরীক্ষা পুনরায় চালু" : "পরীক্ষা বাতিল"}
+                              disabled={updateExam.isPending}
+                              onClick={() => updateExam.mutate({
+                                id: exam.id,
+                                data: { isCancelled: !exam.isCancelled },
+                              })}
+                            >
+                              {exam.isCancelled ? <RotateCcw /> : <Ban />}
+                            </Button>
+                            <AcademicRecordActions label="পরীক্ষা" onEdit={() => openForm("exam", exam)} onDelete={() => deleteExam.mutate(exam.id)} deleting={deleteExam.isPending} />
+                          </div>
+                        </TableCell>
                       </TableRow>;
                     })}
                 </TableBody>
@@ -637,17 +804,18 @@ export function ExamsPage() {
         </CardContent>
       </Card>
 
-      <Card className="mt-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
+      <Card id="exam-routine" className="mt-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="space-y-3 p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold">পরীক্ষার বিষয়ভিত্তিক সময়সূচি</h2>
-              <p className="text-[10px] text-muted-foreground">ক্লাস বাছুন, বিষয় যোগ বা বাদ দিন এবং তারিখ ও সময় সংরক্ষণ করুন।</p>
+              <p className="text-[10px] text-muted-foreground">প্রথমে ক্লাস ও তৈরি করা পরীক্ষা বেছে নিয়ে প্রতিটি বিষয়ের তারিখ ও সময় দিন।</p>
             </div>
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
+                disabled={!scheduleExamId || visibleSchedules.length === 0}
                 onClick={() => exportCsv("exam-schedule.csv", ["পরীক্ষা", "ক্লাস", "বিষয়", "তারিখ", "শুরু", "শেষ"], visibleSchedules.map((row) => [
                   row.name,
                   className(classMap.get(row.classId)),
@@ -662,6 +830,7 @@ export function ExamsPage() {
               <Button
                 variant="outline"
                 size="sm"
+                disabled={!scheduleExamId || visibleSchedules.length === 0}
                 onClick={() => printReport("পরীক্ষার সময়সূচি", ["পরীক্ষা", "ক্লাস", "বিষয়", "তারিখ", "শুরু", "শেষ"], visibleSchedules.map((row) => [
                   row.name,
                   className(classMap.get(row.classId)),
@@ -690,42 +859,43 @@ export function ExamsPage() {
             </SelectContent>
           </Select>
 
-          {scheduleClassId && <form onSubmit={saveSchedules} className="space-y-3 rounded-md border p-3">
+          {scheduleClassId && (
+            <div className="flex flex-wrap gap-2">
+              <Select
+                value={scheduleExamId || "empty"}
+                itemToStringLabel={(value) => value === "empty" ? "পরীক্ষা নির্বাচন করুন" : examMap.get(value)?.name ?? "পরীক্ষা নির্বাচন করুন"}
+                onValueChange={(value) => chooseScheduleExam(value === "empty" ? "" : value ?? "")}
+              >
+                <SelectTrigger aria-label="রুটিনের পরীক্ষা নির্বাচন" className="h-9 w-full bg-white text-xs sm:max-w-md">
+                  <SelectValue placeholder="পরীক্ষা নির্বাচন করুন" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="empty">পরীক্ষা নির্বাচন করুন</SelectItem>
+                  {examRows
+                    .filter((exam) => exam.classId === scheduleClassId && !exam.isCancelled)
+                    .map((exam) => (
+                      <SelectItem key={exam.id} value={exam.id}>
+                        {exam.name} · {exam.academicYear}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+              <Button type="button" variant="outline" size="sm" onClick={() => openForm("exam")}>
+                <Plus /> নতুন পরীক্ষা
+              </Button>
+            </div>
+          )}
+
+          {scheduleClassId && scheduleExamId && <form onSubmit={saveSchedules} className="space-y-3 rounded-md border p-3">
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="space-y-1 text-xs">পরীক্ষার নাম
-                <Input
-                  list="existing-exam-schedules"
-                  value={scheduleName}
-                  onChange={(event) => {
-                    const name = event.target.value;
-                    setScheduleName(name);
-                    const existing = scheduleRows.filter((record) =>
-                      record.classId === scheduleClassId && record.name === name,
-                    );
-                    setScheduleEditingName(existing.length > 0);
-                    if (existing.length > 0) {
-                      setScheduleYear(existing[0].academicYear);
-                      setScheduleDrafts(existing.map((record) => ({
-                        key: `${record.subjectId}-${record.id}`,
-                        subjectId: record.subjectId,
-                        examDate: record.examDate.slice(0, 10),
-                        startTime: record.startTime.slice(0, 5),
-                        endTime: record.endTime.slice(0, 5),
-                      })));
-                    }
-                  }}
-                  required
-                  className="bg-white"
-                  placeholder="যেমন: অর্ধবার্ষিক পরীক্ষা"
-                />
-                <datalist id="existing-exam-schedules">
-                  {[...new Set(scheduleRows.filter((record) => record.classId === scheduleClassId).map((record) => record.name))]
-                    .map((name) => <option key={name} value={name} />)}
-                </datalist>
-              </label>
-              <label className="space-y-1 text-xs">শিক্ষাবর্ষ
-                <Input value={scheduleYear} onChange={(event) => setScheduleYear(event.target.value)} required className="bg-white" />
-              </label>
+              <div className="rounded-md bg-emerald-50 p-2 text-xs">
+                <span className="block text-[10px] text-muted-foreground">পরীক্ষা</span>
+                <strong>{scheduleName}</strong>
+              </div>
+              <div className="rounded-md bg-emerald-50 p-2 text-xs">
+                <span className="block text-[10px] text-muted-foreground">শিক্ষাবর্ষ</span>
+                <strong>{scheduleYear}</strong>
+              </div>
             </div>
             {scheduleSubjects.length === 0 ? (
               <AcademicNotice>এই ক্লাসে কোনো বিষয় বরাদ্দ নেই। আগে শ্রেণি, বিষয় ও শিক্ষক বরাদ্দ করুন।</AcademicNotice>
@@ -740,7 +910,7 @@ export function ExamsPage() {
                     setScheduleDrafts((rows) => [...rows, {
                       key: `${value}-${crypto.randomUUID()}`,
                       subjectId: value,
-                      examDate: localDate(),
+                      examDate: scheduleExam?.examDate.slice(0, 10) ?? localDate(),
                       startTime: "09:00",
                       endTime: "10:00",
                     }]);
@@ -797,7 +967,11 @@ export function ExamsPage() {
           {(deleteSchedule.error || schedules.error) && (
             <AcademicNotice error>{getApiErrorMessage(deleteSchedule.error ?? schedules.error)}</AcademicNotice>
           )}
-          {visibleSchedules.length > 0 && <div className="overflow-x-auto">
+          {!scheduleClassId ? (
+            <p className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">রুটিন দেখতে প্রথমে একটি ক্লাস নির্বাচন করুন।</p>
+          ) : !scheduleExamId ? (
+            <p className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">এই ক্লাসের পরীক্ষা নির্বাচন করুন অথবা নতুন পরীক্ষা তৈরি করুন।</p>
+          ) : visibleSchedules.length > 0 ? <div className="overflow-x-auto">
             <Table>
               <TableHeader><TableRow><TableHead>পরীক্ষা</TableHead><TableHead>ক্লাস</TableHead><TableHead>বিষয়</TableHead><TableHead>তারিখ</TableHead><TableHead>সময়</TableHead><TableHead className="text-right">কার্যক্রম</TableHead></TableRow></TableHeader>
               <TableBody>{visibleSchedules.map((row) => (
@@ -813,7 +987,7 @@ export function ExamsPage() {
                 </TableRow>
               ))}</TableBody>
             </Table>
-          </div>}
+          </div> : <p className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">এই পরীক্ষার কোনো বিষয়ভিত্তিক সময়সূচি সংরক্ষিত নেই।</p>}
         </CardContent>
       </Card>
 
@@ -830,37 +1004,120 @@ export function ExamsPage() {
         </CardContent>
       </Card>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="overflow-y-auto sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>{editing ? `${formKind === "exam" ? "পরীক্ষা" : "ফলাফল"} সম্পাদনা` : formKind === "exam" ? "নতুন পরীক্ষা তৈরি" : "নম্বর নথিভুক্ত"}</SheetTitle>
-            <SheetDescription>তথ্য পূরণ করে সংরক্ষণ করুন।</SheetDescription>
-          </SheetHeader>
-          <form key={`${formKind}-${editing ? "edit" : "new"}-${entryStudentId}`} onSubmit={submit} className="space-y-3 px-4 pb-5">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader className="pr-8">
+            <DialogTitle>{editing ? `${formKind === "exam" ? "পরীক্ষা" : "ফলাফল"} সম্পাদনা` : formKind === "exam" ? "নতুন পরীক্ষা তৈরি" : "নম্বর নথিভুক্ত"}</DialogTitle>
+            <DialogDescription>তথ্য পূরণ করে সংরক্ষণ করুন।</DialogDescription>
+          </DialogHeader>
+          <form key={`${formKind}-${editing ? "edit" : "new"}-${selectedExamId}-${entryStudentId}-${examClassId}`} onSubmit={submit} className="space-y-3">
             {formKind === "exam" ? <>
               <label className="block space-y-1 text-xs">পরীক্ষার নাম<Input name="name" required defaultValue={editing?.kind === "exam" ? editing.record.name : ""} className="bg-white" /></label>
-              <label className="block space-y-1 text-xs">ক্লাস<select name="classId" required defaultValue={editing?.kind === "exam" ? editing.record.classId : ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>ক্লাস নির্বাচন করুন</option>{classRows.map((item) => <option key={item.id} value={item.id}>{className(item)}</option>)}</select></label>
+              <label className="block space-y-1 text-xs">ক্লাস<select name="classId" required value={examClassId} onChange={(event) => setExamClassId(event.target.value)} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>ক্লাস নির্বাচন করুন</option>{classRows.map((item) => <option key={item.id} value={item.id}>{className(item)}</option>)}</select></label>
               <label className="block space-y-1 text-xs">পরীক্ষার তারিখ<Input name="examDate" type="date" required defaultValue={editing?.kind === "exam" ? editing.record.examDate.slice(0, 10) : localDate()} className="bg-white" /></label>
               <label className="block space-y-1 text-xs">শিক্ষাবর্ষ<Input name="academicYear" required defaultValue={editing?.kind === "exam" ? editing.record.academicYear : `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`} className="bg-white" /></label>
             </> : <>
-              <label className="block space-y-1 text-xs">পরীক্ষা<select name="examId" required value={selectedExamId} onChange={(event) => setSelectedExamId(event.target.value)} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>পরীক্ষা নির্বাচন করুন</option>{examRows.map((exam) => <option key={exam.id} value={exam.id}>{exam.name} · {className(classMap.get(exam.classId))}</option>)}</select></label>
-              <label className="block space-y-1 text-xs">শিক্ষার্থী<select name="studentId" required defaultValue={editing?.kind === "result" ? editing.record.studentId : entryStudentId} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>শিক্ষার্থী নির্বাচন করুন</option>{eligibleStudents.map((student) => <option key={student.id} value={student.id}>{student.nameBn || student.name} · {student.studentId} · রোল {student.rollNumber}</option>)}</select></label>
-              <label className="block space-y-1 text-xs">বিষয়<select name="subjectId" required defaultValue={editing?.kind === "result" ? editing.record.subjectId : ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"><option value="" disabled>বিষয় নির্বাচন করুন</option>{eligibleSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name} · {subject.code}</option>)}</select></label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block space-y-1 text-xs">প্রাপ্ত নম্বর<Input name="marksObtained" type="number" min="0" step="0.01" required defaultValue={editing?.kind === "result" ? editing.record.marksObtained : ""} className="bg-white" /></label>
-                <label className="block space-y-1 text-xs">মোট নম্বর<Input name="totalMarks" type="number" min="0.01" step="0.01" required defaultValue={editing?.kind === "result" ? editing.record.totalMarks : "100"} className="bg-white" /></label>
-              </div>
-              <label className="block space-y-1 text-xs">মন্তব্য (ঐচ্ছিক)<textarea name="remarks" rows={3} defaultValue={editing?.kind === "result" ? editing.record.remarks ?? "" : ""} className="w-full rounded-md border border-input bg-white px-2 py-2 text-xs" /></label>
-              {selectedExam && <p className="rounded-md bg-emerald-50 p-2 text-[10px] text-emerald-900">নির্বাচিত ক্লাস: {className(classMap.get(selectedExam.classId))} · {bnNumber.format(eligibleStudents.length)} জন শিক্ষার্থী</p>}
+              {selectedExam && (
+                <div className="rounded-md bg-emerald-50 p-2 text-xs">
+                  <p className="font-semibold">{selectedExam.name} · {className(classMap.get(selectedExam.classId))}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">পরীক্ষা: {formatDate(selectedExam.examDate)}</p>
+                </div>
+              )}
+              <label className="block space-y-1 text-xs">শিক্ষার্থী
+                <Select
+                  value={entryStudentId || "empty"}
+                  itemToStringLabel={(value) => {
+                    if (value === "empty") return "শিক্ষার্থী নির্বাচন করুন";
+                    const student = eligibleStudents.find((item) => item.id === value);
+                    return student
+                      ? `${student.nameBn || student.name} · রোল ${student.rollNumber} · ${student.studentId}`
+                      : "শিক্ষার্থী নির্বাচন করুন";
+                  }}
+                  onValueChange={(value) => setEntryStudentId(value === "empty" ? "" : value ?? "")}
+                >
+                  <SelectTrigger aria-label="শিক্ষার্থী নির্বাচন" className="h-9 w-full bg-white text-xs">
+                    <SelectValue placeholder="শিক্ষার্থী নির্বাচন করুন" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="empty">শিক্ষার্থী নির্বাচন করুন</SelectItem>
+                    {eligibleStudents.map((student) => (
+                      <SelectItem key={student.id} value={student.id}>
+                        {student.nameBn || student.name} · রোল {student.rollNumber} · {student.studentId}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              {selectedResultStudent && eligibleSubjects.length > 0 ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold">বিষয়ভিত্তিক নম্বর ও অবস্থা</p>
+                  {eligibleSubjects.map((subject) => {
+                    const existing = resultRows.find((result) =>
+                      result.examId === selectedExamId &&
+                      result.studentId === selectedResultStudent.id &&
+                      result.subjectId === subject.id,
+                    );
+                    return (
+                      <div key={subject.id} className="grid gap-2 rounded-md border bg-muted/20 p-2 sm:grid-cols-[minmax(110px,1fr)_120px_100px_100px]">
+                        <span className="self-center text-xs font-medium">{subject.name}</span>
+                        <label className="space-y-1 text-[10px]">
+                          অবস্থা
+                          <select
+                            name={`status:${subject.id}`}
+                            defaultValue={existing?.status ?? "graded"}
+                            className="h-8 w-full rounded-md border border-input bg-white px-2 text-xs"
+                          >
+                            <option value="graded">নম্বর</option>
+                            <option value="absent">অনুপস্থিত</option>
+                          </select>
+                        </label>
+                        <label className="space-y-1 text-[10px]">
+                          প্রাপ্ত নম্বর
+                          <Input
+                            name={`marks:${subject.id}`}
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            defaultValue={existing?.status === "absent" ? "" : existing?.marksObtained ?? ""}
+                            className="h-8 bg-white text-xs"
+                          />
+                        </label>
+                        <label className="space-y-1 text-[10px]">
+                          পূর্ণমান
+                          <Input
+                            name={`total:${subject.id}`}
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            required
+                            defaultValue={existing?.totalMarks ?? "100"}
+                            className="h-8 bg-white text-xs"
+                          />
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <AcademicNotice>
+                  {selectedResultStudent
+                    ? "এই পরীক্ষার জন্য কোনো বিষয় বরাদ্দ নেই। আগে পরীক্ষার সময়সূচি তৈরি করুন।"
+                    : "নম্বর নথিভুক্ত করতে একজন শিক্ষার্থী নির্বাচন করুন।"}
+                </AcademicNotice>
+              )}
+              {selectedExam?.isCancelled && (
+                <AcademicNotice error>এই পরীক্ষা বাতিল; নম্বর নথিভুক্ত করা যাবে না।</AcademicNotice>
+              )}
+              {selectedExam && <p className="text-[10px] text-muted-foreground">মোট {bnNumber.format(eligibleStudents.length)} জন শিক্ষার্থী · {bnNumber.format(eligibleSubjects.length)}টি বিষয়</p>}
             </>}
             {formError && <AcademicNotice error>{formError}</AcademicNotice>}
             {mutationError && <AcademicNotice error>{getApiErrorMessage(mutationError)}</AcademicNotice>}
             {(formKind === "exam" && classRows.length === 0 || formKind === "result" && (examRows.length === 0 || studentRows.length === 0 || subjectRows.length === 0)) && <AcademicNotice error>প্রয়োজনীয় ক্লাস, পরীক্ষা, শিক্ষার্থী ও বিষয় আগে তৈরি করতে হবে।</AcademicNotice>}
             {isSaving && <AcademicNotice>তথ্য সংরক্ষণ হচ্ছে…</AcademicNotice>}
-            <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button><Button type="submit" disabled={isSaving || isLoading}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button></div>
+            <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button><Button type="submit" disabled={isSaving || isLoading || (formKind === "result" && (!selectedExam || selectedExam.isCancelled || !entryStudentId || eligibleSubjects.length === 0))}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button></div>
           </form>
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

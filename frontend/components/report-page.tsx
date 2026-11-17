@@ -1,0 +1,444 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  CalendarDays,
+  CircleDollarSign,
+  CreditCard,
+  Download,
+  HandCoins,
+  Printer,
+  Wallet,
+} from "lucide-react";
+import {
+  useAllDonations,
+  useAllExpenses,
+  useAllExams,
+  useAllFeePayments,
+  useAllFeeStructures,
+  useAllStudentFees,
+} from "@/hooks/api-hooks";
+import { getApiErrorMessage } from "@/server/api-client";
+import type {
+  DonationCreate,
+  ExpenseCreate,
+  FeePaymentCreate,
+  FeeStructureCreate,
+  StudentFeeCreate,
+} from "@/validators/finance";
+import type { ExamCreate } from "@/validators/exam";
+import { exportCsv, printReport } from "@/lib/report-export";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  FinanceMetric,
+  FinanceNotice,
+  formatTaka,
+  localDate,
+} from "@/components/finance-ui";
+
+type PeriodMode = "today" | "day" | "week" | "this_month" | "range" | "month" | "year";
+type Donation = DonationCreate & { id: string; createdAt?: string };
+type Expense = ExpenseCreate & { id: string; createdAt?: string };
+type Exam = ExamCreate & { id: string };
+type FeePayment = FeePaymentCreate & { id: string; paidAt: string };
+type StudentFee = StudentFeeCreate & { id: string };
+type FeeStructure = FeeStructureCreate & { id: string };
+type DailySummary = { date: string; fees: number; donations: number; expenses: number };
+type CategorySummary = { source: string; category: string; count: number; amount: number };
+const emptyDonations: Donation[] = [];
+const emptyExpenses: Expense[] = [];
+const emptyExams: Exam[] = [];
+const emptyPayments: FeePayment[] = [];
+const emptyStudentFees: StudentFee[] = [];
+const emptyFeeStructures: FeeStructure[] = [];
+
+const donationLabels: Record<DonationCreate["donationType"], string> = {
+  zakat: "যাকাত",
+  sadaqah: "সদকা",
+  lillah: "লিল্লাহ",
+  construction: "নির্মাণ",
+  general: "সাধারণ",
+  member_fee: "সদস্য ফি",
+};
+const feeLabels: Record<FeeStructureCreate["feeType"], string> = {
+  admission: "ভর্তি ফি",
+  monthly: "মাসিক ফি",
+  hostel: "হোস্টেল ফি",
+  exam: "পরীক্ষার ফি",
+  other: "অন্যান্য ফি",
+};
+const expenseLabels: Record<ExpenseCreate["category"], string> = {
+  salary: "বেতন",
+  food: "খাবার",
+  utility: "ইউটিলিটি",
+  maintenance: "রক্ষণাবেক্ষণ",
+  office: "অফিস",
+  other: "অন্যান্য",
+};
+
+function weekBounds(date: Date) {
+  const start = new Date(date);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return { start: localDate(start), end: localDate(end) };
+}
+
+function monthBounds(value: string) {
+  if (!/^\d{4}-\d{2}$/.test(value)) return null;
+  const [year, month] = value.split("-").map(Number);
+  if (month < 1 || month > 12) return null;
+  return { start: `${value}-01`, end: localDate(new Date(year, month, 0)) };
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("bn-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${value}T00:00:00`));
+}
+
+export function ReportPage() {
+  const today = localDate();
+  const [period, setPeriod] = useState<PeriodMode>("this_month");
+  const [selectedDate, setSelectedDate] = useState(today);
+  const [fromDate, setFromDate] = useState(today);
+  const [toDate, setToDate] = useState(today);
+  const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
+  const [selectedYear, setSelectedYear] = useState(today.slice(0, 4));
+
+  const donations = useAllDonations();
+  const expenses = useAllExpenses();
+  const exams = useAllExams();
+  const payments = useAllFeePayments();
+  const studentFees = useAllStudentFees();
+  const feeStructures = useAllFeeStructures();
+
+  const donationRows = (donations.data?.data ?? emptyDonations) as Donation[];
+  const expenseRows = (expenses.data?.data ?? emptyExpenses) as Expense[];
+  const examRows = (exams.data?.data ?? emptyExams) as Exam[];
+  const paymentRows = (payments.data?.data ?? emptyPayments) as FeePayment[];
+  const studentFeeRows = (studentFees.data?.data ?? emptyStudentFees) as StudentFee[];
+  const feeStructureRows = (feeStructures.data?.data ?? emptyFeeStructures) as FeeStructure[];
+  const studentFeeMap = useMemo(
+    () => new Map(studentFeeRows.map((row) => [row.id, row])),
+    [studentFeeRows],
+  );
+  const feeStructureMap = useMemo(
+    () => new Map(feeStructureRows.map((row) => [row.id, row])),
+    [feeStructureRows],
+  );
+  const examMap = useMemo(
+    () => new Map(examRows.map((exam) => [exam.id, exam])),
+    [examRows],
+  );
+  const dateBounds = useMemo(() => {
+    switch (period) {
+      case "today":
+        return { start: today, end: today };
+      case "day":
+        return selectedDate ? { start: selectedDate, end: selectedDate } : null;
+      case "week":
+        return weekBounds(new Date());
+      case "this_month":
+        return monthBounds(today.slice(0, 7));
+      case "range":
+        return fromDate && toDate && fromDate <= toDate
+          ? { start: fromDate, end: toDate }
+          : null;
+      case "month":
+        return monthBounds(selectedMonth);
+      case "year":
+        return /^\d{4}$/.test(selectedYear)
+          ? { start: `${selectedYear}-01-01`, end: `${selectedYear}-12-31` }
+          : null;
+    }
+  }, [period, today, selectedDate, fromDate, toDate, selectedMonth, selectedYear]);
+  const rangeError = period === "range" && (!fromDate || !toDate || fromDate > toDate);
+  const periodLabel =
+    period === "today" ? "আজকের হিসাব" :
+    period === "day" ? (selectedDate ? formatDate(selectedDate) : "তারিখ নির্বাচন করুন") :
+    period === "week" ? "এই সপ্তাহ" :
+    period === "this_month" ? "এই মাস" :
+    period === "range" ? `${fromDate ? formatDate(fromDate) : "—"} – ${toDate ? formatDate(toDate) : "—"}` :
+    period === "month" ? selectedMonth : `${selectedYear} সাল`;
+
+  const report = useMemo(() => {
+    const daily = new Map<string, DailySummary>();
+    const incomeCategories = new Map<string, CategorySummary>();
+    const expenseCategories = new Map<string, CategorySummary>();
+    const getDay = (date: string) => {
+      let row = daily.get(date);
+      if (!row) {
+        row = { date, fees: 0, donations: 0, expenses: 0 };
+        daily.set(date, row);
+      }
+      return row;
+    };
+    const inRange = (value?: string) => {
+      const date = value?.slice(0, 10);
+      return Boolean(date && dateBounds && !rangeError && date >= dateBounds.start && date <= dateBounds.end);
+    };
+    const addCategory = (
+      map: Map<string, CategorySummary>,
+      source: string,
+      category: string,
+      amount: number,
+    ) => {
+      const key = `${source}:${category}`;
+      const row = map.get(key) ?? { source, category, count: 0, amount: 0 };
+      row.count += 1;
+      row.amount += amount;
+      map.set(key, row);
+    };
+
+    let feeTotal = 0;
+    for (const payment of paymentRows) {
+      if (!inRange(payment.paidAt)) continue;
+      const amount = Number(payment.amount);
+      const due = studentFeeMap.get(payment.studentFeeId);
+      const structure =
+        due?.feeStructureId
+          ? feeStructureMap.get(due.feeStructureId)
+          : undefined;
+      const feeType = due?.feeType ?? structure?.feeType;
+      const detail = due?.feeMonth
+        ? ` · ${due.feeMonth}`
+        : due?.examId
+          ? ` · ${examMap.get(due.examId)?.name ?? "পরীক্ষা"}`
+          : "";
+      feeTotal += amount;
+      getDay(payment.paidAt.slice(0, 10)).fees += amount;
+      addCategory(
+        incomeCategories,
+        "ফি",
+        feeType ? `${feeLabels[feeType]}${detail}` : "ফি (তথ্য নেই)",
+        amount,
+      );
+    }
+
+    let donationTotal = 0;
+    for (const donation of donationRows) {
+      const receivedAt = donation.receivedAt ?? donation.createdAt;
+      const receivedDate = receivedAt?.slice(0, 10);
+      if (!receivedDate || !inRange(receivedDate)) continue;
+      const amount = Number(donation.amount);
+      donationTotal += amount;
+      getDay(receivedDate).donations += amount;
+      addCategory(incomeCategories, "অনুদান", donationLabels[donation.donationType], amount);
+    }
+
+    let expenseTotal = 0;
+    for (const expense of expenseRows) {
+      if (!inRange(expense.expenseDate)) continue;
+      const amount = Number(expense.amount);
+      expenseTotal += amount;
+      getDay(expense.expenseDate.slice(0, 10)).expenses += amount;
+      addCategory(expenseCategories, "ব্যয়", expenseLabels[expense.category], amount);
+    }
+
+    const dailyRows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
+    const categoryRows = [...incomeCategories.values()].sort(
+      (a, b) => a.source.localeCompare(b.source) || a.category.localeCompare(b.category, "bn"),
+    );
+    const expenseCategoryRows = [...expenseCategories.values()].sort((a, b) => b.amount - a.amount);
+    return {
+      feeTotal,
+      donationTotal,
+      incomeTotal: feeTotal + donationTotal,
+      expenseTotal,
+      balance: feeTotal + donationTotal - expenseTotal,
+      dailyRows,
+      categoryRows,
+      expenseCategoryRows,
+    };
+  }, [paymentRows, donationRows, expenseRows, studentFeeMap, feeStructureMap, examMap, dateBounds, rangeError]);
+
+  const loading =
+    donations.isPending || expenses.isPending || exams.isPending || payments.isPending ||
+    studentFees.isPending || feeStructures.isPending;
+  const error =
+    donations.error ?? expenses.error ?? exams.error ?? payments.error ?? studentFees.error ?? feeStructures.error;
+  const dailyHeaders = ["তারিখ", "ফি আদায়", "অনুদান", "মোট আয়", "মোট ব্যয়", "নিট"];
+  const dailyReportRows = report.dailyRows.map((row) => [
+    formatDate(row.date),
+    formatTaka(row.fees),
+    formatTaka(row.donations),
+    formatTaka(row.fees + row.donations),
+    formatTaka(row.expenses),
+    formatTaka(row.fees + row.donations - row.expenses),
+  ]);
+
+  return (
+    <>
+      <section className="mb-3 grid grid-cols-2 gap-2 xl:grid-cols-5">
+        <FinanceMetric title="মোট আয়" value={loading || error ? "—" : formatTaka(report.incomeTotal)} detail={periodLabel} icon={CircleDollarSign} />
+        <FinanceMetric title="ফি আদায়" value={loading || error ? "—" : formatTaka(report.feeTotal)} detail="নির্বাচিত সময়ের ফি পেমেন্ট" icon={CreditCard} />
+        <FinanceMetric title="অনুদান" value={loading || error ? "—" : formatTaka(report.donationTotal)} detail="নির্বাচিত সময়ের অনুদান" icon={HandCoins} />
+        <FinanceMetric title="মোট ব্যয়" value={loading || error ? "—" : formatTaka(report.expenseTotal)} detail="নির্বাচিত সময়ের ব্যয়" icon={Wallet} tone="red" />
+        <FinanceMetric title="নিট উদ্বৃত্ত" value={loading || error ? "—" : formatTaka(report.balance)} detail="মোট আয় − মোট ব্যয়" icon={CircleDollarSign} tone={report.balance < 0 ? "red" : "green"} />
+      </section>
+
+      <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
+        <CardContent className="space-y-3 p-3 sm:p-4">
+          <div className="flex items-center gap-2">
+            <CalendarDays className="size-4 text-primary" />
+            <h2 className="text-sm font-bold">সময় নির্বাচন</h2>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(190px,240px)_1fr]">
+            <Select value={period} onValueChange={(value) => value && setPeriod(value as PeriodMode)}>
+              <SelectTrigger aria-label="রিপোর্টের সময় নির্বাচন" className="h-9 bg-white text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="today">আজ</SelectItem>
+                <SelectItem value="day">নির্দিষ্ট দিন</SelectItem>
+                <SelectItem value="week">এই সপ্তাহ</SelectItem>
+                <SelectItem value="this_month">এই মাস</SelectItem>
+                <SelectItem value="range">তারিখ থেকে তারিখ</SelectItem>
+                <SelectItem value="month">মাস অনুযায়ী</SelectItem>
+                <SelectItem value="year">বছর অনুযায়ী</SelectItem>
+              </SelectContent>
+            </Select>
+            {period === "day" ? (
+              <Input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} aria-label="রিপোর্টের দিন" className="h-9 bg-white text-xs" />
+            ) : period === "range" ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="space-y-1 text-[10px] text-muted-foreground">শুরুর তারিখ<Input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} aria-label="শুরুর তারিখ" className="h-9 bg-white text-xs" /></label>
+                <label className="space-y-1 text-[10px] text-muted-foreground">শেষ তারিখ<Input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} aria-label="শেষ তারিখ" className="h-9 bg-white text-xs" /></label>
+              </div>
+            ) : period === "month" ? (
+              <Input type="month" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} aria-label="রিপোর্টের মাস" className="h-9 bg-white text-xs" />
+            ) : period === "year" ? (
+              <Input type="number" min="1900" max="2200" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)} aria-label="রিপোর্টের বছর" className="h-9 bg-white text-xs" />
+            ) : (
+              <p className="flex items-center text-xs text-muted-foreground">{periodLabel}</p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {period === "range" && (!dateBounds || fromDate > toDate) ? (
+              <FinanceNotice error message="সঠিক শুরুর ও শেষ তারিখ নির্বাচন করুন।" />
+            ) : (
+              <p className="text-[10px] text-muted-foreground">হিসাবের সময়: {periodLabel}</p>
+            )}
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={loading || Boolean(error) || !dateBounds}
+                onClick={() => exportCsv("financial-report.csv", dailyHeaders, report.dailyRows.map((row) => [
+                  row.date, row.fees, row.donations, row.fees + row.donations, row.expenses, row.fees + row.donations - row.expenses,
+                ]))}
+              ><Download /> CSV</Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={loading || Boolean(error) || !dateBounds}
+                onClick={() => printReport("আয়-ব্যয়ের রিপোর্ট", dailyHeaders, dailyReportRows, {
+                  summary: [
+                    { label: "সময়", value: periodLabel },
+                    { label: "মোট আয়", value: formatTaka(report.incomeTotal) },
+                    { label: "মোট ব্যয়", value: formatTaka(report.expenseTotal) },
+                    { label: "নিট উদ্বৃত্ত", value: formatTaka(report.balance) },
+                  ],
+                })}
+              ><Printer /> প্রিন্ট</Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {error && <div className="mb-3"><FinanceNotice error message={getApiErrorMessage(error)} /></div>}
+      {loading ? (
+        <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5"><CardContent className="py-12 text-center text-xs text-muted-foreground">আয়-ব্যয়ের তথ্য লোড হচ্ছে…</CardContent></Card>
+      ) : error ? (
+        <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5"><CardContent className="py-12 text-center text-xs text-muted-foreground">সম্পূর্ণ রিপোর্ট দেখাতে প্রয়োজনীয় আর্থিক তথ্য লোড করা যায়নি।</CardContent></Card>
+      ) : !dateBounds ? (
+        <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5"><CardContent className="py-12 text-center text-xs text-muted-foreground">তারিখের সীমা ঠিক করলে রিপোর্ট দেখা যাবে।</CardContent></Card>
+      ) : (
+        <>
+          <section className="mb-3 grid gap-3 lg:grid-cols-2">
+            <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
+              <CardContent className="space-y-3 p-3 sm:p-4">
+                <div><h2 className="text-sm font-bold">আয়ের উৎসভিত্তিক হিসাব</h2><p className="text-[10px] text-muted-foreground">ফি ও অনুদানের ধরন অনুযায়ী</p></div>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader><TableRow><TableHead>উৎস</TableHead><TableHead>খাত</TableHead><TableHead className="text-right">লেনদেন</TableHead><TableHead className="text-right">পরিমাণ</TableHead></TableRow></TableHeader>
+                    <TableBody>
+                      {report.categoryRows.length === 0 ? <TableRow><TableCell colSpan={4} className="py-8 text-center text-xs text-muted-foreground">এই সময়ে কোনো আয় নেই।</TableCell></TableRow> :
+                        report.categoryRows.map((row) => <TableRow key={`${row.source}-${row.category}`}><TableCell className="text-xs">{row.source}</TableCell><TableCell className="text-xs font-medium">{row.category}</TableCell><TableCell className="text-right text-xs">{row.count.toLocaleString("bn-BD")}</TableCell><TableCell className="whitespace-nowrap text-right text-xs font-semibold">{formatTaka(row.amount)}</TableCell></TableRow>)}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
+              <CardContent className="space-y-3 p-3 sm:p-4">
+                <div><h2 className="text-sm font-bold">ব্যয়ের খাতভিত্তিক হিসাব</h2><p className="text-[10px] text-muted-foreground">কোন খাতে কত ব্যয় হয়েছে</p></div>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader><TableRow><TableHead>ব্যয়ের খাত</TableHead><TableHead className="text-right">লেনদেন</TableHead><TableHead className="text-right">পরিমাণ</TableHead></TableRow></TableHeader>
+                    <TableBody>
+                      {report.expenseCategoryRows.length === 0 ? <TableRow><TableCell colSpan={3} className="py-8 text-center text-xs text-muted-foreground">এই সময়ে কোনো ব্যয় নেই।</TableCell></TableRow> :
+                        report.expenseCategoryRows.map((row) => <TableRow key={row.category}><TableCell className="text-xs font-medium">{row.category}</TableCell><TableCell className="text-right text-xs">{row.count.toLocaleString("bn-BD")}</TableCell><TableCell className="whitespace-nowrap text-right text-xs font-semibold">{formatTaka(row.amount)}</TableCell></TableRow>)}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
+            <CardContent className="space-y-3 p-3 sm:p-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div><h2 className="text-sm font-bold">দিনভিত্তিক আয়-ব্যয়</h2><p className="text-[10px] text-muted-foreground">{periodLabel} · তারিখ অনুযায়ী ফি, অনুদান ও ব্যয়ের হিসাব</p></div>
+                <p className="text-[10px] text-muted-foreground">মোট {report.dailyRows.length.toLocaleString("bn-BD")}টি দিনের রেকর্ড</p>
+              </div>
+              <div className="max-h-[560px] overflow-auto">
+                <Table>
+                  <TableHeader><TableRow><TableHead>তারিখ</TableHead><TableHead className="text-right">ফি আদায়</TableHead><TableHead className="text-right">অনুদান</TableHead><TableHead className="text-right">মোট আয়</TableHead><TableHead className="text-right">ব্যয়</TableHead><TableHead className="text-right">নিট</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {report.dailyRows.length === 0 ? <TableRow><TableCell colSpan={6} className="py-10 text-center text-xs text-muted-foreground">এই সময়সীমায় কোনো আয় বা ব্যয়ের লেনদেন নেই।</TableCell></TableRow> :
+                      report.dailyRows.map((row) => <TableRow key={row.date}>
+                        <TableCell className="whitespace-nowrap text-xs font-medium">{formatDate(row.date)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(row.fees)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(row.donations)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-right text-xs font-semibold">{formatTaka(row.fees + row.donations)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(row.expenses)}</TableCell>
+                        <TableCell className={`whitespace-nowrap text-right text-xs font-semibold ${row.fees + row.donations - row.expenses < 0 ? "text-rose-700" : "text-emerald-800"}`}>{formatTaka(row.fees + row.donations - row.expenses)}</TableCell>
+                      </TableRow>)}
+                    {report.dailyRows.length > 0 && <TableRow className="bg-emerald-50 font-bold">
+                      <TableCell className="text-xs">সর্বমোট</TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(report.feeTotal)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(report.donationTotal)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(report.incomeTotal)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(report.expenseTotal)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-xs">{formatTaka(report.balance)}</TableCell>
+                    </TableRow>}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </>
+  );
+}

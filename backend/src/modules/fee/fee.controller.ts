@@ -1,5 +1,7 @@
+import type { Request, Response } from "express";
 import { createCrudController } from "../../common/crud";
 import {
+  collectFee,
   feePaymentService,
   feeStructureService,
   studentFeeService,
@@ -7,6 +9,7 @@ import {
 import {
   feePaymentCreateSchema,
   feePaymentUpdateSchema,
+  feeCollectionCreateSchema,
   feeStructureCreateSchema,
   feeStructureUpdateSchema,
   studentFeeCreateSchema,
@@ -28,3 +31,9 @@ export const feePaymentController = createCrudController(
   feePaymentCreateSchema,
   feePaymentUpdateSchema,
 );
+
+export const feeCollectionController = async (req: Request, res: Response) => {
+  const input = feeCollectionCreateSchema.parse(req.body);
+  const data = await collectFee(input);
+  res.status(201).json({ success: true, data });
+};

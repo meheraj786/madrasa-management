@@ -11,9 +11,15 @@ import {
   UsersRound,
 } from "lucide-react";
 import { donationHooks, useAllDonations } from "@/hooks/api-hooks";
+import { MonthFilter } from "@/components/month-filter";
 import { getApiErrorMessage } from "@/server/api-client";
 import { donationCreateSchema, type DonationCreate } from "@/validators/finance";
-import { exportCsv, matchesDatePeriod, printReport } from "@/lib/report-export";
+import {
+  exportCsv,
+  matchesDatePeriod,
+  printReceipt,
+  printReport,
+} from "@/lib/report-export";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -200,14 +206,20 @@ export function DonationsPage() {
               <SelectItem value="year">বছর অনুযায়ী</SelectItem>
             </SelectContent>
           </Select>
-          {period !== "all" ? (
+          {period === "month" ? (
+            <MonthFilter
+              value={periodValue}
+              onChange={(value) => { setPeriodValue(value); setPage(1); }}
+              ariaLabel="অনুদানের মাস"
+            />
+          ) : period !== "all" ? (
             <Input
-              type={period === "year" ? "number" : period}
+              type={period === "year" ? "number" : "date"}
               min={period === "year" ? "1900" : undefined}
               max={period === "year" ? "2200" : undefined}
               value={periodValue}
               onChange={(event) => { setPeriodValue(event.target.value); setPage(1); }}
-              aria-label={period === "date" ? "অনুদানের তারিখ" : period === "month" ? "অনুদানের মাস" : "অনুদানের বছর"}
+              aria-label={period === "date" ? "অনুদানের তারিখ" : "অনুদানের বছর"}
               className="h-9 bg-white text-xs"
             />
           ) : <div />}
@@ -236,7 +248,40 @@ export function DonationsPage() {
                   <TableCell className="text-xs">{paymentLabels[row.paymentMethod] ?? row.paymentMethod}</TableCell>
                   <TableCell className="whitespace-nowrap text-right text-xs font-bold">{formatTaka(Number(row.amount))}</TableCell>
                   <TableCell className="max-w-44 truncate text-xs text-muted-foreground">{row.remarks || "—"}</TableCell>
-                  <TableCell><RecordActions title="অনুদান" onEdit={() => openForm(row)} onDelete={() => setDeletingId(row.id)} deleteOpen={deletingId === row.id} onDeleteOpenChange={(value) => !value && setDeletingId(null)} deleting={removeDonation.isPending} onConfirmDelete={() => removeDonation.mutate(row.id, { onSuccess: () => setDeletingId(null) })} /></TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          printReceipt({
+                            title: "অনুদান গ্রহণের রশিদ",
+                            receiptNumber: row.id.slice(0, 8).toUpperCase(),
+                            receivedAt: formatDonationDate(
+                              row.receivedAt ?? row.createdAt,
+                            ),
+                            payerLabel: "দাতা",
+                            payerName: row.donorName,
+                            payerContact: row.donorPhone,
+                            details: [
+                              {
+                                label: "অনুদানের ধরন",
+                                value: donationLabels[row.donationType],
+                              },
+                            ],
+                            amount: formatTaka(Number(row.amount)),
+                            paymentMethod:
+                              paymentLabels[row.paymentMethod] ??
+                              row.paymentMethod,
+                            remarks: row.remarks,
+                          })
+                        }
+                      >
+                        <Printer /> রশিদ
+                      </Button>
+                      <RecordActions title="অনুদান" onEdit={() => openForm(row)} onDelete={() => setDeletingId(row.id)} deleteOpen={deletingId === row.id} onDeleteOpenChange={(value) => !value && setDeletingId(null)} deleting={removeDonation.isPending} onConfirmDelete={() => removeDonation.mutate(row.id, { onSuccess: () => setDeletingId(null) })} />
+                    </div>
+                  </TableCell>
                 </TableRow>)}
             </TableBody>
           </Table>

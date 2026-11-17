@@ -876,6 +876,13 @@
                   "kind": "scalar"
                 }
               },
+              "isCancelled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -915,6 +922,21 @@
                   "model": "ExamResult",
                   "namespace": "public"
                 }
+              },
+              "studentFees": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "examId"
+                  ]
+                },
+                "to": {
+                  "model": "StudentFee",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -930,6 +952,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "isCancelled": {
+                  "column": "is_cancelled"
                 },
                 "name": {
                   "column": "name"
@@ -975,6 +1000,13 @@
               },
               "remarks": {
                 "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -1072,6 +1104,9 @@
                 },
                 "remarks": {
                   "column": "remarks"
+                },
+                "status": {
+                  "column": "status"
                 },
                 "studentId": {
                   "column": "student_id"
@@ -2434,11 +2469,38 @@
                   "kind": "scalar"
                 }
               },
-              "feeStructureId": {
-                "nullable": false,
+              "examId": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
+                }
+              },
+              "feeMonth": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "feeStructureId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "feeType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FeeType",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "id": {
@@ -2470,9 +2532,25 @@
               }
             },
             "relations": {
+              "exam": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "examId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Exam",
+                  "namespace": "public"
+                }
+              },
               "feeStructure": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "feeStructureId"
@@ -2529,8 +2607,17 @@
                 "dueDate": {
                   "column": "due_date"
                 },
+                "examId": {
+                  "column": "exam_id"
+                },
+                "feeMonth": {
+                  "column": "fee_month"
+                },
                 "feeStructureId": {
                   "column": "fee_structure_id"
+                },
+                "feeType": {
+                  "column": "fee_type"
                 },
                 "id": {
                   "column": "id"
@@ -3546,6 +3633,15 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "graded"
+                  },
+                  "nullable": false
+                },
                 "student_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -3812,6 +3908,15 @@
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "is_cancelled": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
                   "nullable": false
                 },
                 "name": {
@@ -4597,6 +4702,11 @@
             "student_fees": {
               "checks": [
                 {
+                  "expression": "\"fee_type\" IN ('admission', 'monthly', 'hostel', 'exam', 'other')",
+                  "name": "student_fees_fee_type_check_96dcb07e",
+                  "prefix": "student_fees_fee_type_check"
+                },
+                {
                   "expression": "\"status\" IN ('pending', 'partial', 'paid', 'overdue')",
                   "name": "student_fees_status_check_cb0eabe8",
                   "prefix": "student_fees_status_check"
@@ -4629,10 +4739,31 @@
                   "dataType": "pg/date",
                   "nullable": false
                 },
+                "exam_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "fee_month": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "fee_structure_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
+                },
+                "fee_type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FeeType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "id": {
                   "codecId": "pg/uuid@1",
@@ -4694,9 +4825,36 @@
                     "namespaceId": "public",
                     "tableName": "fee_structures"
                   }
+                },
+                {
+                  "index": {
+                    "name": "student_fees_exam_id_idx_ca63cf3a"
+                  },
+                  "source": {
+                    "columns": [
+                      "exam_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "student_fees"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "exams"
+                  }
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "exam_id"
+                  ],
+                  "name": "student_fees_exam_id_idx_ca63cf3a",
+                  "prefix": "student_fees_exam_id_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "fee_structure_id"
@@ -5523,7 +5681,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "db47ec3c0e6f257f083687e05bfe9282b17948ac52931240e9e3cae98b889202"
+    "storageHash": "1dbb72ffdebb9af77f4a7f380549f0845a4541013af188629719224d86420c94"
   },
   "execution": {
     "executionHash": "19da973b2de5974557970c189f7e9c1c879680c000bf1efcd1d8c1bec95e600a",
