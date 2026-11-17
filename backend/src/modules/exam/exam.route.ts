@@ -8,7 +8,7 @@ import {
 
 const router = Router();
 mountCrudRoutes(router, "/schedules", examScheduleController);
-mountCrudRoutes(router, "/", examController);
 mountCrudRoutes(router, "/results", examResultController);
+mountCrudRoutes(router, "/", examController);
 
 export default router;

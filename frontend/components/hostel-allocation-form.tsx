@@ -106,14 +106,14 @@ export function HostelAllocationForm({
             </Label>
             <Select
               value={studentId || "empty"}
-              itemToStringValue={(value) => {
+              itemToStringLabel={(value) => {
                 if (value === "empty") return "শিক্ষার্থী নির্বাচন করুন";
                 const student = students.data?.data.find(
                   (item) => item.id === value,
                 );
                 return student
                   ? `${student.nameBn || student.name} · ${student.studentId}`
-                  : value;
+                  : "শিক্ষার্থী তথ্য নেই";
               }}
               onValueChange={(value) =>
                 form.setValue(
@@ -147,10 +147,10 @@ export function HostelAllocationForm({
             </Label>
             <Select
               value={roomId || "empty"}
-              itemToStringValue={(value) => {
+              itemToStringLabel={(value) => {
                 if (value === "empty") return "কক্ষ নির্বাচন করুন";
                 const room = availableRooms.find((item) => item.id === value);
-                return room ? `কক্ষ ${room.roomNumber}` : value;
+                return room ? `কক্ষ ${room.roomNumber}` : "কক্ষ তথ্য নেই";
               }}
               onValueChange={(value) =>
                 form.setValue(

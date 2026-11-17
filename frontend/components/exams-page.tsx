@@ -13,6 +13,7 @@ import {
   Trash2,
   UsersRound,
 } from "lucide-react";
+import { madrasaContent } from "@/content";
 import {
   examHooks,
   examResultHooks,
@@ -186,17 +187,24 @@ export function ExamsPage() {
     const assignedIds = assignmentRows
       .filter((record) => record.classId === scoreClassId)
       .map((record) => record.subjectId);
-    const subjectIds = assignedIds.length
-      ? assignedIds
-      : resultRows
-          .filter((record) => record.examId === scoreExamId)
-          .map((record) => record.subjectId);
-    return subjectRows.filter((subject) => subjectIds.includes(subject.id));
+    const resultSubjectIds = resultRows
+      .filter((record) => record.examId === scoreExamId)
+      .map((record) => record.subjectId);
+    const subjectIds = new Set([...assignedIds, ...resultSubjectIds]);
+    return subjectRows.filter((subject) => subjectIds.has(subject.id));
   }, [assignmentRows, resultRows, scoreClassId, scoreExamId, subjectRows]);
   const scoreboardRows = useMemo(() => {
     if (!scoreClassId || !scoreExam || scoreExam.classId !== scoreClassId) return [];
+    const studentsWithResults = new Set(
+      resultRows
+        .filter((result) => result.examId === scoreExam.id)
+        .map((result) => result.studentId),
+    );
     return studentRows
-      .filter((student) => student.classId === scoreClassId)
+      .filter(
+        (student) =>
+          student.classId === scoreClassId || studentsWithResults.has(student.id),
+      )
       .filter((student) => {
         const label = `${student.name} ${student.nameBn} ${student.studentId} ${student.rollNumber}`;
         return !resultSearch || label.toLocaleLowerCase().includes(resultSearch);
@@ -467,7 +475,31 @@ export function ExamsPage() {
             <div className="flex flex-wrap gap-2">
               {tab === "results" && <>
                 <Button variant="outline" size="sm" onClick={() => exportCsv("exam-results.csv", scoreReportHeaders, scoreReportRows)}><Download /> Export CSV</Button>
-                <Button variant="outline" size="sm" onClick={() => printReport("পরীক্ষার ফলাফল", scoreReportHeaders, scoreReportRows)}><Printer /> রিপোর্ট প্রিন্ট</Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!scoreExam || !scoreClassId}
+                  onClick={() => {
+                    if (!scoreExam || !scoreClassId) return;
+                    printReport(
+                      "পরীক্ষার ফলাফল",
+                      scoreReportHeaders,
+                      scoreReportRows,
+                      {
+                        institutionName: madrasaContent.name,
+                        summary: [
+                          { label: "শ্রেণি", value: className(classMap.get(scoreClassId)) },
+                          { label: "পরীক্ষা", value: scoreExam.name },
+                          { label: "পরীক্ষার তারিখ", value: formatDate(scoreExam.examDate) },
+                          { label: "মোট শিক্ষার্থী", value: bnNumber.format(scoreboardRows.length) },
+                          { label: "মোট বিষয়", value: bnNumber.format(scoreSubjects.length) },
+                        ],
+                      },
+                    );
+                  }}
+                >
+                  <Printer /> রিপোর্ট প্রিন্ট
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -487,6 +519,7 @@ export function ExamsPage() {
           {tab === "results" && <div className="grid gap-2 sm:grid-cols-2">
             <Select
               value={scoreClassId}
+              itemToStringLabel={(value) => className(classMap.get(value))}
               onValueChange={(value) => {
                 setScoreClassId(value ?? "");
                 setScoreExamId("");
@@ -504,6 +537,7 @@ export function ExamsPage() {
             </Select>
             <Select
               value={scoreExamId}
+              itemToStringLabel={(value) => examMap.get(value)?.name ?? "পরীক্ষা নির্বাচন করুন"}
               onValueChange={(value) => {
                 setScoreExamId(value ?? "");
                 setResultPage(1);
@@ -644,7 +678,7 @@ export function ExamsPage() {
 
           <Select
             value={scheduleClassId || "empty"}
-            itemToStringValue={(value) => value === "empty" ? "ক্লাস নির্বাচন করুন" : className(classMap.get(value))}
+            itemToStringLabel={(value) => value === "empty" ? "ক্লাস নির্বাচন করুন" : className(classMap.get(value))}
             onValueChange={(value) => chooseScheduleClass(value === "empty" ? "" : value ?? "")}
           >
             <SelectTrigger aria-label="পরীক্ষার সময়সূচির ক্লাস নির্বাচন" className="h-9 w-full bg-white text-xs sm:max-w-md">
@@ -700,7 +734,7 @@ export function ExamsPage() {
                 <p className="text-xs font-semibold">বিষয় ও পরীক্ষার সময়</p>
                 <Select
                   value="add"
-                  itemToStringValue={() => "বিষয় যোগ করুন"}
+                  itemToStringLabel={() => "বিষয় যোগ করুন"}
                   onValueChange={(value) => {
                     if (!value || value === "add") return;
                     setScheduleDrafts((rows) => [...rows, {

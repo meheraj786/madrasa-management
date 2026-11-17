@@ -538,7 +538,7 @@ export function FeesPage() {
                   name="classId"
                   required
                   defaultValue={editing?.kind === "structure" ? editing.record.classId : ""}
-                  itemToStringValue={(value) => classLabel(classMap.get(value))}
+                  itemToStringLabel={(value) => classLabel(classMap.get(value))}
                 >
                   <SelectTrigger className="w-full bg-white text-xs"><SelectValue placeholder="ক্লাস নির্বাচন করুন" /></SelectTrigger>
                   <SelectContent>
@@ -558,7 +558,7 @@ export function FeesPage() {
                   name="studentId"
                   required
                   defaultValue={editing?.kind === "due" ? editing.record.studentId : ""}
-                  itemToStringValue={(value) => {
+                  itemToStringLabel={(value) => {
                     const student = studentMap.get(value);
                     return student ? `${student.nameBn || student.name} · ${student.studentId}` : "";
                   }}
@@ -576,7 +576,7 @@ export function FeesPage() {
                   name="feeStructureId"
                   required
                   defaultValue={editing?.kind === "due" ? editing.record.feeStructureId : ""}
-                  itemToStringValue={(value) => {
+                  itemToStringLabel={(value) => {
                     const structure = structureMap.get(value);
                     return structure
                       ? `${classLabel(classMap.get(structure.classId))} · ${feeTypes[structure.feeType]} · ${formatTaka(Number(structure.amount))}`
@@ -602,7 +602,7 @@ export function FeesPage() {
                   name="studentFeeId"
                   required
                   defaultValue={editing?.kind === "payment" ? editing.record.studentFeeId : ""}
-                  itemToStringValue={(value) => {
+                  itemToStringLabel={(value) => {
                     const due = dueMap.get(value);
                     const student = due ? studentMap.get(due.studentId) : undefined;
                     return due

@@ -388,14 +388,14 @@ export function AttendancePage() {
                 শ্রেণি
                 <Select
                   value={classId}
-                  itemToStringValue={(value) => {
+                  itemToStringLabel={(value) => {
                     if (value === "all") return "সকল শ্রেণি";
                     const selectedClass = classes.find(
                       (item) => item.id === value,
                     );
                     return selectedClass
                       ? `${selectedClass.name}${selectedClass.section ? ` · ${selectedClass.section}` : ""}${selectedClass.academicYear ? ` · ${selectedClass.academicYear}` : ""}`
-                      : value;
+                      : "শ্রেণি তথ্য নেই";
                   }}
                   onValueChange={(value) => {
                     setClassId(value ?? "all");

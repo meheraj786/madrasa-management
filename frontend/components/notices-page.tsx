@@ -10,9 +10,12 @@ import {
   Search,
   UsersRound,
 } from "lucide-react";
+import { madrasaContent } from "@/content";
+import { NoticeEditor } from "@/components/notice-editor";
 import { noticeHooks, useAllNotices } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
-import { exportCsv, matchesDatePeriod, printReport } from "@/lib/report-export";
+import { exportCsv, matchesDatePeriod, printNotice, printReport } from "@/lib/report-export";
+import { noticeContentText, sanitizeNoticeHtml } from "@/lib/notice-content";
 import { noticeCreateSchema, type NoticeCreate } from "@/validators/notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -85,7 +88,9 @@ export function NoticesPage() {
       .filter((notice) => {
         const searchMatch =
           !query ||
-          `${notice.title} ${notice.content}`.toLocaleLowerCase().includes(query);
+          `${notice.title} ${noticeContentText(notice.content)}`
+            .toLocaleLowerCase()
+            .includes(query);
         const audienceMatch =
           audience === "all" || notice.targetAudience === audience;
         const statusMatch =
@@ -120,7 +125,7 @@ export function NoticesPage() {
   const reportHeaders = ["শিরোনাম", "বিবরণ", "শ্রোতা", "প্রকাশের তারিখ", "অবস্থা"];
   const reportRows = filtered.map((notice) => [
     notice.title,
-    notice.content,
+    noticeContentText(notice.content),
     audienceLabels[notice.targetAudience],
     (notice.publishedAt ?? notice.createdAt ?? "").slice(0, 10),
     notice.isActive !== false ? "প্রকাশিত" : "খসড়া",
@@ -135,9 +140,14 @@ export function NoticesPage() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const publishedAtValue = String(data.get("publishedAt") ?? "");
+    const content = sanitizeNoticeHtml(String(data.get("content") ?? ""));
+    if (!noticeContentText(content)) {
+      setFormError("নোটিশের বিস্তারিত বিবরণ লিখুন।");
+      return;
+    }
     const parsed = noticeCreateSchema.safeParse({
       title: data.get("title"),
-      content: data.get("content"),
+      content,
       targetAudience: data.get("targetAudience"),
       publishedAt: publishedAtValue
         ? new Date(publishedAtValue).toISOString()
@@ -344,7 +354,7 @@ export function NoticesPage() {
                         <TableCell className="min-w-64 max-w-xl">
                           <span className="block text-xs font-semibold">{notice.title}</span>
                           <span className="mt-1 line-clamp-2 block text-[10px] leading-4 text-muted-foreground">
-                            {notice.content}
+                            {noticeContentText(notice.content)}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -365,12 +375,33 @@ export function NoticesPage() {
                           </span>
                         </TableCell>
                         <TableCell>
-                          <AcademicRecordActions
-                            label="নোটিশ"
-                            onEdit={() => openForm(notice)}
-                            onDelete={() => deleteNotice.mutate(notice.id)}
-                            deleting={deleteNotice.isPending}
-                          />
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="নোটিশ প্রিন্ট"
+                              onClick={() =>
+                                printNotice(
+                                  notice.title,
+                                  notice.content,
+                                  {
+                                    institutionName: madrasaContent.name,
+                                    institutionPhone: madrasaContent.phone,
+                                    institutionAddress: madrasaContent.address,
+                                    date: publishedAt ? formatDate(publishedAt) : undefined,
+                                  },
+                                )
+                              }
+                            >
+                              <Printer />
+                            </Button>
+                            <AcademicRecordActions
+                              label="নোটিশ"
+                              onEdit={() => openForm(notice)}
+                              onDelete={() => deleteNotice.mutate(notice.id)}
+                              deleting={deleteNotice.isPending}
+                            />
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -421,17 +452,13 @@ export function NoticesPage() {
               শিরোনাম
               <Input name="title" required defaultValue={editing?.title} className="bg-white" />
             </label>
-            <label className="block space-y-1 text-xs">
-              বিস্তারিত বিবরণ
-              <textarea
-                name="content"
-                required
-                minLength={1}
-                rows={6}
-                defaultValue={editing?.content}
-                className="w-full rounded-md border border-input bg-white px-2 py-2 text-xs leading-5"
-              />
-            </label>
+            <div className="space-y-1.5">
+              <span className="text-xs">বিস্তারিত বিবরণ</span>
+              <p className="text-[10px] text-muted-foreground">
+                লেখা বাছাই করে গাঢ়, বাঁকা, আন্ডারলাইন অথবা তালিকা যোগ করুন।
+              </p>
+              <NoticeEditor key={editing?.id ?? "new"} initialValue={editing?.content ?? ""} />
+            </div>
             <label className="block space-y-1 text-xs">
               শ্রোতা
               <select

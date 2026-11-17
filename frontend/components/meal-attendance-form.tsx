@@ -127,7 +127,7 @@ export function MealAttendanceForm({
             </Label>
             <Select
               value={mealType}
-              itemToStringValue={(value) =>
+              itemToStringLabel={(value) =>
                 mealNames[value as keyof typeof mealNames] ?? value
               }
               onValueChange={(value) =>
@@ -153,12 +153,12 @@ export function MealAttendanceForm({
             </Label>
             <Select
               value={studentId || "empty"}
-              itemToStringValue={(value) => {
+              itemToStringLabel={(value) => {
                 if (value === "empty") return "শিক্ষার্থী নির্বাচন করুন";
                 const student = studentRows.find((item) => item.id === value);
                 return student
                   ? `${student.nameBn || student.name} · ${student.studentId}`
-                  : value;
+                  : "শিক্ষার্থী তথ্য নেই";
               }}
               onValueChange={(value) =>
                 form.setValue(
@@ -192,7 +192,7 @@ export function MealAttendanceForm({
             </Label>
             <Select
               value={mealStatus}
-              itemToStringValue={(value) =>
+              itemToStringLabel={(value) =>
                 statusNames[value as keyof typeof statusNames] ?? value
               }
               onValueChange={(value) => {

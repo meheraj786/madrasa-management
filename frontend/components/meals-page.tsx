@@ -207,7 +207,7 @@ export function MealsPage() {
               </label>
               <Select
                 value={mealType}
-                itemToStringValue={(value) => {
+                itemToStringLabel={(value) => {
                   if (value === "all") return "সকল খাবার";
                   return mealNames[value as keyof typeof mealNames] ?? value;
                 }}
@@ -235,14 +235,14 @@ export function MealsPage() {
               <Select
                 value={classId}
                 disabled={classes.isPending}
-                itemToStringValue={(value) => {
+                itemToStringLabel={(value) => {
                   if (value === "all") return "সকল শ্রেণি";
                   const selectedClass = classes.data?.data.find(
                     (item) => item.id === value,
                   );
                   return selectedClass
                     ? `${selectedClass.name}${selectedClass.section ? ` · ${selectedClass.section}` : ""} · ${selectedClass.academicYear}`
-                    : value;
+                    : "শ্রেণি তথ্য নেই";
                 }}
                 onValueChange={(value) => {
                   setClassId(value ?? "all");

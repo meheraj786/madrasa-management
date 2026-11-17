@@ -230,7 +230,7 @@ export function RoutinesPage() {
           </label>
           <Select
             value={classFilter}
-            itemToStringValue={(value) => {
+            itemToStringLabel={(value) => {
               if (value === "all") return "সকল শ্রেণির রুটিন";
               return classLabel(classes.find((record) => record.id === value));
             }}
