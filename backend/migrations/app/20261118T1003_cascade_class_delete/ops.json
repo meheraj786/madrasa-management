@@ -1,0 +1,1328 @@
+[
+  {
+    "id": "dropConstraint.class_subjects.class_subjects_class_id_fkey",
+    "label": "Drop constraint \"class_subjects_class_id_fkey\" on \"class_subjects\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "class_subjects_class_id_fkey",
+        "table": "class_subjects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"class_subjects_class_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "class_subjects_class_id_fkey",
+          "public",
+          "\"public\".\"class_subjects\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"class_subjects_class_id_fkey\" on \"class_subjects\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"class_subjects_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"class_subjects\" DROP CONSTRAINT \"class_subjects_class_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"class_subjects_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "class_subjects_class_id_fkey",
+          "public",
+          "\"public\".\"class_subjects\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"class_subjects_class_id_fkey\" on \"class_subjects\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.exam_results.exam_results_exam_id_fkey",
+    "label": "Drop constraint \"exam_results_exam_id_fkey\" on \"exam_results\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_results_exam_id_fkey",
+        "table": "exam_results"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"exam_results_exam_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_results_exam_id_fkey",
+          "public",
+          "\"public\".\"exam_results\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"exam_results_exam_id_fkey\" on \"exam_results\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"exam_results_exam_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_results\" DROP CONSTRAINT \"exam_results_exam_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"exam_results_exam_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_results_exam_id_fkey",
+          "public",
+          "\"public\".\"exam_results\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"exam_results_exam_id_fkey\" on \"exam_results\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.exam_results.exam_results_student_id_fkey",
+    "label": "Drop constraint \"exam_results_student_id_fkey\" on \"exam_results\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_results_student_id_fkey",
+        "table": "exam_results"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"exam_results_student_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_results_student_id_fkey",
+          "public",
+          "\"public\".\"exam_results\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"exam_results_student_id_fkey\" on \"exam_results\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"exam_results_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_results\" DROP CONSTRAINT \"exam_results_student_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"exam_results_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_results_student_id_fkey",
+          "public",
+          "\"public\".\"exam_results\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"exam_results_student_id_fkey\" on \"exam_results\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.exam_schedules.exam_schedules_class_id_fkey",
+    "label": "Drop constraint \"exam_schedules_class_id_fkey\" on \"exam_schedules\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_schedules_class_id_fkey",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"exam_schedules_class_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_schedules_class_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"exam_schedules_class_id_fkey\" on \"exam_schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"exam_schedules_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_schedules\" DROP CONSTRAINT \"exam_schedules_class_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"exam_schedules_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_schedules_class_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"exam_schedules_class_id_fkey\" on \"exam_schedules\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.exams.exams_class_id_fkey",
+    "label": "Drop constraint \"exams_class_id_fkey\" on \"exams\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exams_class_id_fkey",
+        "table": "exams"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"exams_class_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exams_class_id_fkey",
+          "public",
+          "\"public\".\"exams\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"exams_class_id_fkey\" on \"exams\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"exams_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exams\" DROP CONSTRAINT \"exams_class_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"exams_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exams_class_id_fkey",
+          "public",
+          "\"public\".\"exams\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"exams_class_id_fkey\" on \"exams\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.fee_payments.fee_payments_student_fee_id_fkey",
+    "label": "Drop constraint \"fee_payments_student_fee_id_fkey\" on \"fee_payments\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "fee_payments_student_fee_id_fkey",
+        "table": "fee_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"fee_payments_student_fee_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fee_payments_student_fee_id_fkey",
+          "public",
+          "\"public\".\"fee_payments\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"fee_payments_student_fee_id_fkey\" on \"fee_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"fee_payments_student_fee_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"fee_payments\" DROP CONSTRAINT \"fee_payments_student_fee_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"fee_payments_student_fee_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fee_payments_student_fee_id_fkey",
+          "public",
+          "\"public\".\"fee_payments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"fee_payments_student_fee_id_fkey\" on \"fee_payments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.fee_structures.fee_structures_class_id_fkey",
+    "label": "Drop constraint \"fee_structures_class_id_fkey\" on \"fee_structures\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "fee_structures_class_id_fkey",
+        "table": "fee_structures"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"fee_structures_class_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fee_structures_class_id_fkey",
+          "public",
+          "\"public\".\"fee_structures\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"fee_structures_class_id_fkey\" on \"fee_structures\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"fee_structures_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"fee_structures\" DROP CONSTRAINT \"fee_structures_class_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"fee_structures_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fee_structures_class_id_fkey",
+          "public",
+          "\"public\".\"fee_structures\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"fee_structures_class_id_fkey\" on \"fee_structures\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.meal_attendance.meal_attendance_student_id_fkey",
+    "label": "Drop constraint \"meal_attendance_student_id_fkey\" on \"meal_attendance\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "meal_attendance_student_id_fkey",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"meal_attendance_student_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"meal_attendance\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"meal_attendance_student_id_fkey\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"meal_attendance_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\" DROP CONSTRAINT \"meal_attendance_student_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"meal_attendance_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"meal_attendance\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"meal_attendance_student_id_fkey\" on \"meal_attendance\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.student_attendance.student_attendance_student_id_fkey",
+    "label": "Drop constraint \"student_attendance_student_id_fkey\" on \"student_attendance\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_attendance_student_id_fkey",
+        "table": "student_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"student_attendance_student_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"student_attendance\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"student_attendance_student_id_fkey\" on \"student_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"student_attendance_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_attendance\" DROP CONSTRAINT \"student_attendance_student_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"student_attendance_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"student_attendance\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"student_attendance_student_id_fkey\" on \"student_attendance\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.student_fees.student_fees_student_id_fkey",
+    "label": "Drop constraint \"student_fees_student_id_fkey\" on \"student_fees\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_fees_student_id_fkey",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"student_fees_student_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_fees_student_id_fkey",
+          "public",
+          "\"public\".\"student_fees\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"student_fees_student_id_fkey\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"student_fees_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\" DROP CONSTRAINT \"student_fees_student_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"student_fees_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_fees_student_id_fkey",
+          "public",
+          "\"public\".\"student_fees\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"student_fees_student_id_fkey\" on \"student_fees\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.student_hostel.student_hostel_student_id_fkey",
+    "label": "Drop constraint \"student_hostel_student_id_fkey\" on \"student_hostel\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_hostel_student_id_fkey",
+        "table": "student_hostel"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"student_hostel_student_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_hostel_student_id_fkey",
+          "public",
+          "\"public\".\"student_hostel\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"student_hostel_student_id_fkey\" on \"student_hostel\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"student_hostel_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_hostel\" DROP CONSTRAINT \"student_hostel_student_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"student_hostel_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_hostel_student_id_fkey",
+          "public",
+          "\"public\".\"student_hostel\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"student_hostel_student_id_fkey\" on \"student_hostel\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.students.students_class_id_fkey",
+    "label": "Drop constraint \"students_class_id_fkey\" on \"students\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "students_class_id_fkey",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"students_class_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"students_class_id_fkey\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"students_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"students\" DROP CONSTRAINT \"students_class_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"students_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"students_class_id_fkey\" on \"students\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.timetables.timetables_class_id_fkey",
+    "label": "Drop constraint \"timetables_class_id_fkey\" on \"timetables\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "timetables_class_id_fkey",
+        "table": "timetables"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"timetables_class_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "timetables_class_id_fkey",
+          "public",
+          "\"public\".\"timetables\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"timetables_class_id_fkey\" on \"timetables\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"timetables_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"timetables\" DROP CONSTRAINT \"timetables_class_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"timetables_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "timetables_class_id_fkey",
+          "public",
+          "\"public\".\"timetables\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"timetables_class_id_fkey\" on \"timetables\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.class_subjects.class_subjects_class_id_fkey",
+    "label": "Add foreign key \"class_subjects_class_id_fkey\" on \"class_subjects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "class_subjects_class_id_fkey",
+        "table": "class_subjects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"class_subjects_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "class_subjects_class_id_fkey",
+          "public",
+          "\"public\".\"class_subjects\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"class_subjects_class_id_fkey\" on \"class_subjects\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"class_subjects_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"class_subjects\"\nADD CONSTRAINT \"class_subjects_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"class_subjects_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "class_subjects_class_id_fkey",
+          "public",
+          "\"public\".\"class_subjects\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.exam_results.exam_results_exam_id_fkey",
+    "label": "Add foreign key \"exam_results_exam_id_fkey\" on \"exam_results\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_results_exam_id_fkey",
+        "table": "exam_results"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"exam_results_exam_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_results_exam_id_fkey",
+          "public",
+          "\"public\".\"exam_results\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"exam_results_exam_id_fkey\" on \"exam_results\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"exam_results_exam_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_results\"\nADD CONSTRAINT \"exam_results_exam_id_fkey\"\nFOREIGN KEY (\"exam_id\")\nREFERENCES \"public\".\"exams\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"exam_results_exam_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "exam_results_exam_id_fkey",
+          "public",
+          "\"public\".\"exam_results\"",
+          "f",
+          "[\"exam_id\"]",
+          "\"public\".\"exams\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.exam_results.exam_results_student_id_fkey",
+    "label": "Add foreign key \"exam_results_student_id_fkey\" on \"exam_results\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_results_student_id_fkey",
+        "table": "exam_results"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"exam_results_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_results_student_id_fkey",
+          "public",
+          "\"public\".\"exam_results\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"exam_results_student_id_fkey\" on \"exam_results\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"exam_results_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_results\"\nADD CONSTRAINT \"exam_results_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"exam_results_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "exam_results_student_id_fkey",
+          "public",
+          "\"public\".\"exam_results\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.exam_schedules.exam_schedules_class_id_fkey",
+    "label": "Add foreign key \"exam_schedules_class_id_fkey\" on \"exam_schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exam_schedules_class_id_fkey",
+        "table": "exam_schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"exam_schedules_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exam_schedules_class_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"exam_schedules_class_id_fkey\" on \"exam_schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"exam_schedules_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exam_schedules\"\nADD CONSTRAINT \"exam_schedules_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"exam_schedules_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "exam_schedules_class_id_fkey",
+          "public",
+          "\"public\".\"exam_schedules\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.exams.exams_class_id_fkey",
+    "label": "Add foreign key \"exams_class_id_fkey\" on \"exams\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "exams_class_id_fkey",
+        "table": "exams"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"exams_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "exams_class_id_fkey",
+          "public",
+          "\"public\".\"exams\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"exams_class_id_fkey\" on \"exams\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"exams_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"exams\"\nADD CONSTRAINT \"exams_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"exams_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "exams_class_id_fkey",
+          "public",
+          "\"public\".\"exams\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.fee_payments.fee_payments_student_fee_id_fkey",
+    "label": "Add foreign key \"fee_payments_student_fee_id_fkey\" on \"fee_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "fee_payments_student_fee_id_fkey",
+        "table": "fee_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fee_payments_student_fee_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fee_payments_student_fee_id_fkey",
+          "public",
+          "\"public\".\"fee_payments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fee_payments_student_fee_id_fkey\" on \"fee_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fee_payments_student_fee_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"fee_payments\"\nADD CONSTRAINT \"fee_payments_student_fee_id_fkey\"\nFOREIGN KEY (\"student_fee_id\")\nREFERENCES \"public\".\"student_fees\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fee_payments_student_fee_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fee_payments_student_fee_id_fkey",
+          "public",
+          "\"public\".\"fee_payments\"",
+          "f",
+          "[\"student_fee_id\"]",
+          "\"public\".\"student_fees\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.fee_structures.fee_structures_class_id_fkey",
+    "label": "Add foreign key \"fee_structures_class_id_fkey\" on \"fee_structures\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "fee_structures_class_id_fkey",
+        "table": "fee_structures"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fee_structures_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fee_structures_class_id_fkey",
+          "public",
+          "\"public\".\"fee_structures\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fee_structures_class_id_fkey\" on \"fee_structures\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fee_structures_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"fee_structures\"\nADD CONSTRAINT \"fee_structures_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fee_structures_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fee_structures_class_id_fkey",
+          "public",
+          "\"public\".\"fee_structures\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.meal_attendance.meal_attendance_student_id_fkey",
+    "label": "Add foreign key \"meal_attendance_student_id_fkey\" on \"meal_attendance\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "meal_attendance_student_id_fkey",
+        "table": "meal_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"meal_attendance_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"meal_attendance\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"meal_attendance_student_id_fkey\" on \"meal_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"meal_attendance_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"meal_attendance\"\nADD CONSTRAINT \"meal_attendance_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"meal_attendance_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "meal_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"meal_attendance\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.student_attendance.student_attendance_student_id_fkey",
+    "label": "Add foreign key \"student_attendance_student_id_fkey\" on \"student_attendance\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_attendance_student_id_fkey",
+        "table": "student_attendance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"student_attendance_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"student_attendance\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"student_attendance_student_id_fkey\" on \"student_attendance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"student_attendance_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_attendance\"\nADD CONSTRAINT \"student_attendance_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"student_attendance_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "student_attendance_student_id_fkey",
+          "public",
+          "\"public\".\"student_attendance\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.student_fees.student_fees_student_id_fkey",
+    "label": "Add foreign key \"student_fees_student_id_fkey\" on \"student_fees\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_fees_student_id_fkey",
+        "table": "student_fees"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"student_fees_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_fees_student_id_fkey",
+          "public",
+          "\"public\".\"student_fees\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"student_fees_student_id_fkey\" on \"student_fees\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"student_fees_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_fees\"\nADD CONSTRAINT \"student_fees_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"student_fees_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "student_fees_student_id_fkey",
+          "public",
+          "\"public\".\"student_fees\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.student_hostel.student_hostel_student_id_fkey",
+    "label": "Add foreign key \"student_hostel_student_id_fkey\" on \"student_hostel\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_hostel_student_id_fkey",
+        "table": "student_hostel"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"student_hostel_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_hostel_student_id_fkey",
+          "public",
+          "\"public\".\"student_hostel\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"student_hostel_student_id_fkey\" on \"student_hostel\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"student_hostel_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_hostel\"\nADD CONSTRAINT \"student_hostel_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"student_hostel_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "student_hostel_student_id_fkey",
+          "public",
+          "\"public\".\"student_hostel\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.students.students_class_id_fkey",
+    "label": "Add foreign key \"students_class_id_fkey\" on \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "students_class_id_fkey",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"students_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"students_class_id_fkey\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"students_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"students\"\nADD CONSTRAINT \"students_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"students_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.timetables.timetables_class_id_fkey",
+    "label": "Add foreign key \"timetables_class_id_fkey\" on \"timetables\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "timetables_class_id_fkey",
+        "table": "timetables"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"timetables_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "timetables_class_id_fkey",
+          "public",
+          "\"public\".\"timetables\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"timetables_class_id_fkey\" on \"timetables\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"timetables_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"timetables\"\nADD CONSTRAINT \"timetables_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"timetables_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "timetables_class_id_fkey",
+          "public",
+          "\"public\".\"timetables\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

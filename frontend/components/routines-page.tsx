@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AlarmClock,
   BookOpen,
@@ -10,18 +10,22 @@ import {
   Printer,
   Plus,
   Search,
+  Trash2,
   UsersRound,
 } from "lucide-react";
 import {
   timetableHooks,
   useAllClasses,
+  useAllClassSubjects,
   useAllSubjects,
   useAllTeachers,
   useAllTimetables,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import { exportCsv, printReport } from "@/lib/report-export";
+import { madrasaContent } from "@/content";
 import {
+  timetableBatchCreateSchema,
   timetableCreateSchema,
   type TimetableCreate,
 } from "@/validators/routine";
@@ -66,8 +70,22 @@ type ClassRecord = {
 };
 type Subject = { id: string; name: string; code: string };
 type Teacher = { id: string; name: string; nameBn: string; teacherId: string };
+type ClassSubject = {
+  id: string;
+  classId: string;
+  subjectId: string;
+  teacherId: string;
+};
 type Timetable = TimetableCreate & { id: string };
 type DayOfWeek = TimetableCreate["dayOfWeek"];
+type RoutineDraft = {
+  key: number;
+  dayOfWeek: DayOfWeek;
+  subjectId: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+};
 
 const days: { key: DayOfWeek; label: string; english: string }[] = [
   { key: "saturday", label: "শনিবার", english: "Saturday" },
@@ -82,7 +100,12 @@ const emptyRecords: Timetable[] = [];
 const emptyClasses: ClassRecord[] = [];
 const emptySubjects: Subject[] = [];
 const emptyTeachers: Teacher[] = [];
+const emptyAssignments: ClassSubject[] = [];
 const formatTime = (time: string) => time.slice(0, 5);
+const formatClock = (time: string) => {
+  const [hours, minutes] = formatTime(time).split(":").map(Number);
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`;
+};
 const classLabel = (record?: ClassRecord) =>
   record
     ? `${record.name}${record.section ? ` · ${record.section}` : ""} · ${record.academicYear}`
@@ -94,22 +117,34 @@ export function RoutinesPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Timetable | null>(null);
   const [formError, setFormError] = useState("");
+  const [formClassId, setFormClassId] = useState("");
+  const [drafts, setDrafts] = useState<RoutineDraft[]>([]);
+  const nextDraftKey = useRef(1);
 
   const routinesQuery = useAllTimetables();
   const classesQuery = useAllClasses();
+  const assignmentsQuery = useAllClassSubjects();
   const subjectsQuery = useAllSubjects();
   const teachersQuery = useAllTeachers();
   const createRoutine = timetableHooks.useCreate();
+  const createRoutineBatch = timetableHooks.useCreateBatch();
   const updateRoutine = timetableHooks.useUpdate();
   const deleteRoutine = timetableHooks.useDelete();
 
   const routines = (routinesQuery.data?.data ?? emptyRecords) as Timetable[];
   const classes = (classesQuery.data?.data ?? emptyClasses) as ClassRecord[];
+  const assignments = (assignmentsQuery.data?.data ?? emptyAssignments) as ClassSubject[];
   const subjects = (subjectsQuery.data?.data ?? emptySubjects) as Subject[];
   const teachers = (teachersQuery.data?.data ?? emptyTeachers) as Teacher[];
   const classMap = useMemo(() => new Map(classes.map((item) => [item.id, item])), [classes]);
   const subjectMap = useMemo(() => new Map(subjects.map((item) => [item.id, item])), [subjects]);
   const teacherMap = useMemo(() => new Map(teachers.map((item) => [item.id, item])), [teachers]);
+  const classAssignments = assignments.filter(
+    (assignment) => assignment.classId === formClassId,
+  );
+  const assignmentBySubject = new Map(
+    classAssignments.map((assignment) => [assignment.subjectId, assignment]),
+  );
   const query = search.trim().toLocaleLowerCase();
   const filtered = routines
     .filter((record) => classFilter === "all" || record.classId === classFilter)
@@ -128,83 +163,238 @@ export function RoutinesPage() {
   const teachersCount = new Set(filtered.map((record) => record.teacherId)).size;
   const classesCount = new Set(filtered.map((record) => record.classId)).size;
   const dataError =
-    routinesQuery.error ?? classesQuery.error ?? subjectsQuery.error ?? teachersQuery.error;
+    routinesQuery.error ??
+    classesQuery.error ??
+    assignmentsQuery.error ??
+    subjectsQuery.error ??
+    teachersQuery.error;
   const isLoading =
-    routinesQuery.isPending || classesQuery.isPending || subjectsQuery.isPending || teachersQuery.isPending;
+    routinesQuery.isPending ||
+    classesQuery.isPending ||
+    assignmentsQuery.isPending ||
+    subjectsQuery.isPending ||
+    teachersQuery.isPending;
   const mutationError =
-    createRoutine.error ?? updateRoutine.error ?? deleteRoutine.error;
-  const reportRows = filtered
-    .slice()
-    .sort((a, b) => {
-      const dayOrder = days.findIndex((day) => day.key === a.dayOfWeek) -
-        days.findIndex((day) => day.key === b.dayOfWeek);
-      return dayOrder || minutesFromTime(a.startTime) - minutesFromTime(b.startTime);
-    })
-    .map((record) => [
-      days.find((day) => day.key === record.dayOfWeek)?.label ?? record.dayOfWeek,
-      `${formatTime(record.startTime)}–${formatTime(record.endTime)}`,
-      classLabel(classMap.get(record.classId)),
-      subjectMap.get(record.subjectId)?.name ?? "বিষয় তথ্য নেই",
-      teacherMap.get(record.teacherId)?.nameBn ?? teacherMap.get(record.teacherId)?.name ?? "শিক্ষক তথ্য নেই",
-      record.room ?? "—",
-    ]);
+    createRoutine.error ??
+    createRoutineBatch.error ??
+    updateRoutine.error ??
+    deleteRoutine.error;
+  const periodByRecordId = new Map<string, number>();
+  for (const day of days) {
+    const classIds = new Set(
+      filtered
+        .filter((record) => record.dayOfWeek === day.key)
+        .map((record) => record.classId),
+    );
+    for (const classId of classIds) {
+      filtered
+        .filter(
+          (record) =>
+            record.dayOfWeek === day.key && record.classId === classId,
+        )
+        .sort(
+          (a, b) =>
+            minutesFromTime(a.startTime) - minutesFromTime(b.startTime),
+        )
+        .forEach((record, index) => periodByRecordId.set(record.id, index + 1));
+    }
+  }
+  const draftPeriodByKey = new Map<number, number>();
+  for (const day of days) {
+    drafts
+      .filter((draft) => draft.dayOfWeek === day.key)
+      .slice()
+      .sort(
+        (a, b) =>
+          minutesFromTime(a.startTime) - minutesFromTime(b.startTime),
+      )
+      .forEach((draft, index) => draftPeriodByKey.set(draft.key, index + 1));
+  }
+  const tableClassIds =
+    classFilter === "all"
+      ? [...new Set(filtered.map((record) => record.classId))].sort((a, b) =>
+          classLabel(classMap.get(a)).localeCompare(classLabel(classMap.get(b))),
+        )
+      : [classFilter];
+  const classTables = tableClassIds.map((classId) => ({
+    classId,
+    records: filtered.filter((record) => record.classId === classId),
+  }));
+  const maxPeriodCount = Math.max(
+    0,
+    ...classTables.map((table) =>
+      Math.max(
+        0,
+        ...table.records.map((record) => periodByRecordId.get(record.id) ?? 0),
+      ),
+    ),
+  );
+  const periodHeaders = Array.from(
+    { length: maxPeriodCount },
+    (_, index) => `পিরিয়ড ${index + 1}`,
+  );
+  const reportHeaders = [
+    ...(classFilter === "all" ? ["ক্লাস"] : []),
+    "বার",
+    ...periodHeaders,
+  ];
+  const periodCell = (classId: string, day: DayOfWeek, period: number) => {
+    const record = filtered.find(
+      (item) =>
+        item.classId === classId &&
+        item.dayOfWeek === day &&
+        periodByRecordId.get(item.id) === period,
+    );
+    if (!record) return "—";
+    const subject = subjectMap.get(record.subjectId)?.name ?? "বিষয় তথ্য নেই";
+    const teacher =
+      teacherMap.get(record.teacherId)?.nameBn ??
+      teacherMap.get(record.teacherId)?.name ??
+      "শিক্ষক তথ্য নেই";
+    return `${subject} (${formatClock(record.startTime)} - ${formatClock(record.endTime)}) · ${teacher}${record.room ? ` · ${record.room}` : ""}`;
+  };
+  const reportRows = classTables.flatMap((table) =>
+    days.map((day) => [
+      ...(classFilter === "all" ? [classLabel(classMap.get(table.classId))] : []),
+      day.label,
+      ...periodHeaders.map((_, index) =>
+        periodCell(table.classId, day.key, index + 1),
+      ),
+    ]),
+  );
 
   const openForm = (record?: Timetable) => {
     setEditing(record ?? null);
+    setFormClassId(record?.classId ?? "");
+    setDrafts(
+      record
+        ? [
+            {
+              key: 0,
+              dayOfWeek: record.dayOfWeek,
+              subjectId: record.subjectId,
+              startTime: formatTime(record.startTime),
+              endTime: formatTime(record.endTime),
+              room: record.room ?? "",
+            },
+          ]
+        : [
+            {
+              key: 0,
+              dayOfWeek: "saturday",
+              subjectId: "",
+              startTime: "08:00",
+              endTime: "08:45",
+              room: "",
+            },
+          ],
+    );
+    nextDraftKey.current = 1;
     setFormError("");
     setOpen(true);
   };
+  const updateDraft = <K extends keyof Omit<RoutineDraft, "key">>(
+    key: number,
+    field: K,
+    value: RoutineDraft[K],
+  ) => {
+    setDrafts((current) =>
+      current.map((draft) =>
+        draft.key === key ? { ...draft, [field]: value } : draft,
+      ),
+    );
+    setFormError("");
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const startTime = String(data.get("startTime") ?? "");
-    const endTime = String(data.get("endTime") ?? "");
-    const parsed = timetableCreateSchema.safeParse({
-      classId: data.get("classId"),
-      subjectId: data.get("subjectId"),
-      teacherId: data.get("teacherId"),
-      dayOfWeek: data.get("dayOfWeek"),
-      startTime,
-      endTime,
-      room: String(data.get("room") ?? "").trim() || null,
+    const parsed = timetableBatchCreateSchema.safeParse({
+      classId: formClassId,
+      entries: drafts.map(({ dayOfWeek, subjectId, startTime, endTime, room }) => ({
+        dayOfWeek,
+        subjectId,
+        startTime,
+        endTime,
+        room: room.trim() || null,
+      })),
     });
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? "রুটিনের তথ্য যাচাই করুন।");
-      return;
-    }
-    if (
-      !Number.isFinite(minutesFromTime(startTime)) ||
-      !Number.isFinite(minutesFromTime(endTime)) ||
-      minutesFromTime(startTime) < 0 ||
-      minutesFromTime(endTime) > 24 * 60 - 1 ||
-      minutesFromTime(endTime) <= minutesFromTime(startTime)
-    ) {
-      setFormError("শেষ সময় শুরুর সময়ের পরে এবং বৈধ হতে হবে।");
-      return;
-    }
-    const conflict = routines.find((record) => {
-      if (record.id === editing?.id || record.dayOfWeek !== parsed.data.dayOfWeek) {
-        return false;
-      }
-      const overlaps =
-        minutesFromTime(parsed.data.startTime) < minutesFromTime(record.endTime) &&
-        minutesFromTime(parsed.data.endTime) > minutesFromTime(record.startTime);
-      return overlaps &&
-        (record.classId === parsed.data.classId ||
-          record.teacherId === parsed.data.teacherId);
-    });
-    if (conflict) {
-      const conflictsClass = conflict.classId === parsed.data.classId;
       setFormError(
-        conflictsClass
-          ? `এই ক্লাসের ${formatTime(conflict.startTime)}–${formatTime(conflict.endTime)} সময়ে আরেকটি পাঠ আছে।`
-          : `এই শিক্ষক ${formatTime(conflict.startTime)}–${formatTime(conflict.endTime)} সময়ে অন্য ক্লাসে নির্ধারিত।`,
+        parsed.error.issues[0]?.message ??
+          "প্রতিটি পিরিয়ডের বার, বিষয় ও সময় যাচাই করুন।",
       );
       return;
     }
+    const resolvedEntries = parsed.data.entries.map((entry) => {
+      const assignment = assignmentBySubject.get(entry.subjectId);
+      return assignment ? { ...entry, teacherId: assignment.teacherId } : null;
+    });
+    if (resolvedEntries.some((entry) => !entry)) {
+      setFormError("নির্বাচিত বিষয়টি এই ক্লাসে শিক্ষকসহ বরাদ্দ নেই।");
+      return;
+    }
+
+    for (let index = 0; index < parsed.data.entries.length; index += 1) {
+      const entry = parsed.data.entries[index];
+      if (
+        minutesFromTime(entry.startTime) >= 24 * 60 ||
+        minutesFromTime(entry.endTime) < 0 ||
+        minutesFromTime(entry.startTime) < 0 ||
+        minutesFromTime(entry.endTime) > 24 * 60 - 1 ||
+        minutesFromTime(entry.endTime) <= minutesFromTime(entry.startTime)
+      ) {
+        setFormError("প্রতিটি পিরিয়ডের শেষ সময় শুরুর সময়ের পরে হতে হবে।");
+        return;
+      }
+      const current = resolvedEntries[index];
+      if (!current) return;
+      const others = [
+        ...routines.filter((record) => record.id !== editing?.id),
+        ...resolvedEntries.slice(0, index).flatMap((record) =>
+          record
+            ? [
+                {
+                  ...record,
+                  classId: formClassId,
+                },
+              ]
+            : [],
+        ),
+      ];
+      const conflict = others.find((record) => {
+        if (record.dayOfWeek !== entry.dayOfWeek) return false;
+        const overlaps =
+          minutesFromTime(entry.startTime) < minutesFromTime(record.endTime) &&
+          minutesFromTime(entry.endTime) > minutesFromTime(record.startTime);
+        return overlaps && record.classId === formClassId;
+      });
+      if (conflict) {
+        setFormError(
+          `এই ক্লাসের ${formatTime(conflict.startTime)}–${formatTime(conflict.endTime)} সময়ে আরেকটি পিরিয়ড আছে।`,
+        );
+        return;
+      }
+    }
     const onSuccess = () => setOpen(false);
-    if (editing) updateRoutine.mutate({ id: editing.id, data: parsed.data }, { onSuccess });
-    else createRoutine.mutate(parsed.data, { onSuccess });
+    if (editing) {
+      const entry = parsed.data.entries[0];
+      const assignment = entry ? assignmentBySubject.get(entry.subjectId) : null;
+      if (!entry || !assignment) {
+        setFormError("বিষয় ও শিক্ষক বরাদ্দ নির্বাচন করুন।");
+        return;
+      }
+      const update = timetableCreateSchema.safeParse({
+        classId: formClassId,
+        ...entry,
+        teacherId: assignment.teacherId,
+      });
+      if (!update.success) {
+        setFormError(update.error.issues[0]?.message ?? "রুটিনের তথ্য যাচাই করুন।");
+        return;
+      }
+      updateRoutine.mutate({ id: editing.id, data: update.data }, { onSuccess });
+    } else {
+      createRoutineBatch.mutate(parsed.data, { onSuccess });
+    }
   };
 
   return (
@@ -248,12 +438,29 @@ export function RoutinesPage() {
           </Select>
           <div className="flex flex-wrap gap-2">
             <Button className="h-9 text-xs" onClick={() => openForm()}>
-              <Plus /> নতুন সময়সূচি
+              <Plus /> নতুন রুটিন
             </Button>
-            <Button variant="outline" className="h-9 text-xs" onClick={() => exportCsv("routine.csv", ["বার", "সময়", "ক্লাস", "বিষয়", "শিক্ষক", "কক্ষ"], reportRows)}>
+            <Button variant="outline" className="h-9 text-xs" onClick={() => exportCsv("routine.csv", reportHeaders, reportRows)}>
               <Download /> Export CSV
             </Button>
-            <Button variant="outline" className="h-9 text-xs" onClick={() => printReport(classFilter === "all" ? "সাপ্তাহিক ক্লাস রুটিন" : `${classLabel(classMap.get(classFilter))} · সাপ্তাহিক রুটিন`, ["বার", "সময়", "ক্লাস", "বিষয়", "শিক্ষক", "কক্ষ"], reportRows)}>
+            <Button
+              variant="outline"
+              className="h-9 text-xs"
+              onClick={() =>
+                printReport(
+                  "সাপ্তাহিক ক্লাস রুটিন",
+                  reportHeaders,
+                  reportRows,
+                  {
+                    institutionName: madrasaContent.name,
+                    institutionPhone: madrasaContent.phone,
+                    institutionAddress: madrasaContent.address,
+                    description: `শ্রেণি: ${classFilter === "all" ? "সকল শ্রেণি" : classLabel(classMap.get(classFilter))}`,
+                    pageSize: "A4 landscape",
+                  },
+                )
+              }
+            >
               <Printer /> প্রিন্ট
             </Button>
           </div>
@@ -283,63 +490,97 @@ export function RoutinesPage() {
           ) : filtered.length === 0 ? (
             <div className="py-12 text-center text-xs text-muted-foreground">এই ফিল্টারে কোনো সময়সূচি নেই। নতুন সময়সূচি যোগ করুন।</div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>বার</TableHead>
-                    <TableHead>সময়</TableHead>
-                    <TableHead>ক্লাস</TableHead>
-                    <TableHead>বিষয়</TableHead>
-                    <TableHead>শিক্ষক</TableHead>
-                    <TableHead>কক্ষ</TableHead>
-                    <TableHead className="text-right">কার্যক্রম</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {days.map((day) => {
-                    const records = filtered
-                      .filter((record) => record.dayOfWeek === day.key)
-                      .sort((a, b) => minutesFromTime(a.startTime) - minutesFromTime(b.startTime));
-                    if (records.length === 0) return null;
-                    return records.map((record, index) => (
-                      <TableRow key={record.id}>
-                        {index === 0 && (
-                          <TableCell rowSpan={records.length} className="align-top">
-                            <span className="block text-xs font-semibold">{day.label}</span>
-                            <span className="text-[9px] text-muted-foreground">{day.english}</span>
-                            <span className="mt-1 block text-[9px] text-emerald-800">{bnNumber.format(records.length)}টি পাঠ</span>
-                          </TableCell>
-                        )}
-                        <TableCell className="whitespace-nowrap text-xs">
-                          {formatTime(record.startTime)}–{formatTime(record.endTime)}
-                        </TableCell>
-                        <TableCell className="text-xs">{classLabel(classMap.get(record.classId))}</TableCell>
-                        <TableCell className="text-xs font-semibold">
-                          {subjectMap.get(record.subjectId)?.name ?? "বিষয় তথ্য নেই"}
-                          <span className="block text-[9px] font-normal text-muted-foreground">
-                            {subjectMap.get(record.subjectId)?.code ?? ""}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {teacherMap.get(record.teacherId)?.nameBn ??
-                            teacherMap.get(record.teacherId)?.name ??
-                            "শিক্ষক তথ্য নেই"}
-                        </TableCell>
-                        <TableCell className="text-xs">{record.room || "—"}</TableCell>
-                        <TableCell>
-                          <AcademicRecordActions
-                            label="সময়সূচি"
-                            onEdit={() => openForm(record)}
-                            onDelete={() => deleteRoutine.mutate(record.id)}
-                            deleting={deleteRoutine.isPending}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ));
-                  })}
-                </TableBody>
-              </Table>
+            <div className="space-y-4">
+              {classTables.map(({ classId, records }) => (
+                <section key={classId} className="space-y-2">
+                  {classFilter === "all" && (
+                    <h3 className="text-xs font-bold text-emerald-900">
+                      {classLabel(classMap.get(classId))}
+                    </h3>
+                  )}
+                  <div className="overflow-x-auto rounded-md border border-emerald-900/10">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="min-w-24">Day</TableHead>
+                          {periodHeaders.map((header) => (
+                            <TableHead key={header} className="min-w-48">
+                              {header}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {days.map((day) => (
+                          <TableRow key={`${classId}-${day.key}`}>
+                            <TableCell className="whitespace-nowrap align-top">
+                              <span className="block text-xs font-semibold">
+                                {day.english}
+                              </span>
+                              <span className="text-[10px] text-muted-foreground">
+                                {day.label}
+                              </span>
+                            </TableCell>
+                            {periodHeaders.map((header, index) => {
+                              const record = records.find(
+                                (item) =>
+                                  item.dayOfWeek === day.key &&
+                                  periodByRecordId.get(item.id) === index + 1,
+                              );
+                              const subject = record
+                                ? subjectMap.get(record.subjectId)
+                                : undefined;
+                              const teacher = record
+                                ? teacherMap.get(record.teacherId)
+                                : undefined;
+                              return (
+                                <TableCell
+                                  key={`${day.key}-${header}`}
+                                  className="min-w-48 align-top"
+                                >
+                                  {record ? (
+                                    <div className="space-y-1">
+                                      <p className="text-xs font-semibold">
+                                        {subject?.name ?? "বিষয় তথ্য নেই"}
+                                      </p>
+                                      <p className="whitespace-nowrap text-[10px] text-muted-foreground">
+                                        ({formatClock(record.startTime)} -{" "}
+                                        {formatClock(record.endTime)})
+                                      </p>
+                                      <p className="text-[10px] font-medium">
+                                        {teacher?.nameBn ??
+                                          teacher?.name ??
+                                          "শিক্ষক তথ্য নেই"}
+                                      </p>
+                                      {record.room && (
+                                        <p className="text-[9px] text-muted-foreground">
+                                          কক্ষ: {record.room}
+                                        </p>
+                                      )}
+                                      <AcademicRecordActions
+                                        label="পিরিয়ড"
+                                        onEdit={() => openForm(record)}
+                                        onDelete={() =>
+                                          deleteRoutine.mutate(record.id)
+                                        }
+                                        deleting={deleteRoutine.isPending}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground">
+                                      —
+                                    </span>
+                                  )}
+                                </TableCell>
+                              );
+                            })}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </section>
+              ))}
             </div>
           )}
         </CardContent>
@@ -367,65 +608,233 @@ export function RoutinesPage() {
               <BookOpen className="size-4 text-primary" /> সময়সূচি যাচাই
             </h2>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              একই দিনে একই ক্লাস বা শিক্ষকের সময় পরস্পর মিলে গেলে সংরক্ষণ বন্ধ হবে। ক্লাস বদলালে সংশ্লিষ্ট শ্রেণির তালিকা দিয়ে রুটিন যাচাই করুন।
+              একই দিনে একই ক্লাসের সময় পরস্পর মিলে গেলে সংরক্ষণ বন্ধ হবে। ভিন্ন ক্লাসের রুটিন আলাদাভাবে নির্ধারণ করা যাবে।
             </p>
           </CardContent>
         </Card>
       </section>
 
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet
+        open={open}
+        onOpenChange={(value) => {
+          setOpen(value);
+          if (!value) setFormError("");
+        }}
+      >
         <SheetContent className="overflow-y-auto sm:max-w-lg">
           <SheetHeader>
-            <SheetTitle>{editing ? "সময়সূচি সম্পাদনা" : "নতুন সময়সূচি যোগ"}</SheetTitle>
-            <SheetDescription>দিন, সময়, ক্লাস, বিষয় ও শিক্ষক নির্ধারণ করুন।</SheetDescription>
+            <SheetTitle>
+              {editing ? "পিরিয়ড সম্পাদনা" : "সাপ্তাহিক রুটিন তৈরি"}
+            </SheetTitle>
+            <SheetDescription>
+              ক্লাস বেছে প্রতিটি পিরিয়ডের বার, বিষয় ও সময় দিন। শিক্ষক ক্লাসে
+              বিষয় বরাদ্দ থেকে স্বয়ংক্রিয়ভাবে আসবে।
+            </SheetDescription>
           </SheetHeader>
           <form
             key={editing?.id ?? "new"}
             onSubmit={submit}
-            className="space-y-3 px-4 pb-5"
+            className="space-y-4 px-4 pb-5"
           >
             <label className="block space-y-1 text-xs">
               ক্লাস
-              <select name="classId" required defaultValue={editing?.classId ?? ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">
-                <option value="" disabled>ক্লাস নির্বাচন করুন</option>
-                {classes.map((record) => <option key={record.id} value={record.id}>{classLabel(record)}</option>)}
-              </select>
+              <Select
+                value={formClassId || "empty"}
+                onValueChange={(value) => {
+                  setFormClassId(value === "empty" ? "" : (value ?? ""));
+                  setDrafts((current) =>
+                    current.map((draft) => ({ ...draft, subjectId: "" })),
+                  );
+                  setFormError("");
+                }}
+              >
+                <SelectTrigger className="h-9 w-full bg-white text-xs">
+                  <SelectValue>
+                    {formClassId
+                      ? classLabel(classMap.get(formClassId))
+                      : "ক্লাস নির্বাচন করুন"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="empty">ক্লাস নির্বাচন করুন</SelectItem>
+                  {classes.map((record) => (
+                    <SelectItem key={record.id} value={record.id}>
+                      {classLabel(record)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
-            <label className="block space-y-1 text-xs">
-              বিষয়
-              <select name="subjectId" required defaultValue={editing?.subjectId ?? ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">
-                <option value="" disabled>বিষয় নির্বাচন করুন</option>
-                {subjects.map((record) => <option key={record.id} value={record.id}>{record.name} · {record.code}</option>)}
-              </select>
-            </label>
-            <label className="block space-y-1 text-xs">
-              শিক্ষক
-              <select name="teacherId" required defaultValue={editing?.teacherId ?? ""} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">
-                <option value="" disabled>শিক্ষক নির্বাচন করুন</option>
-                {teachers.map((record) => <option key={record.id} value={record.id}>{record.nameBn || record.name} · {record.teacherId}</option>)}
-              </select>
-            </label>
-            <label className="block space-y-1 text-xs">
-              বার
-              <select name="dayOfWeek" required defaultValue={editing?.dayOfWeek ?? "saturday"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">
-                {days.map((day) => <option key={day.key} value={day.key}>{day.label}</option>)}
-              </select>
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1 text-xs">শুরুর সময়<Input name="startTime" type="time" required defaultValue={editing ? formatTime(editing.startTime) : "08:00"} className="bg-white" /></label>
-              <label className="block space-y-1 text-xs">শেষের সময়<Input name="endTime" type="time" required defaultValue={editing ? formatTime(editing.endTime) : "08:45"} className="bg-white" /></label>
-            </div>
-            <label className="block space-y-1 text-xs">কক্ষ / রুম (ঐচ্ছিক)<Input name="room" defaultValue={editing?.room ?? ""} className="bg-white" /></label>
+            {drafts.map((draft, index) => {
+              const assignment = assignmentBySubject.get(draft.subjectId);
+              const teacher = assignment
+                ? teacherMap.get(assignment.teacherId)
+                : undefined;
+              return (
+                <section
+                  key={draft.key}
+                  className="space-y-3 rounded-lg border border-emerald-900/10 bg-emerald-50/40 p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold">
+                      {days.find((day) => day.key === draft.dayOfWeek)?.label} ·
+                      পিরিয়ড {draftPeriodByKey.get(draft.key) ?? index + 1}
+                    </h3>
+                    {!editing && drafts.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="পিরিয়ড বাদ দিন"
+                        onClick={() =>
+                          setDrafts((current) =>
+                            current.filter((item) => item.key !== draft.key),
+                          )
+                        }
+                      >
+                        <Trash2 />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block space-y-1 text-xs">
+                      বার
+                      <select
+                        value={draft.dayOfWeek}
+                        onChange={(event) =>
+                          updateDraft(
+                            draft.key,
+                            "dayOfWeek",
+                            event.target.value as DayOfWeek,
+                          )
+                        }
+                        className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
+                      >
+                        {days.map((day) => (
+                          <option key={day.key} value={day.key}>
+                            {day.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-1 text-xs">
+                      বিষয়
+                      <select
+                        value={draft.subjectId}
+                        disabled={!formClassId}
+                        onChange={(event) =>
+                          updateDraft(draft.key, "subjectId", event.target.value)
+                        }
+                        className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs disabled:opacity-60"
+                      >
+                        <option value="">বিষয় নির্বাচন করুন</option>
+                        {classAssignments.map((item) => {
+                          const subject = subjectMap.get(item.subjectId);
+                          return subject ? (
+                            <option key={subject.id} value={subject.id}>
+                              {subject.name} · {subject.code}
+                            </option>
+                          ) : null;
+                        })}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="rounded-md border border-emerald-900/10 bg-white px-3 py-2 text-xs">
+                    <span className="text-muted-foreground">বরাদ্দকৃত শিক্ষক: </span>
+                    <span className="font-semibold">
+                      {teacher
+                        ? `${teacher.nameBn || teacher.name} · ${teacher.teacherId}`
+                        : "বিষয় নির্বাচন করলে দেখাবে"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block space-y-1 text-xs">
+                      শুরুর সময়
+                      <Input
+                        type="time"
+                        required
+                        value={draft.startTime}
+                        onChange={(event) =>
+                          updateDraft(draft.key, "startTime", event.target.value)
+                        }
+                        className="bg-white"
+                      />
+                    </label>
+                    <label className="block space-y-1 text-xs">
+                      শেষের সময়
+                      <Input
+                        type="time"
+                        required
+                        value={draft.endTime}
+                        onChange={(event) =>
+                          updateDraft(draft.key, "endTime", event.target.value)
+                        }
+                        className="bg-white"
+                      />
+                    </label>
+                  </div>
+                  <label className="block space-y-1 text-xs">
+                    কক্ষ / রুম (ঐচ্ছিক)
+                    <Input
+                      value={draft.room}
+                      onChange={(event) =>
+                        updateDraft(draft.key, "room", event.target.value)
+                      }
+                      className="bg-white"
+                    />
+                  </label>
+                </section>
+              );
+            })}
+            {!editing && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={!formClassId || drafts.length >= 100}
+                onClick={() => {
+                  const key = nextDraftKey.current++;
+                  setDrafts((current) => [
+                    ...current,
+                    {
+                      key,
+                      dayOfWeek: "saturday",
+                      subjectId: "",
+                      startTime: "08:00",
+                      endTime: "08:45",
+                      room: "",
+                    },
+                  ]);
+                }}
+              >
+                <Plus /> আরও পিরিয়ড যোগ করুন
+              </Button>
+            )}
             {formError && <AcademicNotice error>{formError}</AcademicNotice>}
             {mutationError && <AcademicNotice error>{getApiErrorMessage(mutationError)}</AcademicNotice>}
-            {(classes.length === 0 || subjects.length === 0 || teachers.length === 0) && (
-              <AcademicNotice error>সময়সূচি যোগের আগে ক্লাস, বিষয় ও সক্রিয় শিক্ষক তৈরি করুন।</AcademicNotice>
+            {formClassId && classAssignments.length === 0 && (
+              <AcademicNotice error>
+                এই ক্লাসে বিষয় ও শিক্ষক বরাদ্দ নেই। আগে ক্লাসের বিষয়-শিক্ষক বরাদ্দ
+                সম্পন্ন করুন।
+              </AcademicNotice>
             )}
-            {(createRoutine.isPending || updateRoutine.isPending) && <AcademicNotice>সময়সূচি সংরক্ষণ হচ্ছে…</AcademicNotice>}
+            {(createRoutineBatch.isPending ||
+              updateRoutine.isPending) && (
+              <AcademicNotice>রুটিন সংরক্ষণ হচ্ছে…</AcademicNotice>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
-              <Button type="submit" disabled={isLoading || createRoutine.isPending || updateRoutine.isPending}>
-                {editing ? "হালনাগাদ" : "সংরক্ষণ"}
+              <Button
+                type="submit"
+                disabled={
+                  isLoading ||
+                  !formClassId ||
+                  !classAssignments.length ||
+                  createRoutineBatch.isPending ||
+                  updateRoutine.isPending
+                }
+              >
+                {editing ? "হালনাগাদ" : "রুটিন সংরক্ষণ"}
               </Button>
             </div>
           </form>

@@ -249,13 +249,29 @@ export function HostelPage() {
             />
             <Select
               value={roomId}
+              itemToStringLabel={(value) => {
+                if (value === "all") return "সকল কক্ষ";
+                const room = rooms.data?.data.find(
+                  (item) => item.id === value,
+                );
+                return room
+                  ? `কক্ষ ${room.roomNumber}`
+                  : "কক্ষ নির্বাচন করুন";
+              }}
               onValueChange={(value) => {
                 setRoomId(value ?? "all");
                 setAllocationPage(1);
               }}
             >
               <SelectTrigger className="h-9 w-full rounded-md bg-white text-xs">
-                <SelectValue />
+                <SelectValue>
+                  {roomId === "all"
+                    ? "সকল কক্ষ"
+                    : `কক্ষ ${
+                        rooms.data?.data.find((item) => item.id === roomId)
+                          ?.roomNumber ?? ""
+                      }`}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">সকল কক্ষ</SelectItem>

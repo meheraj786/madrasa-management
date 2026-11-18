@@ -1,51 +1,34 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { useMemo, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
   CheckCircle2,
-  Clock3,
-  Coffee,
-  MoonStar,
-  Search,
-  Trash2,
+  Download,
+  Printer,
+  Save,
   Utensils,
   UsersRound,
 } from "lucide-react";
+import {
+  useAllClasses,
+  useDailyMealAttendance,
+  useSaveDailyMealAttendance,
+} from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import {
-  mealAttendanceHooks,
-  mealPlanHooks,
-  useAllClasses,
-  useMealAttendance,
-  useMealPlans,
-  useMealStats,
-} from "@/hooks/api-hooks";
-import { localDate } from "@/components/academic-ui";
+  exportCsv,
+  printReport,
+} from "@/lib/report-export";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+  dailyMealAttendanceSaveSchema,
+  type DailyMealAttendanceRow,
+} from "@/validators/meal";
+import { localDate } from "@/components/academic-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -56,617 +39,445 @@ import {
 } from "@/components/ui/table";
 
 const numberFormat = new Intl.NumberFormat("bn-BD");
-const mealNames = {
-  breakfast: "সকালের নাস্তা",
-  lunch: "দুপুরের খাবার",
-  dinner: "রাতের খাবার",
-} as const;
-const mealIcons = {
-  breakfast: Coffee,
-  lunch: Utensils,
-  dinner: MoonStar,
-} as const;
-const dateSubscribe = () => () => {};
-const getTodayIso = () => localDate();
-const formatDate = (value: string) =>
+const mealColumns = [
+  { key: "breakfast", label: "সকাল" },
+  { key: "lunch", label: "দুপুর" },
+  { key: "dinner", label: "রাত" },
+] as const;
+type MealKey = (typeof mealColumns)[number]["key"];
+type MealSelection = Record<MealKey, boolean> & { absent: boolean };
+type ClassRecord = {
+  id: string;
+  name: string;
+  section?: string | null;
+  academicYear: string;
+};
+
+const emptyRows: DailyMealAttendanceRow[] = [];
+const emptyClasses: ClassRecord[] = [];
+const formatDate = (date: string) =>
   new Intl.DateTimeFormat("bn-BD", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
+  }).format(new Date(`${date}T00:00:00`));
 
-function Metric({
-  title,
-  value,
-  note,
-  icon: Icon,
-  tone = "green",
-}: {
-  title: string;
-  value: number | undefined;
-  note: string;
-  icon: typeof Utensils;
-  tone?: "green" | "amber" | "red";
-}) {
-  const color = {
-    green: "bg-emerald-100 text-primary",
-    amber: "bg-amber-100 text-amber-800",
-    red: "bg-rose-100 text-rose-800",
-  }[tone];
-  return (
-    <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
-      <CardContent className="p-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-[11px] text-muted-foreground">{title}</p>
-          <span
-            className={`grid size-7 place-items-center rounded-md ${color}`}
-          >
-            <Icon className="size-4" />
-          </span>
-        </div>
-        <p className="mt-2 text-2xl font-bold text-emerald-950">
-          {value === undefined ? "—" : numberFormat.format(value)}
-        </p>
-        <p className="text-[9px] text-muted-foreground">{note}</p>
-      </CardContent>
-    </Card>
-  );
-}
+const selectionFor = (
+  row: DailyMealAttendanceRow,
+  edits: Record<string, MealSelection>,
+): MealSelection =>
+  edits[row.studentId] ?? {
+    breakfast: row.breakfast === "eaten",
+    lunch: row.lunch === "eaten",
+    dinner: row.dinner === "eaten",
+    absent:
+      row.breakfast === "absent" &&
+      row.lunch === "absent" &&
+      row.dinner === "absent",
+  };
 
 export function MealsPage() {
-  const today = useSyncExternalStore(dateSubscribe, getTodayIso, () => "");
-  const [date, setDate] = useState("");
-  const [mealType, setMealType] = useState("all");
+  const [date, setDate] = useState(() => localDate());
   const [classId, setClassId] = useState("all");
-  const [planPage, setPlanPage] = useState(1);
-  const [attendancePage, setAttendancePage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [deletePlanId, setDeletePlanId] = useState<string | null>(null);
-  const [deleteAttendanceId, setDeleteAttendanceId] = useState<string | null>(
-    null,
+  const [edits, setEdits] = useState<Record<string, MealSelection>>({});
+  const [saveMessage, setSaveMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const classesQuery = useAllClasses();
+  const classRows = (classesQuery.data?.data ?? emptyClasses) as ClassRecord[];
+  const classMap = useMemo(
+    () => new Map(classRows.map((record) => [record.id, record])),
+    [classRows],
   );
-  const selectedDate = date || today;
-  const plans = useMealPlans({
-    page: planPage,
-    limit: 10,
-    date: selectedDate || undefined,
-    mealType: mealType === "all" ? undefined : mealType,
+  const attendanceQuery = useDailyMealAttendance(
+    date,
+    classId === "all" ? null : classId,
+  );
+  const saveAttendance = useSaveDailyMealAttendance();
+  const rows = attendanceQuery.data ?? emptyRows;
+  const visibleRows = useMemo(
+    () =>
+      [...rows].sort((a, b) => {
+        const classOrder = (
+          classMap.get(a.classId)?.name ?? ""
+        ).localeCompare(classMap.get(b.classId)?.name ?? "", "bn");
+        return classOrder || a.rollNumber.localeCompare(b.rollNumber, "bn");
+      }),
+    [classMap, rows],
+  );
+  const updateMeal = (
+    row: DailyMealAttendanceRow,
+    key: MealKey,
+    checked: boolean,
+  ) => {
+    const current = selectionFor(row, edits);
+    setEdits((previous) => ({
+      ...previous,
+      [row.studentId]: { ...current, [key]: checked, absent: false },
+    }));
+    setSaveMessage("");
+    setSaveError("");
+  };
+  const updateAbsent = (
+    row: DailyMealAttendanceRow,
+    checked: boolean,
+  ) => {
+    const current = selectionFor(row, edits);
+    setEdits((previous) => ({
+      ...previous,
+      [row.studentId]: {
+        ...current,
+        breakfast: checked ? false : current.breakfast,
+        lunch: checked ? false : current.lunch,
+        dinner: checked ? false : current.dinner,
+        absent: checked,
+      },
+    }));
+    setSaveMessage("");
+    setSaveError("");
+  };
+
+  const summary = useMemo(() => {
+    const counts = { breakfast: 0, lunch: 0, dinner: 0, absent: 0 };
+    for (const row of visibleRows) {
+      const selection = selectionFor(row, edits);
+      if (selection.breakfast) counts.breakfast += 1;
+      if (selection.lunch) counts.lunch += 1;
+      if (selection.dinner) counts.dinner += 1;
+      if (selection.absent) counts.absent += 1;
+    }
+    return counts;
+  }, [edits, visibleRows]);
+
+  const classLabel = (id: string) => {
+    const record = classMap.get(id);
+    return record
+      ? `${record.name}${record.section ? ` · ${record.section}` : ""}`
+      : "ক্লাস তথ্য নেই";
+  };
+  const reportRows = visibleRows.map((row) => {
+    const selection = selectionFor(row, edits);
+    return [
+      classLabel(row.classId),
+      row.rollNumber,
+      row.studentCode,
+      row.nameBn || row.name,
+      ...mealColumns.map(({ key }) =>
+        selection.absent
+          ? "অনুপস্থিত"
+          : selection[key]
+            ? "খেয়েছে"
+            : "খায়নি",
+      ),
+      selection.absent ? "হ্যাঁ" : "না",
+    ];
   });
-  const attendance = useMealAttendance({
-    page: attendancePage,
-    limit: 10,
-    date: selectedDate || undefined,
-    mealType: mealType === "all" ? undefined : mealType,
-    classId: classId === "all" ? undefined : classId,
-    q: search.trim() || undefined,
-  });
-  const classes = useAllClasses();
-  const stats = useMealStats(selectedDate);
-  const removePlan = mealPlanHooks.useDelete();
-  const removeAttendance = mealAttendanceHooks.useDelete();
-  const planRows = plans.data?.data ?? [];
-  const attendanceRows = attendance.data?.data ?? [];
+  const reportHeaders = [
+    "শ্রেণি",
+    "রোল",
+    "শিক্ষার্থী আইডি",
+    "শিক্ষার্থীর নাম",
+    "সকাল",
+    "দুপুর",
+    "রাত",
+    "অনুপস্থিত",
+  ];
+
+  const save = async () => {
+    const parsed = dailyMealAttendanceSaveSchema.safeParse({
+      date,
+      classId: classId === "all" ? null : classId,
+      students: visibleRows.map((row) => ({
+        studentId: row.studentId,
+        ...selectionFor(row, edits),
+      })),
+    });
+    if (!parsed.success) {
+      setSaveError(parsed.error.issues[0]?.message ?? "তথ্য যাচাই করুন।");
+      return;
+    }
+
+    setSaveMessage("");
+    setSaveError("");
+    try {
+      const result = await saveAttendance.mutateAsync(parsed.data);
+      setEdits({});
+      setSaveMessage(
+        `${numberFormat.format(result.students)} জন আবাসিক শিক্ষার্থীর খাবার হাজিরা সংরক্ষণ হয়েছে।`,
+      );
+    } catch (error) {
+      setSaveError(getApiErrorMessage(error));
+    }
+  };
+
+  const title = `দৈনিক খাবার হাজিরা · ${classId === "all" ? "সকল শ্রেণি" : classLabel(classId)} · ${date}`;
+  const dataError = attendanceQuery.error ?? classesQuery.error;
 
   return (
     <>
-      <section className="mb-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
-        <Metric
-          title="আজকের খাবার পরিকল্পনা (ঐচ্ছিক)"
-          value={stats.data?.plannedMeals}
-          note={selectedDate ? formatDate(selectedDate) : "তারিখ নির্বাচন করুন"}
-          icon={CalendarDays}
-        />
-        <Metric
-          title="খাবার গ্রহণ করেছেন"
-          value={stats.data?.eaten}
-          note="নথিভুক্ত eaten রেকর্ড"
-          icon={CheckCircle2}
-        />
-        <Metric
-          title="খাবার বাদ দিয়েছেন"
-          value={stats.data?.skipped}
-          note="নথিভুক্ত skipped রেকর্ড"
-          icon={Clock3}
-          tone="amber"
-        />
-        <Metric
-          title="অনুপস্থিত"
-          value={stats.data?.absent}
-          note="নথিভুক্ত absent রেকর্ড"
-          icon={UsersRound}
-          tone="red"
-        />
+      <section className="mb-3 grid grid-cols-2 gap-2 xl:grid-cols-5">
+        <Metric title="আবাসিক শিক্ষার্থী" value={visibleRows.length} icon={UsersRound} />
+        <Metric title="সকালে খেয়েছে" value={summary.breakfast} icon={CheckCircle2} />
+        <Metric title="দুপুরে খেয়েছে" value={summary.lunch} icon={Utensils} />
+        <Metric title="রাতে খেয়েছে" value={summary.dinner} icon={Utensils} />
+        <Metric title="অনুপস্থিত" value={summary.absent} icon={UsersRound} />
       </section>
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="flex flex-wrap items-end justify-between gap-3 p-3 sm:p-4">
-          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-1">
-              <label
-                htmlFor="mealDate"
-                className="text-[10px] text-muted-foreground"
-              >
-                তারিখ
-              </label>
+          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+            <label className="space-y-1 text-[10px] text-muted-foreground">
+              তারিখ
               <Input
-                id="mealDate"
                 type="date"
-                value={date || today}
+                value={date}
                 onChange={(event) => {
+                  if (!event.target.value) return;
                   setDate(event.target.value);
-                  setPlanPage(1);
-                  setAttendancePage(1);
+                  setEdits({});
+                  setSaveMessage("");
+                  setSaveError("");
                 }}
-                className="h-9 rounded-md bg-white text-xs"
+                className="h-9 bg-white text-xs"
               />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] text-muted-foreground">
-                খাবারের ধরন
-              </label>
-              <Select
-                value={mealType}
-                itemToStringLabel={(value) => {
-                  if (value === "all") return "সকল খাবার";
-                  return mealNames[value as keyof typeof mealNames] ?? value;
-                }}
-                onValueChange={(value) => {
-                  setMealType(value ?? "all");
-                  setPlanPage(1);
-                  setAttendancePage(1);
-                }}
-              >
-                <SelectTrigger className="h-9 w-full rounded-md bg-white text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">সকল খাবার</SelectItem>
-                  <SelectItem value="breakfast">সকালের নাস্তা</SelectItem>
-                  <SelectItem value="lunch">দুপুরের খাবার</SelectItem>
-                  <SelectItem value="dinner">রাতের খাবার</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] text-muted-foreground">
-                শ্রেণি
-              </label>
+            </label>
+            <label className="space-y-1 text-[10px] text-muted-foreground">
+              শ্রেণি
               <Select
                 value={classId}
-                disabled={classes.isPending}
+                disabled={classesQuery.isPending}
                 itemToStringLabel={(value) => {
                   if (value === "all") return "সকল শ্রেণি";
-                  const selectedClass = classes.data?.data.find(
-                    (item) => item.id === value,
-                  );
-                  return selectedClass
-                    ? `${selectedClass.name}${selectedClass.section ? ` · ${selectedClass.section}` : ""} · ${selectedClass.academicYear}`
-                    : "শ্রেণি তথ্য নেই";
+                  return classLabel(value);
                 }}
                 onValueChange={(value) => {
                   setClassId(value ?? "all");
-                  setAttendancePage(1);
+                  setEdits({});
+                  setSaveMessage("");
+                  setSaveError("");
                 }}
               >
                 <SelectTrigger className="h-9 w-full rounded-md bg-white text-xs">
-                  <SelectValue />
+                  <SelectValue>
+                    {classId === "all"
+                      ? "সকল শ্রেণি"
+                      : classLabel(classId)}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">সকল শ্রেণি</SelectItem>
-                  {(classes.data?.data ?? []).map((item) => (
+                  {classRows.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
-                      {item.name}
-                      {item.section ? ` · ${item.section}` : ""} ·{" "}
-                      {item.academicYear}
+                      {classLabel(item.id)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </label>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
               className="h-9 rounded-md text-[10px]"
-              render={<Link href="/meals/attendance/new" />}
+              disabled={!visibleRows.length || attendanceQuery.isPending}
+              onClick={() =>
+                exportCsv(
+                  `meal-attendance-${date}.csv`,
+                  reportHeaders,
+                  reportRows,
+                )
+              }
             >
-              <CheckCircle2 /> হাজিরা নথিভুক্ত
+              <Download /> CSV Export
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 rounded-md text-[10px]"
+              disabled={!visibleRows.length || attendanceQuery.isPending}
+              onClick={() =>
+                printReport(title, reportHeaders, reportRows, {
+                  description: formatDate(date),
+                })
+              }
+            >
+              <Printer /> প্রিন্ট
             </Button>
             <Button
               size="sm"
               className="h-9 rounded-md text-[10px]"
-              render={<Link href="/meals/plans/new" />}
+              disabled={
+                !visibleRows.length ||
+                attendanceQuery.isPending ||
+                saveAttendance.isPending
+              }
+              onClick={save}
             >
-              <Utensils /> ঐচ্ছিক খাবার পরিকল্পনা
+              {saveAttendance.isPending ? (
+                <Utensils className="animate-pulse" />
+              ) : (
+                <Save />
+              )}
+              {saveAttendance.isPending ? "সংরক্ষণ হচ্ছে…" : "হাজিরা সংরক্ষণ"}
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
-        <CardContent className="space-y-3 p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold">দৈনিক খাবার পরিকল্পনা</h2>
-              <p className="text-[10px] text-muted-foreground">
-                পরিকল্পিত মেনু এবং নথিভুক্ত উপস্থিতি
-              </p>
-            </div>
-            <Badge
-              variant="secondary"
-              className="border-0 bg-emerald-100 text-emerald-900"
-            >
-              {selectedDate ? formatDate(selectedDate) : "তারিখ লোড হচ্ছে"}
-            </Badge>
-          </div>
-          {plans.isError && (
-            <p
-              role="alert"
-              className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            >
-              {getApiErrorMessage(plans.error)}
-            </p>
-          )}
-          <div className="grid gap-2 md:grid-cols-3">
-            {plans.isPending ? (
-              <p className="col-span-full py-10 text-center text-xs text-muted-foreground">
-                খাবার পরিকল্পনা লোড হচ্ছে…
-              </p>
-            ) : planRows.length === 0 ? (
-              <p className="col-span-full py-10 text-center text-xs text-muted-foreground">
-                এই তারিখে কোনো খাবার পরিকল্পনা নেই
-              </p>
-            ) : (
-              planRows.map((plan) => {
-                const Icon = mealIcons[plan.mealType];
-                const counts = plan.mealAttendances;
-                return (
-                  <Card
-                    key={plan.id}
-                    className="rounded-md border-0 bg-[#eaf9f0] shadow-none ring-1 ring-emerald-900/5"
-                  >
-                    <CardContent className="space-y-3 p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="grid size-8 place-items-center rounded-md bg-emerald-200 text-primary">
-                            <Icon className="size-4" />
-                          </span>
-                          <div>
-                            <h3 className="text-xs font-semibold">
-                              {mealNames[plan.mealType]}
-                            </h3>
-                            <p className="text-[9px] text-muted-foreground">
-                              {formatDate(plan.date)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label="পরিকল্পনা সম্পাদনা"
-                            render={
-                              <Link href={`/meals/plans/${plan.id}/edit`} />
-                            }
-                          >
-                            <Utensils />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label="পরিকল্পনা মুছুন"
-                            onClick={() => setDeletePlanId(plan.id)}
-                          >
-                            <Trash2 />
-                          </Button>
-                        </div>
-                      </div>
-                      <p className="min-h-10 text-xs leading-5 text-emerald-950">
-                        {plan.menu}
-                      </p>
-                      <div className="grid grid-cols-3 gap-1 border-t border-emerald-900/10 pt-2 text-center">
-                        <div>
-                          <p className="text-[9px] text-muted-foreground">
-                            গ্রহণ
-                          </p>
-                          <p className="text-xs font-bold">
-                            {numberFormat.format(counts.eaten)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-muted-foreground">
-                            বাদ
-                          </p>
-                          <p className="text-xs font-bold">
-                            {numberFormat.format(counts.skipped)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-muted-foreground">
-                            অনুপস্থিত
-                          </p>
-                          <p className="text-xs font-bold">
-                            {numberFormat.format(counts.absent)}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })
-            )}
-          </div>
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] text-muted-foreground">
-              পরিকল্পনা পৃষ্ঠা {numberFormat.format(planPage)} /{" "}
-              {numberFormat.format(
-                Math.max(plans.data?.pagination.pageCount ?? 0, 1),
-              )}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-[10px]"
-                disabled={planPage <= 1 || plans.isPending}
-                onClick={() =>
-                  setPlanPage((current) => Math.max(1, current - 1))
-                }
-              >
-                <ArrowLeft /> আগের
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-[10px]"
-                disabled={
-                  !plans.data || planPage >= plans.data.pagination.pageCount
-                }
-                onClick={() => setPlanPage((current) => current + 1)}
-              >
-                পরের <ArrowRight />
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {dataError && (
+        <p
+          role="alert"
+          className="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
+          {getApiErrorMessage(dataError)}
+        </p>
+      )}
+      {saveError && (
+        <p
+          role="alert"
+          className="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
+          হাজিরা সংরক্ষণ করা যায়নি: {saveError}
+        </p>
+      )}
+      {saveMessage && (
+        <p
+          role="status"
+          className="mb-3 rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-900"
+        >
+          {saveMessage}
+        </p>
+      )}
 
       <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="space-y-3 p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold">খাবার উপস্থিতির রেকর্ড</h2>
+              <h2 className="text-sm font-bold">দৈনিক আবাসিক খাবার হাজিরা</h2>
               <p className="text-[10px] text-muted-foreground">
-                শিক্ষার্থীভিত্তিক খাবার গ্রহণ, বাদ দেওয়া এবং অনুপস্থিতির তালিকা
+                {formatDate(date)} ·{" "}
+                {classId === "all" ? "সকল শ্রেণি" : classLabel(classId)}
               </p>
             </div>
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setAttendancePage(1);
-                }}
-                placeholder="শিক্ষার্থী বা আইডি খুঁজুন"
-                aria-label="খাবার উপস্থিতিতে শিক্ষার্থী খুঁজুন"
-                className="h-9 rounded-md bg-white pl-9 text-xs"
-              />
-            </div>
+            <p className="text-[10px] text-muted-foreground">
+              টিক দিন = খেয়েছে · খালি = খায়নি
+            </p>
           </div>
-          {attendance.isError && (
-            <p
-              role="alert"
-              className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            >
-              {getApiErrorMessage(attendance.error)}
-            </p>
-          )}
-          {classes.isError && (
-            <p role="alert" className="text-xs text-destructive">
-              শ্রেণির তালিকা লোড করা যায়নি: {getApiErrorMessage(classes.error)}
-            </p>
-          )}
-          {removePlan.isError && (
-            <p role="alert" className="text-xs text-destructive">
-              {getApiErrorMessage(removePlan.error)}
-            </p>
-          )}
-          {removeAttendance.isError && (
-            <p role="alert" className="text-xs text-destructive">
-              {getApiErrorMessage(removeAttendance.error)}
-            </p>
-          )}
-          <div className="overflow-hidden rounded-md border border-emerald-900/5">
-            <Table className="min-w-140 text-[10px]">
+          <div className="overflow-x-auto rounded-md border border-emerald-900/5">
+            <Table className="min-w-220 text-[10px]">
               <TableHeader>
                 <TableRow className="border-0 bg-[#e2f7ec] hover:bg-[#e2f7ec]">
-                  <TableHead>তারিখ</TableHead>
-                  <TableHead>শিক্ষার্থী</TableHead>
-                  <TableHead>খাবার</TableHead>
-                  <TableHead>মেনু</TableHead>
-                  <TableHead>অবস্থা</TableHead>
-                  <TableHead className="text-right">কার্যক্রম</TableHead>
+                  <TableHead>রোল</TableHead>
+                  <TableHead>শিক্ষার্থীর নাম</TableHead>
+                  {classId === "all" && <TableHead>শ্রেণি</TableHead>}
+                  {mealColumns.map(({ key, label }) => (
+                    <TableHead key={key} className="text-center">
+                      {label}
+                    </TableHead>
+                  ))}
+                  <TableHead className="text-center">অনুপস্থিত</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {attendance.isPending ? (
+                {attendanceQuery.isPending ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={classId === "all" ? 7 : 6}
                       className="h-24 text-center text-muted-foreground"
                     >
-                      উপস্থিতি লোড হচ্ছে…
+                      খাবার হাজিরা লোড হচ্ছে…
                     </TableCell>
                   </TableRow>
-                ) : attendanceRows.length === 0 ? (
+                ) : visibleRows.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={classId === "all" ? 7 : 6}
                       className="h-24 text-center text-muted-foreground"
                     >
-                      কোনো উপস্থিতির রেকর্ড নেই
+                      এই শ্রেণিতে সক্রিয় আবাসিক শিক্ষার্থী পাওয়া যায়নি
                     </TableCell>
                   </TableRow>
                 ) : (
-                  attendanceRows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{formatDate(row.date)}</TableCell>
-                      <TableCell>
-                        <span className="block font-semibold">
-                          {row.student.nameBn}
-                        </span>
-                        <span className="text-[9px] text-muted-foreground">
-                          {row.student.studentId}
-                        </span>
-                      </TableCell>
-                      <TableCell>{mealNames[row.mealType]}</TableCell>
-                      <TableCell className="max-w-48 truncate">
-                        {row.mealPlan?.menu ?? "—"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="secondary"
-                          className={
-                            row.status === "eaten"
-                              ? "border-0 bg-emerald-100 text-emerald-900"
-                              : row.status === "skipped"
-                                ? "border-0 bg-amber-100 text-amber-900"
-                                : "border-0 bg-rose-100 text-rose-900"
-                          }
-                        >
-                          {row.status === "eaten"
-                            ? "গ্রহণ করেছেন"
-                            : row.status === "skipped"
-                              ? "বাদ দিয়েছেন"
-                              : "অনুপস্থিত"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="উপস্থিতি সম্পাদনা"
-                          render={
-                            <Link href={`/meals/attendance/${row.id}/edit`} />
-                          }
-                        >
-                          <Utensils />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="রেকর্ড মুছুন"
-                          onClick={() => setDeleteAttendanceId(row.id)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  visibleRows.map((row) => {
+                    const selection = selectionFor(row, edits);
+                    return (
+                      <TableRow key={row.studentId}>
+                        <TableCell>{row.rollNumber}</TableCell>
+                        <TableCell>
+                          <span className="block font-semibold">
+                            {row.nameBn || row.name}
+                          </span>
+                          <span className="text-[9px] text-muted-foreground">
+                            {row.studentCode}
+                          </span>
+                        </TableCell>
+                        {classId === "all" && (
+                          <TableCell>{classLabel(row.classId)}</TableCell>
+                        )}
+                        {mealColumns.map(({ key, label }) => (
+                          <TableCell key={key} className="text-center">
+                            <label className="inline-flex cursor-pointer items-center justify-center gap-1">
+                              <Checkbox
+                                aria-label={`${row.nameBn} · ${label} খাবার`}
+                                checked={!selection.absent && selection[key]}
+                                disabled={selection.absent || saveAttendance.isPending}
+                                onCheckedChange={(checked) =>
+                                  updateMeal(row, key, checked === true)
+                                }
+                              />
+                              <span className="sr-only">{label}</span>
+                            </label>
+                          </TableCell>
+                        ))}
+                        <TableCell className="text-center">
+                          <label className="inline-flex cursor-pointer items-center justify-center gap-1">
+                            <Checkbox
+                              aria-label={`${row.nameBn} · অনুপস্থিত`}
+                              checked={selection.absent}
+                              disabled={saveAttendance.isPending}
+                              onCheckedChange={(checked) =>
+                                updateAbsent(row, checked === true)
+                              }
+                            />
+                            <span className="sr-only">অনুপস্থিত</span>
+                          </label>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
           </div>
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] text-muted-foreground">
-              উপস্থিতি পৃষ্ঠা {numberFormat.format(attendancePage)} /{" "}
-              {numberFormat.format(
-                Math.max(attendance.data?.pagination.pageCount ?? 0, 1),
-              )}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-[10px]"
-                disabled={attendancePage <= 1 || attendance.isPending}
-                onClick={() =>
-                  setAttendancePage((current) => Math.max(1, current - 1))
-                }
-              >
-                <ArrowLeft /> আগের
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-[10px]"
-                disabled={
-                  !attendance.data ||
-                  attendancePage >= attendance.data.pagination.pageCount
-                }
-                onClick={() => setAttendancePage((current) => current + 1)}
-              >
-                পরের <ArrowRight />
-              </Button>
-            </div>
-          </div>
         </CardContent>
       </Card>
-
-      <AlertDialog
-        open={Boolean(deletePlanId)}
-        onOpenChange={(open) => {
-          if (!open) setDeletePlanId(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>খাবার পরিকল্পনা মুছবেন?</AlertDialogTitle>
-            <AlertDialogDescription>
-              পরিকল্পনার সঙ্গে উপস্থিতি রেকর্ড যুক্ত থাকলে ডাটাবেস মুছে ফেলা
-              প্রত্যাখ্যান করতে পারে।
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>বাতিল</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={removePlan.isPending}
-              onClick={() => {
-                if (deletePlanId)
-                  removePlan.mutate(deletePlanId, {
-                    onSuccess: () => setDeletePlanId(null),
-                  });
-              }}
-            >
-              মুছে ফেলুন
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog
-        open={Boolean(deleteAttendanceId)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteAttendanceId(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>উপস্থিতি রেকর্ড মুছবেন?</AlertDialogTitle>
-            <AlertDialogDescription>
-              এই শিক্ষার্থীর খাবার উপস্থিতি রেকর্ড মুছে যাবে।
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>বাতিল</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={removeAttendance.isPending}
-              onClick={() => {
-                if (deleteAttendanceId)
-                  removeAttendance.mutate(deleteAttendanceId, {
-                    onSuccess: () => setDeleteAttendanceId(null),
-                  });
-              }}
-            >
-              রেকর্ড মুছুন
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
+  );
+}
+
+function Metric({
+  title,
+  value,
+  icon: Icon,
+}: {
+  title: string;
+  value: number;
+  icon: typeof Utensils;
+}) {
+  return (
+    <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
+      <CardContent className="flex items-center justify-between gap-2 p-3.5">
+        <div>
+          <p className="text-[10px] text-muted-foreground">{title}</p>
+          <p className="mt-1 text-xl font-bold text-emerald-950">
+            {numberFormat.format(value)}
+          </p>
+        </div>
+        <span className="grid size-8 place-items-center rounded-md bg-emerald-100 text-primary">
+          <Icon className="size-4" />
+        </span>
+      </CardContent>
+    </Card>
   );
 }

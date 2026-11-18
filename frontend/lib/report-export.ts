@@ -8,6 +8,7 @@ type PrintReportOptions = {
   institutionAddress?: string;
   summary?: { label: string; value: ReportCell }[];
   description?: string;
+  pageSize?: "A4 portrait" | "A4 landscape";
 };
 type PrintNoticeOptions = {
   institutionName: string;
@@ -109,6 +110,7 @@ export function printReport(
         <meta charset="utf-8">
         <title>${escapeHtml(title)}</title>
         <style>
+          ${options.pageSize ? `@page { size: ${options.pageSize}; margin: 14mm; }` : ""}
           body { font-family: Arial, "Noto Sans Bengali", sans-serif; padding: 28px; color: #17352b; }
           h1 { font-size: 20px; margin: 5px 0 0; }
           .report-heading { text-align: center; border-bottom: 2px solid #13804a; padding-bottom: 14px; margin-bottom: 16px; }

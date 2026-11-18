@@ -1,0 +1,222 @@
+[
+  {
+    "id": "column.public.expenses.salary_month",
+    "label": "Add column \"salary_month\" to \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "salary_month",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"salary_month\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "salary_month"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"salary_month\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"salary_month\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\" ADD COLUMN \"salary_month\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"salary_month\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "salary_month"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"salary_month\" on \"expenses\""
+        }
+      },
+      {
+        "description": "verify column \"salary_month\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "salary_month",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.expenses.teacher_id",
+    "label": "Add column \"teacher_id\" to \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "teacher_id",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"teacher_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "teacher_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"teacher_id\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"teacher_id\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\" ADD COLUMN \"teacher_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"teacher_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "teacher_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"teacher_id\" on \"expenses\""
+        }
+      },
+      {
+        "description": "verify column \"teacher_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "teacher_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.expenses.expenses_teacher_id_idx_ae9f106d",
+    "label": "Create index \"expenses_teacher_id_idx_ae9f106d\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "expenses_teacher_id_idx_ae9f106d",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"expenses_teacher_id_idx_ae9f106d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"expenses_teacher_id_idx_ae9f106d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"expenses_teacher_id_idx_ae9f106d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"expenses_teacher_id_idx_ae9f106d\"",
+        "sql": "CREATE INDEX \"expenses_teacher_id_idx_ae9f106d\" ON \"public\".\"expenses\" (\"teacher_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"expenses_teacher_id_idx_ae9f106d\" exists on \"expenses\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"expenses_teacher_id_idx_ae9f106d\"",
+          "i",
+          "I",
+          "\"public\".\"expenses\"",
+          "btree",
+          "[\"teacher_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.expenses.expenses_teacher_id_fkey",
+    "label": "Add foreign key \"expenses_teacher_id_fkey\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "expenses_teacher_id_fkey",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"expenses_teacher_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "expenses_teacher_id_fkey",
+          "public",
+          "\"public\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"expenses_teacher_id_fkey\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"expenses_teacher_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\"\nADD CONSTRAINT \"expenses_teacher_id_fkey\"\nFOREIGN KEY (\"teacher_id\")\nREFERENCES \"public\".\"teachers\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"expenses_teacher_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "expenses_teacher_id_fkey",
+          "public",
+          "\"public\".\"expenses\"",
+          "f",
+          "[\"teacher_id\"]",
+          "\"public\".\"teachers\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

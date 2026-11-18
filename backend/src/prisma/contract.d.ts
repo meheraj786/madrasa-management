@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'1dbb72ffdebb9af77f4a7f380549f0845a4541013af188629719224d86420c94'>;
+  StorageHashBase<'42c1f47352759d625c141978b020517890307c1c936553d697fe0cc8350accb9'>;
 export type ExecutionHash =
   ExecutionHashBase<'19da973b2de5974557970c189f7e9c1c879680c000bf1efcd1d8c1bec95e600a'>;
 export type ProfileHash =
@@ -603,8 +603,11 @@ export namespace Models {
     id: FieldOutputTypes['public']['Expense']['id'];
     paymentMethod: FieldOutputTypes['public']['Expense']['paymentMethod'];
     remarks: FieldOutputTypes['public']['Expense']['remarks'];
+    salaryMonth: FieldOutputTypes['public']['Expense']['salaryMonth'];
+    teacherId: FieldOutputTypes['public']['Expense']['teacherId'];
     title: FieldOutputTypes['public']['Expense']['title'];
-    readonly [RelationKeys]?: never;
+    teacher: public_Teacher | null;
+    readonly [RelationKeys]?: 'teacher';
   };
   export type public_FeePayment = {
     amount: FieldOutputTypes['public']['FeePayment']['amount'];
@@ -771,8 +774,9 @@ export namespace Models {
     teacherId: FieldOutputTypes['public']['Teacher']['teacherId'];
     attendances: public_TeacherAttendance[];
     classSubjects: public_ClassSubject[];
+    salaryExpenses: public_Expense[];
     timetables: public_Timetable[];
-    readonly [RelationKeys]?: 'attendances' | 'classSubjects' | 'timetables';
+    readonly [RelationKeys]?: 'attendances' | 'classSubjects' | 'salaryExpenses' | 'timetables';
   };
   export type public_TeacherAttendance = {
     createdAt: FieldOutputTypes['public']['TeacherAttendance']['createdAt'];
@@ -1427,6 +1431,18 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly salary_month: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly teacher_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly title: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1436,8 +1452,28 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'expenses_teacher_id_idx_ae9f106d';
+                  readonly prefix: 'expenses_teacher_id_idx';
+                  readonly columns: readonly ['teacher_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'expenses';
+                    readonly columns: readonly ['teacher_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teachers';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly fee_payments: {
               columns: {
@@ -3315,12 +3351,33 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly salaryMonth: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly teacherId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly title: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly teacher: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Teacher';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['teacherId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'expenses';
               readonly namespaceId: 'public';
@@ -3332,6 +3389,8 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly paymentMethod: { readonly column: 'payment_method' };
                 readonly remarks: { readonly column: 'remarks' };
+                readonly salaryMonth: { readonly column: 'salary_month' };
+                readonly teacherId: { readonly column: 'teacher_id' };
                 readonly title: { readonly column: 'title' };
               };
             };
@@ -4323,6 +4382,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'ClassSubject';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['teacherId'];
+                };
+              };
+              readonly salaryExpenses: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Expense';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {

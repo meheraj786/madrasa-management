@@ -168,7 +168,7 @@ model ClassSubject {
   subjectId Uuid @map("subject_id")
   teacherId Uuid @map("teacher_id")
 
-  class   Class   @relation(fields: [classId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
   subject Subject @relation(fields: [subjectId], references: [id])
   teacher Teacher @relation(fields: [teacherId], references: [id])
 
@@ -200,7 +200,7 @@ model Student {
   createdAt        DateTime        @default(now()) @map("created_at")
   updatedAt        DateTime        @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
-  class             Class               @relation(fields: [classId], references: [id])
+  class             Class               @relation(fields: [classId], references: [id], onDelete: Cascade)
   attendances       StudentAttendance[]
   hostelAllocations StudentHostel[]
   mealAttendances   MealAttendance[]
@@ -227,6 +227,7 @@ model Teacher {
   classSubjects ClassSubject[]
   attendances   TeacherAttendance[]
   timetables    Timetable[]
+  salaryExpenses Expense[]
 
   @@map("teachers")
 }
@@ -253,7 +254,7 @@ model StudentAttendance {
   remarks   String?
   createdAt DateTime         @default(now()) @map("created_at")
 
-  student Student @relation(fields: [studentId], references: [id])
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, date])
   @@map("student_attendance")
@@ -296,7 +297,7 @@ model StudentHostel {
   releaseDate   Date?   @map("release_date")
   isActive      Boolean @default(true) @map("is_active")
 
-  student Student    @relation(fields: [studentId], references: [id])
+  student Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
   room    HostelRoom @relation(fields: [roomId], references: [id])
 
   @@index([studentId])
@@ -325,7 +326,7 @@ model MealAttendance {
   status     MealAttendanceStatus
   createdAt  DateTime             @default(now()) @map("created_at")
 
-  student  Student   @relation(fields: [studentId], references: [id])
+  student  Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
   mealPlan MealPlan? @relation(fields: [mealPlanId], references: [id])
 
   @@unique([studentId, date, mealType])
@@ -342,7 +343,7 @@ model FeeStructure {
   academicYear String  @map("academic_year")
   isActive     Boolean @default(true) @map("is_active")
 
-  class       Class        @relation(fields: [classId], references: [id])
+  class       Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
   studentFees StudentFee[]
 
   @@index([classId])
@@ -361,7 +362,7 @@ model StudentFee {
   status         FeeStatus
   createdAt      DateTime  @default(now()) @map("created_at")
 
-  student      Student       @relation(fields: [studentId], references: [id])
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   feeStructure FeeStructure? @relation(fields: [feeStructureId], references: [id])
   exam         Exam?         @relation(fields: [examId], references: [id])
   payments     FeePayment[]
@@ -381,7 +382,7 @@ model FeePayment {
   paidAt        DateTime      @default(now()) @map("paid_at")
   remarks       String?
 
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id])
+  studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
 
   @@index([studentFeeId])
   @@map("fee_payments")
@@ -407,9 +408,14 @@ model Expense {
   amount        Decimal(precision: 10, scale: 2)
   expenseDate   Date            @map("expense_date")
   paymentMethod String          @map("payment_method")
+  teacherId     Uuid?           @map("teacher_id")
+  salaryMonth   String?         @map("salary_month")
   remarks       String?
   createdAt     DateTime        @default(now()) @map("created_at")
 
+  teacher Teacher? @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@index([teacherId])
   @@map("expenses")
 }
 
@@ -423,7 +429,7 @@ model Exam {
   academicYear String @map("academic_year")
   isCancelled  Boolean @default(false) @map("is_cancelled")
 
-  class       Class        @relation(fields: [classId], references: [id])
+  class       Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
   examResults ExamResult[]
   studentFees StudentFee[]
 
@@ -442,8 +448,8 @@ model ExamResult {
   status        String  @default("graded")
   remarks       String?
 
-  exam    Exam    @relation(fields: [examId], references: [id])
-  student Student @relation(fields: [studentId], references: [id])
+  exam    Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subject Subject @relation(fields: [subjectId], references: [id])
 
   @@unique([examId, studentId, subjectId])
@@ -460,7 +466,7 @@ model ExamSchedule {
   startTime    Time   @map("start_time")
   endTime      Time   @map("end_time")
 
-  class   Class   @relation(fields: [classId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
   subject Subject @relation(fields: [subjectId], references: [id])
 
   @@unique([name, classId, subjectId, academicYear])
@@ -480,7 +486,7 @@ model Timetable {
   endTime   Time      @map("end_time")
   room      String?
 
-  class   Class   @relation(fields: [classId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
   subject Subject @relation(fields: [subjectId], references: [id])
   teacher Teacher @relation(fields: [teacherId], references: [id])
 

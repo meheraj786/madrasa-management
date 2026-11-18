@@ -10,7 +10,11 @@ import {
   Search,
   Wallet,
 } from "lucide-react";
-import { expenseHooks, useAllExpenses } from "@/hooks/api-hooks";
+import {
+  expenseHooks,
+  useAllExpenses,
+  useAllTeachers,
+} from "@/hooks/api-hooks";
 import { MonthFilter } from "@/components/month-filter";
 import { getApiErrorMessage } from "@/server/api-client";
 import { expenseCreateSchema, type ExpenseCreate } from "@/validators/finance";
@@ -71,6 +75,7 @@ const methodLabels: Record<string, string> = Object.fromEntries(methods);
 export function ExpensesPage() {
   const [page, setPage] = useState(1);
   const expenses = useAllExpenses();
+  const teachersQuery = useAllTeachers();
   const createExpense = expenseHooks.useCreate();
   const updateExpense = expenseHooks.useUpdate();
   const removeExpense = expenseHooks.useDelete();
@@ -82,14 +87,25 @@ export function ExpensesPage() {
   const [editing, setEditing] = useState<Expense | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
+  const [selectedCategory, setSelectedCategory] =
+    useState<ExpenseCreate["category"]>("other");
+  const [selectedTeacherId, setSelectedTeacherId] = useState("");
+  const [salaryMonth, setSalaryMonth] = useState("");
 
   const records = expenses.data?.data as Expense[] | undefined;
+  const teacherRows = teachersQuery.data?.data;
+  const teachers = teacherRows ?? [];
+  const teacherMap = useMemo(
+    () => new Map((teacherRows ?? []).map((teacher) => [teacher.id, teacher])),
+    [teacherRows],
+  );
   const rows = useMemo(() => (records ?? []).filter((row) => {
     const query = search.trim().toLocaleLowerCase();
-    return (!query || `${row.title} ${row.remarks ?? ""}`.toLocaleLowerCase().includes(query)) &&
+    const teacher = row.teacherId ? teacherMap.get(row.teacherId) : undefined;
+    return (!query || `${row.title} ${row.remarks ?? ""} ${teacher?.name ?? ""} ${teacher?.nameBn ?? ""} ${row.salaryMonth ?? ""}`.toLocaleLowerCase().includes(query)) &&
       (category === "all" || row.category === category) &&
       matchesDatePeriod(row.expenseDate, period, periodValue);
-  }).sort((a, b) => b.expenseDate.localeCompare(a.expenseDate)), [records, search, category, period, periodValue]);
+  }).sort((a, b) => b.expenseDate.localeCompare(a.expenseDate)), [records, search, category, period, periodValue, teacherMap]);
   const pageSize = 20;
   const pageCount = Math.ceil(rows.length / pageSize);
   const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
@@ -103,6 +119,9 @@ export function ExpensesPage() {
 
   const openForm = (record?: Expense) => {
     setEditing(record ?? null);
+    setSelectedCategory(record?.category ?? "other");
+    setSelectedTeacherId(record?.teacherId ?? "");
+    setSalaryMonth(record?.salaryMonth ?? localDate().slice(0, 7));
     setFormError("");
     setOpen(true);
   };
@@ -115,6 +134,9 @@ export function ExpensesPage() {
       amount: data.get("amount"),
       expenseDate: data.get("expenseDate"),
       paymentMethod: data.get("paymentMethod"),
+      teacherId:
+        selectedCategory === "salary" ? selectedTeacherId || null : null,
+      salaryMonth: selectedCategory === "salary" ? salaryMonth || null : null,
       remarks: String(data.get("remarks") ?? "").trim() || null,
     });
     if (!result.success) {
@@ -171,11 +193,60 @@ export function ExpensesPage() {
             />
           ) : <div />}
           <Button className="h-9 text-xs" onClick={() => openForm()}><Plus /> নতুন ব্যয়</Button>
-          <Button variant="outline" className="h-9 text-xs" onClick={() => exportCsv("expenses.csv", ["তারিখ", "খাত", "বিবরণ", "মাধ্যম", "পরিমাণ", "মন্তব্য"], rows.map((row) => [row.expenseDate.slice(0, 10), categories[row.category], row.title, methodLabels[row.paymentMethod] ?? row.paymentMethod, Number(row.amount), row.remarks ?? ""]))}><Download /> Export CSV</Button>
-          <Button variant="outline" className="h-9 text-xs" onClick={() => printReport("ব্যয়ের খতিয়ান", ["তারিখ", "খাত", "বিবরণ", "মাধ্যম", "পরিমাণ", "মন্তব্য"], rows.map((row) => [row.expenseDate.slice(0, 10), categories[row.category], row.title, methodLabels[row.paymentMethod] ?? row.paymentMethod, formatTaka(Number(row.amount)), row.remarks ?? ""]))}><Printer /> প্রিন্ট</Button>
+          <Button
+            variant="outline"
+            className="h-9 text-xs"
+            onClick={() =>
+              exportCsv(
+                "expenses.csv",
+                ["তারিখ", "খাত", "বিবরণ", "শিক্ষক", "বেতনের মাস", "মাধ্যম", "পরিমাণ", "মন্তব্য"],
+                rows.map((row) => [
+                  row.expenseDate.slice(0, 10),
+                  categories[row.category],
+                  row.title,
+                  row.teacherId ? teacherMap.get(row.teacherId)?.nameBn ?? teacherMap.get(row.teacherId)?.name ?? "—" : "—",
+                  row.salaryMonth ?? "—",
+                  methodLabels[row.paymentMethod] ?? row.paymentMethod,
+                  Number(row.amount),
+                  row.remarks ?? "",
+                ]),
+              )
+            }
+          >
+            <Download /> Export CSV
+          </Button>
+          <Button
+            variant="outline"
+            className="h-9 text-xs"
+            onClick={() =>
+              printReport(
+                "ব্যয়ের খতিয়ান",
+                ["তারিখ", "খাত", "বিবরণ", "শিক্ষক", "বেতনের মাস", "মাধ্যম", "পরিমাণ", "মন্তব্য"],
+                rows.map((row) => [
+                  row.expenseDate.slice(0, 10),
+                  categories[row.category],
+                  row.title,
+                  row.teacherId ? teacherMap.get(row.teacherId)?.nameBn ?? teacherMap.get(row.teacherId)?.name ?? "—" : "—",
+                  row.salaryMonth ?? "—",
+                  methodLabels[row.paymentMethod] ?? row.paymentMethod,
+                  formatTaka(Number(row.amount)),
+                  row.remarks ?? "—",
+                ]),
+              )
+            }
+          >
+            <Printer /> প্রিন্ট
+          </Button>
         </CardContent>
       </Card>
-      {expenses.isError && <div className="mb-3"><FinanceNotice error message={getApiErrorMessage(expenses.error)} /></div>}
+      {(expenses.isError || teachersQuery.isError) && (
+        <div className="mb-3">
+          <FinanceNotice
+            error
+            message={getApiErrorMessage(expenses.error ?? teachersQuery.error)}
+          />
+        </div>
+      )}
       {mutationError && <div className="mb-3"><FinanceNotice error message={getApiErrorMessage(mutationError)} /></div>}
 
       <FinanceTableFrame title="ব্যয়ের খতিয়ান" description="প্রতিষ্ঠানের খরচ, খাত এবং পরিশোধের মাধ্যম" count={rows.length}>
@@ -188,7 +259,19 @@ export function ExpensesPage() {
                 pageRows.map((row) => <TableRow key={row.id}>
                   <TableCell className="whitespace-nowrap text-xs">{new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${row.expenseDate.slice(0, 10)}T00:00:00`))}</TableCell>
                   <TableCell><span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px]">{categories[row.category]}</span></TableCell>
-                  <TableCell className="min-w-44 text-xs font-semibold">{row.title}</TableCell>
+                  <TableCell className="min-w-44 text-xs font-semibold">
+                    {row.title}
+                    {row.category === "salary" && (
+                      <span className="mt-1 block text-[9px] font-normal text-muted-foreground">
+                        {row.teacherId
+                          ? teacherMap.get(row.teacherId)?.nameBn ??
+                            teacherMap.get(row.teacherId)?.name ??
+                            "শিক্ষক তথ্য নেই"
+                          : "শিক্ষক তথ্য নেই"}
+                        {row.salaryMonth ? ` · ${row.salaryMonth}` : ""}
+                      </span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-xs">{methodLabels[row.paymentMethod] ?? row.paymentMethod}</TableCell>
                   <TableCell className="whitespace-nowrap text-right text-xs font-bold">{formatTaka(Number(row.amount))}</TableCell>
                   <TableCell className="max-w-44 truncate text-xs text-muted-foreground">{row.remarks || "—"}</TableCell>
@@ -210,7 +293,69 @@ export function ExpensesPage() {
           <SheetHeader><SheetTitle>{editing ? "ব্যয় সম্পাদনা" : "নতুন ব্যয় নথিভুক্ত"}</SheetTitle><SheetDescription>ব্যয়ের বিবরণ ও পরিশোধের তথ্য দিন।</SheetDescription></SheetHeader>
           <form key={editing?.id ?? "new"} onSubmit={submit} className="space-y-3 px-4 pb-5">
             <label className="block space-y-1 text-xs">ব্যয়ের বিবরণ<Input name="title" required defaultValue={editing?.title} className="bg-white" /></label>
-            <label className="block space-y-1 text-xs">খাত<select name="category" required defaultValue={editing?.category ?? "other"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+            <label className="block space-y-1 text-xs">খাত<select name="category" required value={selectedCategory} onChange={(event) => {
+              const nextCategory = event.target.value as ExpenseCreate["category"];
+              setSelectedCategory(nextCategory);
+              if (nextCategory !== "salary") {
+                setSelectedTeacherId("");
+                setSalaryMonth("");
+              } else if (!salaryMonth) {
+                setSalaryMonth(localDate().slice(0, 7));
+              }
+            }} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+            {selectedCategory === "salary" && (
+              <>
+                <label className="block space-y-1 text-xs">
+                  শিক্ষক
+                  <Select
+                    value={selectedTeacherId || "empty"}
+                    itemToStringLabel={(value) => {
+                      if (value === "empty") return "শিক্ষক নির্বাচন করুন";
+                      const teacher = teachers.find((item) => item.id === value);
+                      return teacher
+                        ? `${teacher.nameBn || teacher.name} · ${teacher.teacherId}`
+                        : "শিক্ষক তথ্য নেই";
+                    }}
+                    onValueChange={(value) =>
+                      setSelectedTeacherId(value === "empty" ? "" : (value ?? ""))
+                    }
+                  >
+                    <SelectTrigger className="h-9 w-full bg-white text-xs">
+                      <SelectValue>
+                        {selectedTeacherId
+                          ? (() => {
+                              const teacher = teachers.find(
+                                (item) => item.id === selectedTeacherId,
+                              );
+                              return teacher
+                                ? `${teacher.nameBn || teacher.name} · ${teacher.teacherId}`
+                                : "শিক্ষক নির্বাচন করুন";
+                            })()
+                          : "শিক্ষক নির্বাচন করুন"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="empty">শিক্ষক নির্বাচন করুন</SelectItem>
+                      {teachers.map((teacher) => (
+                        <SelectItem key={teacher.id} value={teacher.id}>
+                          {teacher.nameBn || teacher.name} · {teacher.teacherId}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label className="block space-y-1 text-xs">
+                  কোন মাসের বেতন
+                  <Input
+                    type="month"
+                    required
+                    value={salaryMonth}
+                    onChange={(event) => setSalaryMonth(event.target.value)}
+                    className="bg-white"
+                  />
+                </label>
+              </>
+            )}
             <label className="block space-y-1 text-xs">পরিমাণ (টাকা)<Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={editing?.amount} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">ব্যয়ের তারিখ<Input name="expenseDate" type="date" required defaultValue={editing?.expenseDate.slice(0, 10) ?? localDate()} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">পরিশোধের মাধ্যম<select name="paymentMethod" required defaultValue={editing?.paymentMethod ?? "cash"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{methods.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>

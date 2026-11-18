@@ -102,7 +102,7 @@ const navItems = [
   { label: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
   { label: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
   { label: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
-  { label: "Report page", href: "/reports", icon: ChartNoAxesCombined },
+  { label: "রিপোর্ট", href: "/reports", icon: ChartNoAxesCombined },
   { label: "পরীক্ষা ও ফলাফল", href: "/exams", icon: CheckCircle2 },
   { label: "রুটিন / সময়সূচি", href: "/routines", icon: AlarmClock },
   { label: "নোটিশ বোর্ড", href: "/notices", icon: Bell },

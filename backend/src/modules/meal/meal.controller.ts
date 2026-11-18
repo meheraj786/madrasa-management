@@ -1,46 +1,24 @@
 import { Request, Response } from "express";
 import { createCrudController } from "../../common/crud";
 import {
-  getMealStats,
+  getDailyMealAttendance,
   listMealAttendance,
-  listMealPlans,
   mealAttendanceService,
-  mealPlanService,
+  saveDailyMealAttendance,
 } from "./meal.service";
 import {
+  dailyMealAttendanceQuerySchema,
+  dailyMealAttendanceSaveSchema,
   mealAttendanceCreateSchema,
   mealAttendanceListQuerySchema,
   mealAttendanceUpdateSchema,
-  mealPlanListQuerySchema,
-  mealPlanCreateSchema,
-  mealStatsQuerySchema,
-  mealPlanUpdateSchema,
 } from "./meal.validation";
 
-export const mealPlanController = createCrudController(
-  mealPlanService,
-  mealPlanCreateSchema,
-  mealPlanUpdateSchema,
-);
 export const mealAttendanceController = createCrudController(
   mealAttendanceService,
   mealAttendanceCreateSchema,
   mealAttendanceUpdateSchema,
 );
-
-export const mealPlanListController = async (req: Request, res: Response) => {
-  const result = await listMealPlans(mealPlanListQuerySchema.parse(req.query));
-  res.json({
-    success: true,
-    data: result.data,
-    pagination: {
-      page: result.page,
-      limit: result.limit,
-      total: result.total,
-      pageCount: Math.ceil(result.total / result.limit),
-    },
-  });
-};
 
 export const mealAttendanceListController = async (
   req: Request,
@@ -61,7 +39,23 @@ export const mealAttendanceListController = async (
   });
 };
 
-export const mealStatsController = async (req: Request, res: Response) => {
-  const { date } = mealStatsQuerySchema.parse(req.query);
-  res.json({ success: true, data: await getMealStats(date) });
+export const dailyMealAttendanceController = async (
+  req: Request,
+  res: Response,
+) => {
+  const { date, classId } = dailyMealAttendanceQuerySchema.parse(req.query);
+  res.json({
+    success: true,
+    data: await getDailyMealAttendance(date, classId),
+  });
+};
+
+export const saveDailyMealAttendanceController = async (
+  req: Request,
+  res: Response,
+) => {
+  const input = dailyMealAttendanceSaveSchema.parse(req.body);
+  res
+    .status(200)
+    .json({ success: true, data: await saveDailyMealAttendance(input) });
 };

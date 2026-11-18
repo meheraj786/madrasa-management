@@ -3,7 +3,9 @@ import type { EntityMetadata } from "@/validators/common";
 import {
   classCreateSchema,
   classStatsSchema,
+  classSubjectBatchCreateSchema,
   classSubjectCreateSchema,
+  uuidSchema,
   attendanceListQuerySchema,
   donationCreateSchema,
   examCreateSchema,
@@ -16,11 +18,9 @@ import {
   hostelRoomCreateSchema,
   hostelRoomListItemSchema,
   hostelStatsSchema,
-  mealAttendanceCreateSchema,
-  mealAttendanceListItemSchema,
-  mealPlanListItemSchema,
-  mealPlanCreateSchema,
-  mealStatsSchema,
+  dailyMealAttendanceResultSchema,
+  dailyMealAttendanceSaveSchema,
+  dailyMealAttendanceSchema,
   noticeCreateSchema,
   staffCreateSchema,
   studentAttendanceCreateSchema,
@@ -37,6 +37,7 @@ import {
   teacherAttendanceListItemSchema,
   teacherCreateSchema,
   teacherStatsSchema,
+  timetableBatchCreateSchema,
   timetableCreateSchema,
 } from "@/validators";
 import type { DashboardSummary } from "@/validators/dashboard";
@@ -120,6 +121,17 @@ export const classSubjectsApi = resource<
   CreateOf<typeof classSubjectCreateSchema>,
   UpdateOf<typeof import("@/validators").classSubjectUpdateSchema>
 >("/classes/subjects");
+export const classSubjectBatchApi = {
+  async create(input: CreateOf<typeof classSubjectBatchCreateSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/classes/subjects/batch",
+      input,
+    );
+    return z
+      .array(classSubjectCreateSchema.extend({ id: uuidSchema }))
+      .parse(data.data);
+  },
+};
 export const subjectsApi = resource<
   CreateOf<typeof subjectCreateSchema>,
   UpdateOf<typeof import("@/validators").subjectUpdateSchema>
@@ -197,28 +209,20 @@ export const hostelAllocationListApi = {
   list: (query?: PaginationQuery) =>
     getPaginated("/hostel/allocations", studentHostelListItemSchema, query),
 };
-export const mealPlansApi = resource<
-  CreateOf<typeof mealPlanCreateSchema>,
-  UpdateOf<typeof import("@/validators").mealPlanUpdateSchema>
->("/meals/plans");
-export const mealPlanListApi = {
-  list: (query?: PaginationQuery) =>
-    getPaginated("/meals/plans", mealPlanListItemSchema, query),
-};
-export const mealAttendanceApi = resource<
-  CreateOf<typeof mealAttendanceCreateSchema>,
-  UpdateOf<typeof import("@/validators").mealAttendanceUpdateSchema>
->("/meals/attendance");
-export const mealAttendanceListApi = {
-  list: (query?: PaginationQuery) =>
-    getPaginated("/meals/attendance", mealAttendanceListItemSchema, query),
-};
-export const mealStatsApi = {
-  async get(date: string) {
-    const { data } = await apiClient.get<ApiEnvelope<unknown>>("/meals/stats", {
-      params: { date },
-    });
-    return mealStatsSchema.parse(data.data);
+export const dailyMealAttendanceApi = {
+  async get(date: string, classId?: string) {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>(
+      "/meals/attendance/daily",
+      { params: { date, classId } },
+    );
+    return dailyMealAttendanceSchema.parse(data.data);
+  },
+  async save(input: CreateOf<typeof dailyMealAttendanceSaveSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/meals/attendance/daily",
+      input,
+    );
+    return dailyMealAttendanceResultSchema.parse(data.data);
   },
 };
 export const feeStructuresApi = resource<
@@ -250,6 +254,15 @@ export const timetablesApi = resource<
   CreateOf<typeof timetableCreateSchema>,
   UpdateOf<typeof import("@/validators").timetableUpdateSchema>
 >("/routines");
+export const timetableBatchApi = {
+  async create(input: CreateOf<typeof timetableBatchCreateSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/routines/batch",
+      input,
+    );
+    return data.data;
+  },
+};
 
 export const dashboardApi = {
   async summary() {

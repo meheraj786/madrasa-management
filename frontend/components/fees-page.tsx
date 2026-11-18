@@ -20,6 +20,8 @@ import {
   useAllStudents,
   useAllStudentFees,
   useCollectFee,
+  feePaymentHooks,
+  studentFeeHooks,
 } from "@/hooks/api-hooks";
 import { MonthFilter } from "@/components/month-filter";
 import { getApiErrorMessage } from "@/server/api-client";
@@ -31,6 +33,8 @@ import {
 } from "@/lib/report-export";
 import {
   feeCollectionCreateSchema,
+  feePaymentCreateSchema,
+  studentFeeCreateSchema,
   type FeePaymentCreate,
   type FeeStructureCreate,
   type StudentFeeCreate,
@@ -69,7 +73,15 @@ import {
   formatTaka,
   localDate,
   localDateTime,
+  RecordActions,
 } from "@/components/finance-ui";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 type FeeStructure = FeeStructureCreate & { id: string };
 type StudentFee = StudentFeeCreate & { id: string; createdAt?: string };
@@ -91,6 +103,10 @@ type ClassRecord = {
 };
 type Tab = "payments" | "dues";
 type CollectionMode = "new" | "existing";
+type FeeRecordEdit =
+  | { kind: "payment"; record: FeePayment }
+  | { kind: "fee"; record: StudentFee };
+type FeeRecordDelete = { kind: "payment" | "fee"; id: string };
 
 const emptyDueRows: StudentFee[] = [];
 const emptyStructureRows: FeeStructure[] = [];
@@ -169,15 +185,28 @@ export function FeesPage() {
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [duesPage, setDuesPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [period, setPeriod] = useState<"all" | "date" | "month" | "year">("all");
+  const [period, setPeriod] = useState<
+    "all" | "date" | "month" | "year" | "range"
+  >("all");
   const [periodValue, setPeriodValue] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [dueFilter, setDueFilter] = useState<
+    "all" | "outstanding" | "overdue" | "paid"
+  >("all");
   const [open, setOpen] = useState(false);
   const [formError, setFormError] = useState("");
+  const [editingRecord, setEditingRecord] = useState<FeeRecordEdit | null>(null);
+  const [deletingRecord, setDeletingRecord] = useState<FeeRecordDelete | null>(
+    null,
+  );
   const [collectionMode, setCollectionMode] = useState<CollectionMode>("new");
   const [selectedClassId, setSelectedClassId] = useState("");
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [selectedFeeId, setSelectedFeeId] = useState("");
   const [feeType, setFeeType] = useState<FeeStructureCreate["feeType"]>("monthly");
+  const [feeAmount, setFeeAmount] = useState("");
+  const [paidAmount, setPaidAmount] = useState("0");
 
   const payments = useAllFeePayments();
   const dues = useAllStudentFees();
@@ -186,6 +215,10 @@ export function FeesPage() {
   const classes = useAllClasses();
   const exams = useAllExams();
   const collectFee = useCollectFee();
+  const updatePayment = feePaymentHooks.useUpdate();
+  const deletePayment = feePaymentHooks.useDelete();
+  const updateStudentFee = studentFeeHooks.useUpdate();
+  const deleteStudentFee = studentFeeHooks.useDelete();
 
   const paymentRows = (payments.data?.data ?? emptyPaymentRows) as FeePayment[];
   const dueRows = (dues.data?.data ?? emptyDueRows) as StudentFee[];
@@ -259,10 +292,23 @@ export function FeesPage() {
     students.error ??
     classes.error ??
     exams.error;
-  const mutationError = collectFee.error;
+  const mutationError =
+    collectFee.error ??
+    updatePayment.error ??
+    deletePayment.error ??
+    updateStudentFee.error ??
+    deleteStudentFee.error;
   const currentPage = tab === "payments" ? paymentsPage : duesPage;
   const setCurrentPage = tab === "payments" ? setPaymentsPage : setDuesPage;
   const normalizedSearch = search.trim().toLocaleLowerCase();
+  const matchesSelectedPeriod = (value: string | undefined) => {
+    if (period !== "range") {
+      return matchesDatePeriod(value, period, periodValue);
+    }
+    if (!value || !fromDate || !toDate || fromDate > toDate) return false;
+    const date = value.slice(0, 10);
+    return date >= fromDate && date <= toDate;
+  };
   const filteredPaymentRows = paymentRows.filter((row) => {
     const fee = dueRows.find((candidate) => candidate.id === row.studentFeeId);
     const student = fee ? studentMap.get(fee.studentId) : undefined;
@@ -273,7 +319,7 @@ export function FeesPage() {
         `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${row.transactionId ?? ""} ${category ? feeTypes[category] : ""} ${detail}`
           .toLocaleLowerCase()
           .includes(normalizedSearch)) &&
-      matchesDatePeriod(row.paidAt, period, periodValue)
+      matchesSelectedPeriod(row.paidAt)
     );
   });
   const filteredDueRows = dueRows.filter((row) => {
@@ -284,7 +330,13 @@ export function FeesPage() {
         `${student?.name ?? ""} ${student?.nameBn ?? ""} ${student?.studentId ?? ""} ${category ? feeTypes[category] : ""} ${feeDetailFor(row)}`
           .toLocaleLowerCase()
           .includes(normalizedSearch)) &&
-      matchesDatePeriod(row.dueDate, period, periodValue)
+      matchesSelectedPeriod(row.dueDate) &&
+      (dueFilter === "all" ||
+        (dueFilter === "paid" && balanceFor(row) <= 0) ||
+        (dueFilter === "outstanding" && balanceFor(row) > 0) ||
+        (dueFilter === "overdue" &&
+          balanceFor(row) > 0 &&
+          row.dueDate.slice(0, 10) < localDate()))
     );
   });
   const currentTotalRows =
@@ -345,9 +397,14 @@ export function FeesPage() {
   const classStudents = studentRows.filter(
     (student) => student.classId === selectedClassId,
   );
+  const selectedStudent = classStudents.find(
+    (student) => student.id === selectedStudentId,
+  );
   const classExams = examRows.filter(
     (exam) => exam.classId === selectedClassId && !exam.isCancelled,
   );
+  const feePaidInFull =
+    Number(feeAmount) > 0 && Number(paidAmount) >= Number(feeAmount);
 
   const openForm = (mode: CollectionMode = "new", fee?: StudentFee) => {
     const student = fee ? studentMap.get(fee.studentId) : undefined;
@@ -356,6 +413,8 @@ export function FeesPage() {
     setSelectedStudentId(fee?.studentId ?? "");
     setSelectedFeeId(fee?.id ?? "");
     setFeeType("monthly");
+    setFeeAmount("");
+    setPaidAmount("0");
     setFormError("");
     setOpen(true);
   };
@@ -388,7 +447,7 @@ export function FeesPage() {
             examId: String(data.get("examId") ?? "") || null,
             amount: data.get("amount"),
             paidAmount: data.get("paidAmount"),
-            dueDate: data.get("dueDate"),
+            dueDate: String(data.get("dueDate") ?? "") || undefined,
           };
     const result = feeCollectionCreateSchema.safeParse(input);
     if (!result.success) {
@@ -399,6 +458,60 @@ export function FeesPage() {
     collectFee.mutate(result.data, {
       onSuccess: () => setOpen(false),
     });
+  };
+
+  const submitRecordEdit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingRecord) return;
+    const data = new FormData(event.currentTarget);
+    if (editingRecord.kind === "payment") {
+      const paidAt = String(data.get("paidAt") ?? "");
+      const result = feePaymentCreateSchema.safeParse({
+        studentFeeId: editingRecord.record.studentFeeId,
+        amount: data.get("amount"),
+        paymentMethod: data.get("paymentMethod"),
+        transactionId: String(data.get("transactionId") ?? "").trim() || null,
+        paidAt: paidAt ? new Date(paidAt).toISOString() : undefined,
+        remarks: String(data.get("remarks") ?? "").trim() || null,
+      });
+      if (!result.success) {
+        setFormError(result.error.issues[0]?.message ?? "তথ্য যাচাই করুন।");
+        return;
+      }
+      setFormError("");
+      updatePayment.mutate(
+        { id: editingRecord.record.id, data: result.data },
+        { onSuccess: () => setEditingRecord(null) },
+      );
+      return;
+    }
+
+    const dueDate = String(data.get("dueDate") ?? "");
+    const amount = Number(data.get("amount"));
+    const paid = paymentsByFee.get(editingRecord.record.id) ?? 0;
+    const status =
+      paid >= amount
+        ? "paid"
+        : paid > 0
+          ? "partial"
+          : dueDate < localDate()
+            ? "overdue"
+            : "pending";
+    const result = studentFeeCreateSchema.safeParse({
+      studentId: editingRecord.record.studentId,
+      amount: data.get("amount"),
+      dueDate,
+      status,
+    });
+    if (!result.success) {
+      setFormError(result.error.issues[0]?.message ?? "তথ্য যাচাই করুন।");
+      return;
+    }
+    setFormError("");
+    updateStudentFee.mutate(
+      { id: editingRecord.record.id, data: result.data },
+      { onSuccess: () => setEditingRecord(null) },
+    );
   };
 
   return (
@@ -430,16 +543,36 @@ export function FeesPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-1">
               {([
-                ["payments", "পেমেন্ট"],
-                ["dues", "ফি / বকেয়া"],
-              ] as const).map(([key, label]) => (
+                { key: "payments", label: "পেমেন্ট" },
+                { key: "dues", label: "ফি / বকেয়া" },
+                { key: "outstanding", label: "শুধু বকেয়া" },
+              ] as const).map(({ key, label }) => (
                 <Button
                   key={key}
-                  variant={tab === key ? "default" : "outline"}
+                  variant={
+                    key === "payments"
+                      ? tab === "payments"
+                        ? "default"
+                        : "outline"
+                      : key === "dues"
+                        ? tab === "dues" && dueFilter !== "outstanding"
+                          ? "default"
+                          : "outline"
+                        : tab === "dues" && dueFilter === "outstanding"
+                          ? "default"
+                          : "outline"
+                  }
                   size="sm"
                   onClick={() => {
-                    setTab(key);
+                    if (key === "payments") {
+                      setTab("payments");
+                    } else {
+                      setTab("dues");
+                      setDueFilter(key === "outstanding" ? "outstanding" : "all");
+                    }
                     setSearch("");
+                    setPaymentsPage(1);
+                    setDuesPage(1);
                   }}
                 >
                   {label}
@@ -482,6 +615,7 @@ export function FeesPage() {
                 <SelectItem value="date">তারিখ অনুযায়ী</SelectItem>
                 <SelectItem value="month">মাস অনুযায়ী</SelectItem>
                 <SelectItem value="year">বছর অনুযায়ী</SelectItem>
+                <SelectItem value="range">তারিখের সীমা</SelectItem>
               </SelectContent>
             </Select>
             {period === "month" ? (
@@ -494,6 +628,34 @@ export function FeesPage() {
                 }}
                 ariaLabel={tab === "payments" ? "পেমেন্টের মাস" : "ফি পরিশোধের মাস"}
               />
+            ) : period === "range" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  type="date"
+                  value={fromDate}
+                  max={toDate || undefined}
+                  onChange={(event) => {
+                    setFromDate(event.target.value);
+                    setPaymentsPage(1);
+                    setDuesPage(1);
+                  }}
+                  aria-label="শুরুর তারিখ"
+                  className="h-9 w-40 bg-white text-xs"
+                />
+                <span className="text-xs text-muted-foreground">থেকে</span>
+                <Input
+                  type="date"
+                  value={toDate}
+                  min={fromDate || undefined}
+                  onChange={(event) => {
+                    setToDate(event.target.value);
+                    setPaymentsPage(1);
+                    setDuesPage(1);
+                  }}
+                  aria-label="শেষ তারিখ"
+                  className="h-9 w-40 bg-white text-xs"
+                />
+              </div>
             ) : period !== "all" ? (
               <Input
                 type={period === "year" ? "number" : "date"}
@@ -515,6 +677,25 @@ export function FeesPage() {
                 className="h-9 w-40 bg-white text-xs"
               />
             ) : null}
+            {tab === "dues" && (
+              <Select
+                value={dueFilter}
+                onValueChange={(value) => {
+                  setDueFilter((value ?? "all") as typeof dueFilter);
+                  setDuesPage(1);
+                }}
+              >
+                <SelectTrigger className="h-9 w-36 bg-white text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">সব ফি</SelectItem>
+                  <SelectItem value="outstanding">শুধু বকেয়া</SelectItem>
+                  <SelectItem value="overdue">মেয়াদোত্তীর্ণ</SelectItem>
+                  <SelectItem value="paid">পরিশোধিত</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -572,18 +753,19 @@ export function FeesPage() {
                     <TableHead className="text-right">পরিমাণ</TableHead>
                     <TableHead>লেনদেন আইডি</TableHead>
                     <TableHead className="text-right">রশিদ</TableHead>
+                    <TableHead className="text-right">অ্যাকশন</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {payments.isPending ? (
                     <TableRow>
-                      <TableCell colSpan={7}>
+                      <TableCell colSpan={8}>
                         <EmptyFinanceRows>পেমেন্ট লোড হচ্ছে…</EmptyFinanceRows>
                       </TableCell>
                     </TableRow>
                   ) : visiblePaymentRows.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7}>
+                      <TableCell colSpan={8}>
                         <EmptyFinanceRows>কোনো পেমেন্ট পাওয়া যায়নি।</EmptyFinanceRows>
                       </TableCell>
                     </TableRow>
@@ -695,6 +877,31 @@ export function FeesPage() {
                               <Printer /> রশিদ
                             </Button>
                           </TableCell>
+                          <TableCell>
+                            <RecordActions
+                              title="পেমেন্ট"
+                              onEdit={() => {
+                                setFormError("");
+                                setEditingRecord({ kind: "payment", record: row });
+                              }}
+                              onDelete={() =>
+                                setDeletingRecord({ kind: "payment", id: row.id })
+                              }
+                              deleteOpen={
+                                deletingRecord?.kind === "payment" &&
+                                deletingRecord.id === row.id
+                              }
+                              onDeleteOpenChange={(value) =>
+                                !value && setDeletingRecord(null)
+                              }
+                              deleting={deletePayment.isPending}
+                              onConfirmDelete={() =>
+                                deletePayment.mutate(row.id, {
+                                  onSuccess: () => setDeletingRecord(null),
+                                })
+                              }
+                            />
+                          </TableCell>
                         </TableRow>
                       );
                     })
@@ -787,15 +994,40 @@ export function FeesPage() {
                             </span>
                           </TableCell>
                           <TableCell className="text-right">
-                            {balance > 0 && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => openForm("existing", row)}
-                              >
-                                বকেয়া আদায়
-                              </Button>
-                            )}
+                            <div className="flex items-center justify-end gap-1">
+                              {balance > 0 && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => openForm("existing", row)}
+                                >
+                                  বকেয়া আদায়
+                                </Button>
+                              )}
+                              <RecordActions
+                                title="ফি"
+                                onEdit={() => {
+                                  setFormError("");
+                                  setEditingRecord({ kind: "fee", record: row });
+                                }}
+                                onDelete={() =>
+                                  setDeletingRecord({ kind: "fee", id: row.id })
+                                }
+                                deleteOpen={
+                                  deletingRecord?.kind === "fee" &&
+                                  deletingRecord.id === row.id
+                                }
+                                onDeleteOpenChange={(value) =>
+                                  !value && setDeletingRecord(null)
+                                }
+                                deleting={deleteStudentFee.isPending}
+                                onConfirmDelete={() =>
+                                  deleteStudentFee.mutate(row.id, {
+                                    onSuccess: () => setDeletingRecord(null),
+                                  })
+                                }
+                              />
+                            </div>
                           </TableCell>
                         </TableRow>
                       );
@@ -813,6 +1045,151 @@ export function FeesPage() {
           disabled={payments.isPending || dues.isPending}
         />
       </FinanceTableFrame>
+
+      <Sheet
+        open={Boolean(editingRecord)}
+        onOpenChange={(value) => {
+          if (!value) {
+            setEditingRecord(null);
+            setFormError("");
+          }
+        }}
+      >
+        <SheetContent className="overflow-y-auto sm:max-w-lg">
+          <SheetHeader>
+            <SheetTitle>
+              {editingRecord?.kind === "payment"
+                ? "পেমেন্ট সম্পাদনা"
+                : "ফি সম্পাদনা"}
+            </SheetTitle>
+            <SheetDescription>
+              নথিভুক্ত পেমেন্ট বা ফি-এর তথ্য হালনাগাদ করুন।
+            </SheetDescription>
+          </SheetHeader>
+          {editingRecord && (
+            <form
+              key={`${editingRecord.kind}-${editingRecord.record.id}`}
+              onSubmit={submitRecordEdit}
+              className="space-y-3 px-4 pb-5"
+            >
+              {editingRecord.kind === "payment" ? (
+                <>
+                  <label className="block space-y-1 text-xs">
+                    জমার পরিমাণ (টাকা)
+                    <Input
+                      name="amount"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      defaultValue={editingRecord.record.amount}
+                      className="bg-white"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs">
+                    জমার তারিখ ও সময়
+                    <Input
+                      name="paidAt"
+                      type="datetime-local"
+                      required
+                      defaultValue={localDateTime(editingRecord.record.paidAt)}
+                      className="bg-white"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs">
+                    পরিশোধের মাধ্যম
+                    <select
+                      name="paymentMethod"
+                      required
+                      defaultValue={editingRecord.record.paymentMethod}
+                      className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
+                    >
+                      {methods.map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-1 text-xs">
+                    লেনদেন আইডি
+                    <Input
+                      name="transactionId"
+                      defaultValue={editingRecord.record.transactionId ?? ""}
+                      className="bg-white"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs">
+                    মন্তব্য
+                    <textarea
+                      name="remarks"
+                      rows={3}
+                      defaultValue={editingRecord.record.remarks ?? ""}
+                      className="w-full rounded-md border border-input bg-white px-2 py-2 text-xs"
+                    />
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label className="block space-y-1 text-xs">
+                    মোট ধার্য ফি (টাকা)
+                    <Input
+                      name="amount"
+                      type="number"
+                      min={Math.max(
+                        0.01,
+                        paymentsByFee.get(editingRecord.record.id) ?? 0,
+                      )}
+                      step="0.01"
+                      required
+                      defaultValue={editingRecord.record.amount}
+                      className="bg-white"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs">
+                    ফি জমার শেষ তারিখ
+                    <Input
+                      name="dueDate"
+                      type="date"
+                      required
+                      defaultValue={editingRecord.record.dueDate.slice(0, 10)}
+                      className="bg-white"
+                    />
+                  </label>
+                </>
+              )}
+              {formError && <FinanceNotice error message={formError} />}
+              {(updatePayment.error ?? updateStudentFee.error) && (
+                <FinanceNotice
+                  error
+                  message={getApiErrorMessage(
+                    updatePayment.error ?? updateStudentFee.error,
+                  )}
+                />
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingRecord(null)}
+                >
+                  বাতিল
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    updatePayment.isPending || updateStudentFee.isPending
+                  }
+                >
+                  {updatePayment.isPending || updateStudentFee.isPending
+                    ? "হালনাগাদ হচ্ছে…"
+                    : "হালনাগাদ"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </SheetContent>
+      </Sheet>
 
       <Dialog
         open={open}
@@ -835,45 +1212,77 @@ export function FeesPage() {
           >
             <label className="block space-y-1 text-xs">
               ক্লাস
-              <select
-                required
-                value={selectedClassId}
-                onChange={(event) => {
-                  setSelectedClassId(event.target.value);
+              <Select
+                value={selectedClassId || "empty"}
+                itemToStringLabel={(value) => {
+                  if (value === "empty") return "ক্লাস নির্বাচন করুন";
+                  const record = classRows.find((item) => item.id === value);
+                  return record ? classLabel(record) : "ক্লাস তথ্য নেই";
+                }}
+                onValueChange={(value) => {
+                  setSelectedClassId(value === "empty" ? "" : (value ?? ""));
                   setSelectedStudentId("");
                   setSelectedFeeId("");
                   setCollectionMode("new");
                 }}
-                className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
               >
-                <option value="">ক্লাস নির্বাচন করুন</option>
-                {classRows.map((record) => (
-                  <option key={record.id} value={record.id}>
-                    {classLabel(record)}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="h-9 w-full rounded-md bg-white text-xs">
+                  <SelectValue>
+                    {selectedClassId
+                      ? classLabel(classRows.find((item) => item.id === selectedClassId))
+                      : "ক্লাস নির্বাচন করুন"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="empty">ক্লাস নির্বাচন করুন</SelectItem>
+                  {classRows.map((record) => (
+                    <SelectItem key={record.id} value={record.id}>
+                      {classLabel(record)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <label className="block space-y-1 text-xs">
               শিক্ষার্থী
-              <select
-                required
-                value={selectedStudentId}
-                onChange={(event) => {
-                  setSelectedStudentId(event.target.value);
+              <Select
+                value={selectedStudentId || "empty"}
+                disabled={!selectedClassId}
+                itemToStringLabel={(value) => {
+                  if (value === "empty") return "শিক্ষার্থী নির্বাচন করুন";
+                  const student = classStudents.find(
+                    (item) => item.id === value,
+                  );
+                  return student
+                    ? `${student.nameBn || student.name} · ${student.studentId}`
+                    : "শিক্ষার্থী তথ্য নেই";
+                }}
+                onValueChange={(value) => {
+                  setSelectedStudentId(value === "empty" ? "" : (value ?? ""));
                   setSelectedFeeId("");
                   setCollectionMode("new");
                 }}
-                disabled={!selectedClassId}
-                className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs disabled:opacity-60"
               >
-                <option value="">শিক্ষার্থী নির্বাচন করুন</option>
-                {classStudents.map((student) => (
-                  <option key={student.id} value={student.id}>
-                    {student.nameBn || student.name} · {student.studentId}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="h-9 w-full rounded-md bg-white text-xs">
+                  <SelectValue>
+                    {selectedStudentId
+                      ? selectedStudent
+                        ? `${selectedStudent.nameBn || selectedStudent.name} · ${selectedStudent.studentId}`
+                        : "শিক্ষার্থী নির্বাচন করুন"
+                      : "শিক্ষার্থী নির্বাচন করুন"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="empty">
+                    শিক্ষার্থী নির্বাচন করুন
+                  </SelectItem>
+                  {classStudents.map((student) => (
+                    <SelectItem key={student.id} value={student.id}>
+                      {student.nameBn || student.name} · {student.studentId}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
 
             {selectedStudentDues.length > 0 && (
@@ -952,6 +1361,8 @@ export function FeesPage() {
                   onClick={() => {
                     setCollectionMode("new");
                     setSelectedFeeId("");
+                    setFeeAmount("");
+                    setPaidAmount("0");
                   }}
                 >
                   নতুন ফি নথিভুক্ত করুন
@@ -1017,6 +1428,8 @@ export function FeesPage() {
                     min="0.01"
                     step="0.01"
                     required
+                    value={feeAmount}
+                    onChange={(event) => setFeeAmount(event.target.value)}
                     className="bg-white"
                   />
                 </label>
@@ -1028,20 +1441,23 @@ export function FeesPage() {
                     min="0"
                     step="0.01"
                     required
-                    defaultValue="0"
+                    value={paidAmount}
+                    onChange={(event) => setPaidAmount(event.target.value)}
                     className="bg-white"
                   />
                 </label>
-                <label className="block space-y-1 text-xs">
-                  ফি জমার শেষ তারিখ
-                  <Input
-                    name="dueDate"
-                    type="date"
-                    required
-                    defaultValue={localDate()}
-                    className="bg-white"
-                  />
-                </label>
+                {!feePaidInFull && (
+                  <label className="block space-y-1 text-xs">
+                    ফি জমার শেষ তারিখ
+                    <Input
+                      name="dueDate"
+                      type="date"
+                      required
+                      defaultValue={localDate()}
+                      className="bg-white"
+                    />
+                  </label>
+                )}
               </>
             )}
 

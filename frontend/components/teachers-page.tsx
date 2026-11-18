@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Eye,
   Search,
   Trash2,
   UsersRound,
@@ -264,12 +265,17 @@ export function TeachersPage() {
                         {teacher.teacherId}
                       </TableCell>
                       <TableCell>
-                        <span className="block font-semibold text-emerald-950">
-                          {teacher.nameBn}
-                        </span>
-                        <span className="text-[9px] text-muted-foreground">
-                          {teacher.name}
-                        </span>
+                        <Link
+                          href={`/teachers/${teacher.id}`}
+                          className="group"
+                        >
+                          <span className="block font-semibold text-emerald-950 group-hover:text-primary">
+                            {teacher.nameBn}
+                          </span>
+                          <span className="text-[9px] text-muted-foreground">
+                            {teacher.name}
+                          </span>
+                        </Link>
                       </TableCell>
                       <TableCell>{teacher.designation}</TableCell>
                       <TableCell>
@@ -301,14 +307,25 @@ export function TeachersPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="শিক্ষক মুছুন"
-                          onClick={() => setDeleteId(teacher.id)}
-                        >
-                          <Trash2 />
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="শিক্ষকের বিস্তারিত দেখুন"
+                            title="বিস্তারিত দেখুন"
+                            render={<Link href={`/teachers/${teacher.id}`} />}
+                          >
+                            <Eye />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="শিক্ষক মুছুন"
+                            onClick={() => setDeleteId(teacher.id)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))

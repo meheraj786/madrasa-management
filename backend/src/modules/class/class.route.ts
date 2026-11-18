@@ -4,11 +4,15 @@ import {
   classController,
   classListController,
   classStatsController,
+  classSubjectBatchCreateController,
   classSubjectController,
+  classSubjectListController,
 } from "./class.controller";
 
 const router = Router();
 router.get("/stats", classStatsController);
+router.get("/subjects", classSubjectListController);
+router.post("/subjects/batch", classSubjectBatchCreateController);
 mountCrudRoutes(router, "/subjects", classSubjectController);
 router.get("/", classListController);
 router.get("/:id", classController.get);

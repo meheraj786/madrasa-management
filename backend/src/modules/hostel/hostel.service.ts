@@ -1,9 +1,191 @@
 import { or } from "@prisma/orm-postgres/orm-client";
 import { createCrudService } from "../../common/crud";
+import { AppError } from "../../middlewares/errorHandler";
 import { db } from "../../prisma/db";
+import type { z } from "zod";
+import type {
+  hostelRoomUpdateSchema,
+  studentHostelCreateSchema,
+  studentHostelUpdateSchema,
+} from "./hostel.validation";
 
 export const hostelRoomService = createCrudService("HostelRoom");
 export const studentHostelService = createCrudService("StudentHostel");
+
+type StudentHostelCreate = z.output<typeof studentHostelCreateSchema>;
+type StudentHostelUpdate = z.output<typeof studentHostelUpdateSchema>;
+type HostelRoomUpdate = z.output<typeof hostelRoomUpdateSchema>;
+
+export const updateHostelRoom = (id: string, input: HostelRoomUpdate) =>
+  db.transaction(async (tx) => {
+    const room = await tx.orm.public.HostelRoom.where({ id })
+      .forNoKeyUpdate()
+      .first();
+    if (!room) throw new AppError(404, "Record not found");
+
+    const allocations = await tx.orm.public.StudentHostel.where({
+      roomId: id,
+      isActive: true,
+    }).all();
+    const nextCapacity = input.capacity ?? room.capacity;
+    if (nextCapacity < allocations.length) {
+      throw new AppError(
+        409,
+        `Room capacity cannot be less than its ${allocations.length} active allocations`,
+      );
+    }
+
+    await tx.orm.public.HostelRoom.where({ id }).update(input);
+    return tx.orm.public.HostelRoom.first({ id });
+  });
+
+const toDateString = (date: Date) => date.toISOString().slice(0, 10);
+
+const assertResidentialStudent = (
+  student: Awaited<ReturnType<typeof db.orm.public.Student.first>>,
+) => {
+  if (!student || !student.isActive) {
+    throw new AppError(400, "Active student not found");
+  }
+  if (student.residentialType !== "residential") {
+    throw new AppError(
+      400,
+      "Only residential students can be allocated to hostel rooms",
+    );
+  }
+};
+
+export const createStudentHostelAllocation = (
+  input: StudentHostelCreate,
+) =>
+  db.transaction(async (tx) => {
+    const student = await tx.orm.public.Student.where({
+      id: input.studentId,
+    })
+      .forNoKeyUpdate()
+      .first();
+    assertResidentialStudent(student);
+
+    const room = await tx.orm.public.HostelRoom.where({ id: input.roomId })
+      .forNoKeyUpdate()
+      .first();
+    if (!room) throw new AppError(404, "Hostel room not found");
+
+    const isActive = input.isActive ?? true;
+    if (isActive) {
+      if (!room.isActive) {
+        throw new AppError(409, "Cannot allocate a student to an inactive room");
+      }
+
+      const studentAllocations = await tx.orm.public.StudentHostel.where({
+        studentId: input.studentId,
+        isActive: true,
+      }).all();
+      if (studentAllocations.length > 0) {
+        throw new AppError(409, "Student already has an active hostel allocation");
+      }
+
+      const roomAllocations = await tx.orm.public.StudentHostel.where({
+        roomId: input.roomId,
+        isActive: true,
+      }).all();
+      if (roomAllocations.length >= room.capacity) {
+        throw new AppError(409, "Hostel room has reached its capacity");
+      }
+    }
+
+    return tx.orm.public.StudentHostel.create({
+      studentId: input.studentId,
+      roomId: input.roomId,
+      bedNumber: input.bedNumber,
+      allocatedDate: toDateString(input.allocatedDate),
+      releaseDate: input.releaseDate ? toDateString(input.releaseDate) : null,
+      isActive,
+    });
+  });
+
+export const updateStudentHostelAllocation = (
+  id: string,
+  input: StudentHostelUpdate,
+) =>
+  db.transaction(async (tx) => {
+    const existing = await tx.orm.public.StudentHostel.where({ id })
+      .forUpdate()
+      .first();
+    if (!existing) throw new AppError(404, "Record not found");
+
+    const nextStudentId = input.studentId ?? existing.studentId;
+    const nextRoomId = input.roomId ?? existing.roomId;
+    const nextIsActive = input.isActive ?? existing.isActive;
+    const studentIds = [...new Set([existing.studentId, nextStudentId])].sort();
+    for (const studentId of studentIds) {
+      await tx.orm.public.Student.where({ id: studentId })
+        .forNoKeyUpdate()
+        .first();
+    }
+
+    const roomIds = [...new Set([existing.roomId, nextRoomId])].sort();
+    for (const roomId of roomIds) {
+      await tx.orm.public.HostelRoom.where({ id: roomId })
+        .forNoKeyUpdate()
+        .first();
+    }
+
+    const student = await tx.orm.public.Student.first({ id: nextStudentId });
+    if (nextIsActive || nextStudentId !== existing.studentId) {
+      assertResidentialStudent(student);
+    } else if (!student) {
+      throw new AppError(404, "Student not found");
+    }
+
+    const room = await tx.orm.public.HostelRoom.first({ id: nextRoomId });
+    if (!room) throw new AppError(404, "Hostel room not found");
+
+    if (nextIsActive) {
+      const studentAllocations = await tx.orm.public.StudentHostel.where({
+        studentId: nextStudentId,
+        isActive: true,
+      }).all();
+      if (studentAllocations.some((allocation) => allocation.id !== id)) {
+        throw new AppError(409, "Student already has an active hostel allocation");
+      }
+
+      if (!room.isActive) {
+        throw new AppError(409, "Cannot allocate a student to an inactive room");
+      }
+
+      const needsRoomSlot =
+        !existing.isActive || existing.roomId !== nextRoomId;
+      if (needsRoomSlot) {
+        const roomAllocations = await tx.orm.public.StudentHostel.where({
+          roomId: nextRoomId,
+          isActive: true,
+        }).all();
+        if (roomAllocations.length >= room.capacity) {
+          throw new AppError(409, "Hostel room has reached its capacity");
+        }
+      }
+    }
+
+    await tx.orm.public.StudentHostel.where({ id }).update({
+      ...(input.studentId !== undefined ? { studentId: input.studentId } : {}),
+      ...(input.roomId !== undefined ? { roomId: input.roomId } : {}),
+      ...(input.bedNumber !== undefined ? { bedNumber: input.bedNumber } : {}),
+      ...(input.allocatedDate !== undefined
+        ? { allocatedDate: toDateString(input.allocatedDate) }
+        : {}),
+      ...(input.releaseDate !== undefined
+        ? {
+            releaseDate: input.releaseDate
+              ? toDateString(input.releaseDate)
+              : null,
+          }
+        : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+    });
+
+    return tx.orm.public.StudentHostel.first({ id });
+  });
 
 type RoomListQuery = {
   page: number;

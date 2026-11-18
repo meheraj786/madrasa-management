@@ -94,6 +94,9 @@ export function ClassesPage() {
     null,
   );
   const [assignmentPage, setAssignmentPage] = useState(1);
+  const [assignmentClassId, setAssignmentClassId] = useState("all");
+  const [assignmentSubjectId, setAssignmentSubjectId] = useState("all");
+  const [assignmentTeacherId, setAssignmentTeacherId] = useState("all");
   const deferredSearch = useDeferredValue(search.trim());
   const classes = classHooks.useList({
     page,
@@ -107,6 +110,11 @@ export function ClassesPage() {
   const assignments = classSubjectHooks.useList({
     page: assignmentPage,
     limit: 10,
+    classId: assignmentClassId === "all" ? undefined : assignmentClassId,
+    subjectId:
+      assignmentSubjectId === "all" ? undefined : assignmentSubjectId,
+    teacherId:
+      assignmentTeacherId === "all" ? undefined : assignmentTeacherId,
   });
   const subjects = subjectHooks.useList({ page: 1, limit: 100 });
   const teachers = teacherHooks.useList({ page: 1, limit: 100 });
@@ -396,9 +404,131 @@ export function ClassesPage() {
               <GraduationCap /> বিষয় বরাদ্দ করুন
             </Button>
           </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Select
+              value={assignmentClassId}
+              itemToStringLabel={(value) => {
+                if (value === "all") return "সকল শ্রেণি";
+                const item = allClasses.data?.data.find(
+                  (record) => record.id === value,
+                );
+                return item
+                  ? `${item.name}${item.section ? ` · ${item.section}` : ""}`
+                  : "শ্রেণি নির্বাচন করুন";
+              }}
+              onValueChange={(value) => {
+                setAssignmentClassId(value ?? "all");
+                setAssignmentPage(1);
+              }}
+            >
+              <SelectTrigger
+                aria-label="শ্রেণি দিয়ে বরাদ্দ ফিল্টার"
+                className="h-9 w-full rounded-md bg-white text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">সকল শ্রেণি</SelectItem>
+                {(allClasses.data?.data ?? []).map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name}
+                    {item.section ? ` · ${item.section}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={assignmentSubjectId}
+              itemToStringLabel={(value) => {
+                if (value === "all") return "সকল বিষয়";
+                const item = subjects.data?.data.find(
+                  (record) => record.id === value,
+                );
+                return item
+                  ? `${item.name} · ${item.code}`
+                  : "বিষয় নির্বাচন করুন";
+              }}
+              onValueChange={(value) => {
+                setAssignmentSubjectId(value ?? "all");
+                setAssignmentPage(1);
+              }}
+            >
+              <SelectTrigger
+                aria-label="বিষয় দিয়ে বরাদ্দ ফিল্টার"
+                className="h-9 w-full rounded-md bg-white text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">সকল বিষয়</SelectItem>
+                {(subjects.data?.data ?? []).map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name} · {item.code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={assignmentTeacherId}
+              itemToStringLabel={(value) => {
+                if (value === "all") return "সকল শিক্ষক";
+                const item = teachers.data?.data.find(
+                  (record) => record.id === value,
+                );
+                return item
+                  ? `${item.nameBn} · ${item.designation}`
+                  : "শিক্ষক নির্বাচন করুন";
+              }}
+              onValueChange={(value) => {
+                setAssignmentTeacherId(value ?? "all");
+                setAssignmentPage(1);
+              }}
+            >
+              <SelectTrigger
+                aria-label="শিক্ষক দিয়ে বরাদ্দ ফিল্টার"
+                className="h-9 w-full rounded-md bg-white text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">সকল শিক্ষক</SelectItem>
+                {(teachers.data?.data ?? []).map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.nameBn}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 text-[10px]"
+              disabled={
+                assignmentClassId === "all" &&
+                assignmentSubjectId === "all" &&
+                assignmentTeacherId === "all"
+              }
+              onClick={() => {
+                setAssignmentClassId("all");
+                setAssignmentSubjectId("all");
+                setAssignmentTeacherId("all");
+                setAssignmentPage(1);
+              }}
+            >
+              ফিল্টার মুছুন
+            </Button>
+          </div>
           {removeAssignment.isError && (
             <p role="alert" className="text-xs text-destructive">
               {getApiErrorMessage(removeAssignment.error)}
+            </p>
+          )}
+          {assignments.isError && (
+            <p role="alert" className="text-xs text-destructive">
+              {getApiErrorMessage(assignments.error)}
             </p>
           )}
           <div className="overflow-hidden rounded-md border border-emerald-900/5">
@@ -427,7 +557,7 @@ export function ClassesPage() {
                       colSpan={4}
                       className="h-20 text-center text-muted-foreground"
                     >
-                      কোনো বিষয় বরাদ্দ নেই
+                      এই ফিল্টারে কোনো বিষয় বরাদ্দ নেই
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -519,8 +649,8 @@ export function ClassesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>শ্রেণি মুছে ফেলবেন?</AlertDialogTitle>
             <AlertDialogDescription>
-              শ্রেণির সঙ্গে শিক্ষার্থী বা ফি কাঠামো যুক্ত থাকলে ডাটাবেস মুছে
-              ফেলা প্রত্যাখ্যান করতে পারে।
+              শ্রেণির শিক্ষার্থী, উপস্থিতি, ফি ও পেমেন্টসহ সব সংশ্লিষ্ট বরাদ্দ
+              স্থায়ীভাবে মুছে যাবে।
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

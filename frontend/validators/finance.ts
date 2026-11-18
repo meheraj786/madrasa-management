@@ -21,7 +21,7 @@ export const donationUpdateSchema = donationCreateSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0);
 
-export const expenseCreateSchema = z.object({
+const expenseFieldsSchema = z.object({
   category: z.enum([
     "salary",
     "food",
@@ -34,11 +34,52 @@ export const expenseCreateSchema = z.object({
   amount: z.coerce.number().positive(),
   expenseDate: dateSchema,
   paymentMethod: z.string().trim().min(1),
+  teacherId: uuidSchema.nullable().optional(),
+  salaryMonth: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .nullable()
+    .optional(),
   remarks: z.string().trim().nullable().optional(),
 });
-export const expenseUpdateSchema = expenseCreateSchema
+const validateExpenseSalaryFields = (
+  value: {
+    category?: string;
+    teacherId?: string | null;
+    salaryMonth?: string | null;
+  },
+  context: z.RefinementCtx,
+) => {
+  const salaryFieldsProvided = Boolean(value.teacherId || value.salaryMonth);
+  if (
+    (value.category === "salary" || salaryFieldsProvided) &&
+    (!value.teacherId || !value.salaryMonth)
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["teacherId"],
+      message: "শিক্ষক ও বেতনের মাস নির্বাচন করুন।",
+    });
+  }
+  if (
+    value.category !== undefined &&
+    value.category !== "salary" &&
+    (value.teacherId || value.salaryMonth)
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["teacherId"],
+      message: "শিক্ষক ও বেতনের মাস শুধু বেতন খাতের জন্য প্রযোজ্য।",
+    });
+  }
+};
+export const expenseCreateSchema = expenseFieldsSchema.superRefine(
+  validateExpenseSalaryFields,
+);
+export const expenseUpdateSchema = expenseFieldsSchema
   .partial()
-  .refine((value) => Object.keys(value).length > 0);
+  .refine((value) => Object.keys(value).length > 0)
+  .superRefine(validateExpenseSalaryFields);
 
 export const feeStructureCreateSchema = z.object({
   classId: uuidSchema,
@@ -93,7 +134,7 @@ const newFeeCollectionSchema = z.object({
   examId: uuidSchema.nullable().optional(),
   amount: z.coerce.number().positive(),
   paidAmount: z.coerce.number().nonnegative(),
-  dueDate: dateSchema,
+  dueDate: dateSchema.optional(),
   ...feeCollectionPaymentFields,
 }).superRefine((value, context) => {
   if (value.paidAmount > value.amount) {
@@ -101,6 +142,13 @@ const newFeeCollectionSchema = z.object({
       code: "custom",
       path: ["paidAmount"],
       message: "জমার পরিমাণ মোট ফি-এর বেশি হতে পারবে না।",
+    });
+  }
+  if (value.paidAmount < value.amount && !value.dueDate) {
+    context.addIssue({
+      code: "custom",
+      path: ["dueDate"],
+      message: "আংশিক বা বাকি ফি-এর জন্য জমার শেষ তারিখ দিন।",
     });
   }
   if (value.paidAmount > 0 && !value.paymentMethod) {

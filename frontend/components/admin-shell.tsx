@@ -54,6 +54,7 @@ import {
 
 const navigation = [
   { title: "ড্যাশবোর্ড", href: "/dashboard", icon: LayoutDashboard },
+    { title: "রিপোর্ট", href: "/reports", icon: ChartNoAxesCombined },
   { title: "ছাত্র ব্যবস্থাপনা", href: "/students", icon: GraduationCap },
   { title: "শিক্ষক মণ্ডলী", href: "/teachers", icon: BookOpen },
   // { title: "স্টাফ ও কর্মচারী", href: "/dashboard", icon: Building2 },
@@ -65,7 +66,7 @@ const navigation = [
   { title: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
   { title: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
   { title: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
-  { title: "Report page", href: "/reports", icon: ChartNoAxesCombined },
+
   { title: "পরীক্ষা ও ফলাফল", href: "/exams", icon: ClipboardCheck },
   { title: "রুটিন / সময়সূচি", href: "/routines", icon: CalendarDays },
   { title: "নোটিশ বোর্ড", href: "/notices", icon: Bell },

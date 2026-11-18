@@ -25,6 +25,28 @@ export const classSubjectCreateSchema = z.object({
   subjectId: uuidSchema,
   teacherId: uuidSchema,
 });
+const classSubjectBatchItemSchema = z.object({
+  subjectId: uuidSchema,
+  teacherId: uuidSchema,
+});
+export const classSubjectBatchCreateSchema = z
+  .object({
+    classId: uuidSchema,
+    assignments: z.array(classSubjectBatchItemSchema).min(1).max(100),
+  })
+  .superRefine(({ assignments }, context) => {
+    const subjectIds = new Set<string>();
+    assignments.forEach(({ subjectId }, index) => {
+      if (subjectIds.has(subjectId)) {
+        context.addIssue({
+          code: "custom",
+          message: "A subject can only be assigned once per class",
+          path: ["assignments", index, "subjectId"],
+        });
+      }
+      subjectIds.add(subjectId);
+    });
+  });
 export const classSubjectUpdateSchema = classSubjectCreateSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0);
@@ -185,6 +207,9 @@ export type ClassUpdate = z.output<typeof classUpdateSchema>;
 export type SubjectCreate = z.output<typeof subjectCreateSchema>;
 export type SubjectUpdate = z.output<typeof subjectUpdateSchema>;
 export type ClassSubjectCreate = z.output<typeof classSubjectCreateSchema>;
+export type ClassSubjectBatchCreate = z.output<
+  typeof classSubjectBatchCreateSchema
+>;
 export type ClassSubjectUpdate = z.output<typeof classSubjectUpdateSchema>;
 export type StudentCreate = z.output<typeof studentCreateSchema>;
 export type StudentUpdate = z.output<typeof studentUpdateSchema>;

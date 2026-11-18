@@ -1,49 +1,128 @@
 import { or } from "@prisma/orm-postgres/orm-client";
 import { createCrudService } from "../../common/crud";
+import { AppError } from "../../middlewares/errorHandler";
 import { db } from "../../prisma/db";
+import type { z } from "zod";
+import type {
+  dailyMealAttendanceSaveSchema,
+} from "./meal.validation";
 
-export const mealPlanService = createCrudService("MealPlan");
 export const mealAttendanceService = createCrudService("MealAttendance");
 
-type MealPlanListQuery = {
-  page: number;
-  limit: number;
-  date?: string;
-  mealType?: "breakfast" | "lunch" | "dinner";
-};
+type DailyMealAttendanceSave = z.output<typeof dailyMealAttendanceSaveSchema>;
+type MealStatus = "eaten" | "skipped" | "absent";
+const mealTypes = ["breakfast", "lunch", "dinner"] as const;
 
-const mealPlanCollection = (
-  filters: Omit<MealPlanListQuery, "page" | "limit">,
+export const getDailyMealAttendance = async (
+  date: string,
+  classId?: string | null,
 ) => {
-  let plans = db.orm.public.MealPlan;
-  if (filters.date) plans = plans.where({ date: filters.date });
-  if (filters.mealType) plans = plans.where({ mealType: filters.mealType });
-  return plans;
+  let students = db.orm.public.Student.where({
+    isActive: true,
+    residentialType: "residential",
+  });
+  if (classId) students = students.where({ classId });
+
+  const roster = await students
+    .orderBy((student) => student.rollNumber.asc())
+    .all();
+  if (roster.length === 0) return [];
+
+  const studentIds = roster.map((student) => student.id);
+  const records = await db.orm.public.MealAttendance.where({ date })
+    .where((record) => record.studentId.in(studentIds))
+    .all();
+  const statusByStudent = new Map<
+    string,
+    Partial<Record<(typeof mealTypes)[number], MealStatus>>
+  >();
+  for (const record of records) {
+    const statuses = statusByStudent.get(record.studentId) ?? {};
+    statuses[record.mealType] = record.status;
+    statusByStudent.set(record.studentId, statuses);
+  }
+
+  return roster.map((student) => {
+    const statuses = statusByStudent.get(student.id) ?? {};
+    return {
+      studentId: student.id,
+      studentCode: student.studentId,
+      name: student.name,
+      nameBn: student.nameBn,
+      classId: student.classId,
+      rollNumber: student.rollNumber,
+      breakfast: statuses.breakfast ?? null,
+      lunch: statuses.lunch ?? null,
+      dinner: statuses.dinner ?? null,
+    };
+  });
 };
 
-export const listMealPlans = async ({
-  page,
-  limit,
-  ...filters
-}: MealPlanListQuery) => {
-  const plans = mealPlanCollection(filters);
-  const [data, aggregate] = await Promise.all([
-    plans
-      .include("mealAttendances", (attendance) =>
-        attendance.combine({
-          eaten: attendance.where({ status: "eaten" }).count(),
-          skipped: attendance.where({ status: "skipped" }).count(),
-          absent: attendance.where({ status: "absent" }).count(),
-        }),
+export const saveDailyMealAttendance = (input: DailyMealAttendanceSave) =>
+  db.transaction(async (tx) => {
+    let students = tx.orm.public.Student.where({
+      isActive: true,
+      residentialType: "residential",
+    });
+    if (input.classId) students = students.where({ classId: input.classId });
+    const roster = await students.select("id").all();
+    const expectedStudentIds = roster.map((student) => student.id).sort();
+    const submittedStudentIds = input.students
+      .map((student) => student.studentId)
+      .sort();
+    if (
+      expectedStudentIds.length !== submittedStudentIds.length ||
+      expectedStudentIds.some(
+        (studentId, index) => studentId !== submittedStudentIds[index],
       )
-      .orderBy((plan) => plan.date.desc())
-      .limit(limit)
-      .offset((page - 1) * limit)
-      .all(),
-    plans.aggregate((result) => ({ total: result.count() })),
-  ]);
-  return { data, total: aggregate.total, page, limit };
-};
+    ) {
+      throw new AppError(
+        409,
+        "The residential student list has changed; reload it before saving",
+      );
+    }
+
+    const existingRecords = await tx.orm.public.MealAttendance.where({
+      date: input.date,
+    })
+      .where((record) => record.studentId.in(expectedStudentIds))
+      .all();
+    const existingByKey = new Map(
+      existingRecords.map((record) => [
+        `${record.studentId}:${record.mealType}`,
+        record,
+      ]),
+    );
+
+    for (const student of input.students) {
+      for (const mealType of mealTypes) {
+        const status: MealStatus = student.absent
+          ? "absent"
+          : student[mealType]
+            ? "eaten"
+            : "skipped";
+        const existing = existingByKey.get(
+          `${student.studentId}:${mealType}`,
+        );
+        if (existing) {
+          await tx.orm.public.MealAttendance.where({ id: existing.id }).update({
+            status,
+            mealPlanId: null,
+          });
+        } else {
+          await tx.orm.public.MealAttendance.create({
+            studentId: student.studentId,
+            date: input.date,
+            mealType,
+            mealPlanId: null,
+            status,
+          });
+        }
+      }
+    }
+
+    return { date: input.date, classId: input.classId, students: roster.length };
+  });
 
 type MealAttendanceListQuery = {
   page: number;
@@ -112,23 +191,4 @@ export const listMealAttendance = async ({
     records.aggregate((result) => ({ total: result.count() })),
   ]);
   return { data, total: aggregate.total, page, limit };
-};
-
-export const getMealStats = async (date: string) => {
-  const plans = await db.orm.public.MealPlan.where({ date }).select("id").all();
-  const filter = (status: "eaten" | "skipped" | "absent") =>
-    db.orm.public.MealAttendance.where({ date, status });
-  const [eaten, skipped, absent] = await Promise.all([
-    filter("eaten").aggregate((result) => ({ total: result.count() })),
-    filter("skipped").aggregate((result) => ({ total: result.count() })),
-    filter("absent").aggregate((result) => ({ total: result.count() })),
-  ]);
-  return {
-    date,
-    plannedMeals: plans.length,
-    eaten: eaten.total,
-    skipped: skipped.total,
-    absent: absent.total,
-    totalAttendance: eaten.total + skipped.total + absent.total,
-  };
 };

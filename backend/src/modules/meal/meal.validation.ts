@@ -4,13 +4,6 @@ import { updateSchema as makeUpdateSchema } from "../../common/crud";
 const dateSchema = z.iso.date();
 const uuidSchema = z.uuid();
 
-export const mealPlanCreateSchema = z.object({
-  date: z.coerce.date(),
-  mealType: z.enum(["breakfast", "lunch", "dinner"]),
-  menu: z.string().trim().min(1),
-});
-export const mealPlanUpdateSchema = makeUpdateSchema(mealPlanCreateSchema);
-
 export const mealAttendanceCreateSchema = z.object({
   studentId: z.uuid(),
   date: dateSchema,
@@ -21,13 +14,6 @@ export const mealAttendanceCreateSchema = z.object({
 export const mealAttendanceUpdateSchema = makeUpdateSchema(
   mealAttendanceCreateSchema,
 );
-
-export const mealPlanListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-  date: dateSchema.optional(),
-  mealType: z.enum(["breakfast", "lunch", "dinner"]).optional(),
-});
 
 export const mealAttendanceListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -40,4 +26,47 @@ export const mealAttendanceListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
 });
 
-export const mealStatsQuerySchema = z.object({ date: dateSchema });
+const dailyMealStudentSchema = z
+  .object({
+    studentId: uuidSchema,
+    breakfast: z.boolean(),
+    lunch: z.boolean(),
+    dinner: z.boolean(),
+    absent: z.boolean(),
+  })
+  .superRefine((student, context) => {
+    if (
+      student.absent &&
+      (student.breakfast || student.lunch || student.dinner)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "An absent student cannot be marked as having eaten",
+      });
+    }
+  });
+
+export const dailyMealAttendanceSaveSchema = z
+  .object({
+    date: dateSchema,
+    classId: uuidSchema.nullable(),
+    students: z.array(dailyMealStudentSchema).min(1).max(1000),
+  })
+  .superRefine(({ students }, context) => {
+    const studentIds = new Set<string>();
+    students.forEach(({ studentId }, index) => {
+      if (studentIds.has(studentId)) {
+        context.addIssue({
+          code: "custom",
+          message: "A student can only be included once",
+          path: ["students", index, "studentId"],
+        });
+      }
+      studentIds.add(studentId);
+    });
+  });
+
+export const dailyMealAttendanceQuerySchema = z.object({
+  date: dateSchema,
+  classId: uuidSchema.nullable().optional(),
+});

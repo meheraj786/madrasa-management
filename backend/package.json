@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "contract:emit": "prisma contract emit",
-    "seed": "tsx src/prisma/seed.ts"
+    "seed": "tsx src/prisma/seed.ts",
+    "seed:students": "tsx src/prisma/seed-students.ts"
   },
   "keywords": [],
   "author": "",

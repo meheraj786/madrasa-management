@@ -18,6 +18,7 @@ import {
   authApi,
   classesApi,
   classStatsApi,
+  classSubjectBatchApi,
   classSubjectsApi,
   dashboardApi,
   donationsApi,
@@ -33,11 +34,7 @@ import {
   hostelRoomListApi,
   hostelRoomsApi,
   hostelStatsApi,
-  mealAttendanceApi,
-  mealAttendanceListApi,
-  mealPlanListApi,
-  mealPlansApi,
-  mealStatsApi,
+  dailyMealAttendanceApi,
   noticesApi,
   staffApi,
   studentAttendanceApi,
@@ -53,6 +50,7 @@ import {
   teacherAttendanceListApi,
   teacherStatsApi,
   teachersApi,
+  timetableBatchApi,
   timetablesApi,
 } from "@/server";
 import type { DashboardSummary } from "@/validators/dashboard";
@@ -190,7 +188,10 @@ export const useTeacherStats = (enabled = true) =>
     enabled,
   });
 export const staffHooks = createCrudHooks("staff", staffApi);
-export const classHooks = createCrudHooks("classes", classesApi);
+export const classHooks = createCrudHooks("classes", classesApi, [
+  ["api", "class-subjects"],
+  ["api", "classes", "stats"],
+]);
 export const useAllClasses = () => useAllCrudRecords("classes", classesApi);
 export const useClassStats = (enabled = true) =>
   useQuery({
@@ -198,10 +199,26 @@ export const useClassStats = (enabled = true) =>
     queryFn: classStatsApi.get,
     enabled,
   });
-export const classSubjectHooks = createCrudHooks(
-  "class-subjects",
-  classSubjectsApi,
-);
+export const classSubjectHooks = {
+  ...createCrudHooks("class-subjects", classSubjectsApi, [
+    ["api", "classes", "stats"],
+  ]),
+  useCreateBatch: () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: classSubjectBatchApi.create,
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: ["api", "class-subjects"],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: ["api", "classes", "stats"],
+          }),
+        ]),
+    });
+  },
+};
 export const useAllClassSubjects = () =>
   useAllCrudRecords("class-subjects", classSubjectsApi);
 export const subjectHooks = createCrudHooks("subjects", subjectsApi);
@@ -304,8 +321,10 @@ export const useHostelStats = (enabled = true) =>
 export const studentHostelHooks = createCrudHooks(
   "student-hostel",
   studentHostelApi,
-  [["api", "hostel-stats"]],
+  [["api", "hostel-stats"], ["api", "hostel-rooms"]],
 );
+export const useAllStudentHostels = () =>
+  useAllCrudRecords("student-hostel", studentHostelApi);
 export const useHostelAllocations = (
   query: PaginationQuery = {},
   enabled = true,
@@ -315,44 +334,49 @@ export const useHostelAllocations = (
     queryFn: () => hostelAllocationListApi.list(query),
     enabled,
   });
-export const mealPlanHooks = createCrudHooks("meal-plans", mealPlansApi, [
-  ["api", "meal-stats"],
-]);
-export const useMealPlans = (query: PaginationQuery = {}, enabled = true) =>
-  useQuery({
-    queryKey: ["api", "meal-plans", "list", query],
-    queryFn: () => mealPlanListApi.list(query),
-    enabled,
-  });
-export const mealAttendanceHooks = createCrudHooks(
-  "meal-attendance",
-  mealAttendanceApi,
-  [["api", "meal-stats"]],
-);
-export const useMealAttendance = (
-  query: PaginationQuery = {},
+export const useDailyMealAttendance = (
+  date: string,
+  classId: string | null,
   enabled = true,
 ) =>
   useQuery({
-    queryKey: ["api", "meal-attendance", "list", query],
-    queryFn: () => mealAttendanceListApi.list(query),
-    enabled,
-  });
-export const useMealStats = (date: string, enabled = true) =>
-  useQuery({
-    queryKey: ["api", "meal-stats", date],
-    queryFn: () => mealStatsApi.get(date),
+    queryKey: ["api", "daily-meal-attendance", date, classId],
+    queryFn: () => dailyMealAttendanceApi.get(date, classId ?? undefined),
     enabled: enabled && Boolean(date),
   });
+export const useSaveDailyMealAttendance = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dailyMealAttendanceApi.save,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["api", "daily-meal-attendance"],
+      }),
+  });
+};
 export const feeStructureHooks = createCrudHooks(
   "fee-structures",
   feeStructuresApi,
 );
 export const studentFeeHooks = createCrudHooks("student-fees", studentFeesApi);
-export const feePaymentHooks = createCrudHooks("fee-payments", feePaymentsApi);
+export const feePaymentHooks = createCrudHooks(
+  "fee-payments",
+  feePaymentsApi,
+  [["api", "student-fees"]],
+);
 export const noticeHooks = createCrudHooks("notices", noticesApi);
 export const useAllNotices = () => useAllCrudRecords("notices", noticesApi);
-export const timetableHooks = createCrudHooks("timetables", timetablesApi);
+export const timetableHooks = {
+  ...createCrudHooks("timetables", timetablesApi),
+  useCreateBatch: () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: timetableBatchApi.create,
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ["api", "timetables"] }),
+    });
+  },
+};
 export const useAllTimetables = () =>
   useAllCrudRecords("timetables", timetablesApi);
 

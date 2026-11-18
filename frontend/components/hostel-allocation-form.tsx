@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, LoaderCircle, Save } from "lucide-react";
 import {
   studentHostelHooks,
   useAllStudents,
+  useAllStudentHostels,
   useHostelRooms,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
@@ -34,6 +35,7 @@ export function HostelAllocationForm({
 }) {
   const router = useRouter();
   const students = useAllStudents();
+  const allocations = useAllStudentHostels();
   const roomOptions = useHostelRooms({ page: 1, limit: 100, isActive: true });
   const createAllocation = studentHostelHooks.useCreate();
   const updateAllocation = studentHostelHooks.useUpdate();
@@ -63,12 +65,23 @@ export function HostelAllocationForm({
   const active = useWatch({ control: form.control, name: "isActive" });
   const availableRooms = (roomOptions.data?.data ?? []).filter(
     (room) =>
-      room.id === initialAllocation?.roomId || room.allocations < room.capacity,
+      room.allocations < room.capacity ||
+      (initialAllocation?.isActive && room.id === initialAllocation.roomId),
+  );
+  const assignedStudentIds = new Set(
+    (allocations.data?.data ?? [])
+      .filter(
+        (allocation) =>
+          allocation.isActive && allocation.id !== initialAllocation?.id,
+      )
+      .map((allocation) => allocation.studentId),
   );
   const residentialStudents = (students.data?.data ?? []).filter(
     (student) =>
       student.isActive &&
-      student.residentialType === "residential",
+      student.residentialType === "residential" &&
+      (student.id === initialAllocation?.studentId ||
+        !assignedStudentIds.has(student.id)),
   );
 
   const onSubmit = (input: StudentHostelCreate) => {
@@ -85,6 +98,7 @@ export function HostelAllocationForm({
     createAllocation.error ??
     updateAllocation.error ??
     students.error ??
+    allocations.error ??
     roomOptions.error;
   const pending = createAllocation.isPending || updateAllocation.isPending;
 
@@ -161,7 +175,14 @@ export function HostelAllocationForm({
               }
             >
               <SelectTrigger className="h-9 w-full rounded-md">
-                <SelectValue placeholder="খালি কক্ষ নির্বাচন করুন" />
+                <SelectValue placeholder="খালি কক্ষ নির্বাচন করুন">
+                  {roomId && roomId !== "empty"
+                    ? `কক্ষ ${
+                        availableRooms.find((room) => room.id === roomId)
+                          ?.roomNumber ?? ""
+                      }`
+                    : undefined}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="empty">কক্ষ নির্বাচন করুন</SelectItem>
@@ -277,7 +298,12 @@ export function HostelAllocationForm({
         <Button
           type="submit"
           className="h-9 rounded-md"
-          disabled={pending || students.isPending || roomOptions.isPending}
+          disabled={
+            pending ||
+            students.isPending ||
+            allocations.isPending ||
+            roomOptions.isPending
+          }
         >
           {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
           {pending

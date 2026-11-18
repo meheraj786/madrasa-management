@@ -17,6 +17,35 @@ export const classSubjectCreateSchema = z.object({
 export const classSubjectUpdateSchema = makeUpdateSchema(
   classSubjectCreateSchema,
 );
+const classSubjectBatchItemSchema = z.object({
+  subjectId: z.uuid(),
+  teacherId: z.uuid(),
+});
+export const classSubjectBatchCreateSchema = z
+  .object({
+    classId: z.uuid(),
+    assignments: z.array(classSubjectBatchItemSchema).min(1).max(100),
+  })
+  .superRefine(({ assignments }, context) => {
+    const subjectIds = new Set<string>();
+    assignments.forEach(({ subjectId }, index) => {
+      if (subjectIds.has(subjectId)) {
+        context.addIssue({
+          code: "custom",
+          message: "A subject can only be assigned once per class",
+          path: ["assignments", index, "subjectId"],
+        });
+      }
+      subjectIds.add(subjectId);
+    });
+  });
+export const classSubjectListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  classId: z.uuid().optional(),
+  subjectId: z.uuid().optional(),
+  teacherId: z.uuid().optional(),
+});
 
 export const classListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

@@ -21,11 +21,11 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/students`   | Students                                                                              |
 | `/api/teachers`   | Teachers                                                                              |
 | `/api/staff`      | Staff                                                                                 |
-| `/api/classes`    | Classes; class-subject assignments at `/subjects`                                     |
+| `/api/classes`    | Classes; assignments at `/subjects` (batch create at `/subjects/batch`; list filters: `classId`, `subjectId`, `teacherId`). Deleting a class also deletes its students and related attendance, hostel allocations, meal attendance, fees/payments, exams/results, schedules, subject assignments, and timetable entries. |
 | `/api/subjects`   | Subjects                                                                              |
 | `/api/attendance` | Student attendance at `/students`; teacher attendance at `/teachers`                  |
-| `/api/hostel`     | Rooms at `/rooms`; student allocations at `/allocations`                              |
-| `/api/meals`      | Plans at `/plans`; attendance at `/attendance`                                        |
+| `/api/hostel`     | Rooms at `/rooms`; student allocations at `/allocations`. Active allocations require residential students, prevent duplicate active allocations per student, and enforce room capacity. |
+| `/api/meals`      | Daily residential meal attendance at `/attendance/daily` (filter by date and class)   |
 | `/api/fees`       | Unified fee collection at `/collect`; fee records at `/student-fees`; payment history at `/payments`; legacy structures at `/structures` |
 | `/api/exams`      | Exams; results at `/results`                                                          |
 | `/api/routines`   | Timetable entries                                                                     |

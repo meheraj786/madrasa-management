@@ -53,7 +53,7 @@ const newFeeCollectionSchema = z.object({
   examId: z.uuid().nullable().optional(),
   amount: z.coerce.number().positive(),
   paidAmount: z.coerce.number().nonnegative(),
-  dueDate: z.coerce.date(),
+  dueDate: z.coerce.date().optional(),
   ...feeCollectionPaymentFields,
 }).superRefine((value, context) => {
   if (value.paidAmount > value.amount) {
@@ -61,6 +61,13 @@ const newFeeCollectionSchema = z.object({
       code: "custom",
       path: ["paidAmount"],
       message: "Payment cannot exceed the total fee",
+    });
+  }
+  if (value.paidAmount < value.amount && !value.dueDate) {
+    context.addIssue({
+      code: "custom",
+      path: ["dueDate"],
+      message: "A due date is required when the fee is not paid in full",
     });
   }
   if (value.paidAmount > 0 && !value.paymentMethod) {

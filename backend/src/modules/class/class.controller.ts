@@ -1,15 +1,19 @@
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import { createCrudController } from "../../common/crud";
 import {
+  createClassSubjectBatch,
   classService,
   classSubjectService,
   getClassStats,
+  listClassSubjects,
   listClasses,
 } from "./class.service";
 import {
   classCreateSchema,
   classListQuerySchema,
+  classSubjectBatchCreateSchema,
   classSubjectCreateSchema,
+  classSubjectListQuerySchema,
   classSubjectUpdateSchema,
   classUpdateSchema,
 } from "./class.validation";
@@ -37,6 +41,34 @@ export const classListController = async (req: Request, res: Response) => {
       pageCount: Math.ceil(result.total / result.limit),
     },
   });
+};
+
+export const classSubjectListController = async (
+  req: Request,
+  res: Response,
+) => {
+  const result = await listClassSubjects(
+    classSubjectListQuerySchema.parse(req.query),
+  );
+  res.json({
+    success: true,
+    data: result.data,
+    pagination: {
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      pageCount: Math.ceil(result.total / result.limit),
+    },
+  });
+};
+
+export const classSubjectBatchCreateController = async (
+  req: Request,
+  res: Response,
+) => {
+  const input = classSubjectBatchCreateSchema.parse(req.body);
+  const data = await createClassSubjectBatch(input);
+  res.status(201).json({ success: true, data });
 };
 
 export const classStatsController = async (_req: Request, res: Response) => {
