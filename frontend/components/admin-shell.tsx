@@ -19,6 +19,7 @@ import {
   House,
   CalendarDays,
   ChartNoAxesCombined,
+  KeyRound,
   Landmark,
   LayoutDashboard,
   LogOut,
@@ -39,6 +40,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import { PasswordChangeDialog } from "@/components/password-change-dialog";
 import {
   Sheet,
   SheetContent,
@@ -143,6 +145,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const today = useSyncExternalStore(subscribe, getToday, () => "");
   const admin = useCurrentAdmin();
   const logout = useLogout();
@@ -267,6 +270,10 @@ export function AdminShell({
                     <DropdownMenuLabel>{admin.data.email}</DropdownMenuLabel>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
+                    <KeyRound /> পাসওয়ার্ড পরিবর্তন
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
                     onClick={() =>
@@ -281,6 +288,8 @@ export function AdminShell({
               </DropdownMenu>
             </div>
           </header>
+
+          <PasswordChangeDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
 
           <main className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-5 lg:px-7 lg:py-5">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-lg bg-linear-to-r from-[#d6f5e5] to-[#e9fbf2] px-4 py-4 sm:px-5">

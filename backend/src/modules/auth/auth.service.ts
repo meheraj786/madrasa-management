@@ -23,3 +23,19 @@ export const getAdmin = async (id: string) => {
   const { password: _password, ...safeAdmin } = admin;
   return safeAdmin;
 };
+
+export const changeAdminPassword = async (
+  id: string,
+  currentPassword: string,
+  newPassword: string,
+) => {
+  const admin = await db.orm.public.Admin.first({ id });
+  if (!admin) throw new AppError(401, "Admin account no longer exists");
+  if (!(await bcrypt.compare(currentPassword, admin.password))) {
+    throw new AppError(400, "Current password is incorrect");
+  }
+
+  await db.orm.public.Admin.where({ id }).update({
+    password: await bcrypt.hash(newPassword, 12),
+  });
+};

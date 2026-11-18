@@ -3,6 +3,8 @@ import {
   adminSchema,
   loginSchema,
   type Admin,
+  changePasswordSchema,
+  type ChangePasswordInput,
   type LoginInput,
 } from "@/validators/auth";
 import { apiClient } from "./api-client";
@@ -23,5 +25,9 @@ export const authApi = {
   },
   async logout() {
     await apiClient.post("/auth/logout");
+  },
+  async changePassword(input: ChangePasswordInput): Promise<void> {
+    const payload = changePasswordSchema.parse(input);
+    await apiClient.post("/auth/change-password", payload);
   },
 };

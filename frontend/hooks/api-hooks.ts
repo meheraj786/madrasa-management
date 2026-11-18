@@ -12,7 +12,11 @@ import type {
   PaginatedData,
   PaginationQuery,
 } from "@/validators/common";
-import type { Admin, LoginInput } from "@/validators/auth";
+import type {
+  Admin,
+  ChangePasswordInput,
+  LoginInput,
+} from "@/validators/auth";
 import type { CrudApi } from "@/server/crud-api";
 import {
   authApi,
@@ -403,6 +407,12 @@ export const useLogout = () => {
     onSuccess: () => queryClient.clear(),
   });
 };
+
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: (input: ChangePasswordInput) =>
+      authApi.changePassword(input),
+  });
 
 export const useDashboardSummary = (enabled = true) =>
   useQuery<DashboardSummary>({

@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 import { env } from "../../config/env";
 import { login } from "./auth.service";
-import { loginSchema } from "./auth.validation";
-import { getAdmin } from "./auth.service";
+import { changePasswordSchema, loginSchema } from "./auth.validation";
+import { changeAdminPassword, getAdmin } from "./auth.service";
 
 export const AUTH_COOKIE = "madrasa_token";
 
@@ -33,4 +33,14 @@ export const logoutController = (_req: Request, res: Response) => {
     path: "/",
   });
   res.status(204).end();
+};
+
+export const changePasswordController = async (req: Request, res: Response) => {
+  const input = changePasswordSchema.parse(req.body);
+  await changeAdminPassword(
+    req.adminId!,
+    input.currentPassword,
+    input.newPassword,
+  );
+  res.json({ success: true, message: "Password changed successfully" });
 };

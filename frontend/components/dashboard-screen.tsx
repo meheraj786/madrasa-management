@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   AlarmClock,
   ArrowRight,
@@ -21,6 +22,7 @@ import {
   Landmark,
   LayoutDashboard,
   LogOut,
+  KeyRound,
   Menu,
   Plus,
   Search,
@@ -74,6 +76,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { PasswordChangeDialog } from "@/components/password-change-dialog";
 
 const numberFormat = new Intl.NumberFormat("bn-BD");
 const moneyFormat = new Intl.NumberFormat("bn-BD", {
@@ -140,7 +143,7 @@ function SidebarNav({
   return (
     <nav className="space-y-1" aria-label="প্রধান নেভিগেশন">
       {navItems.map(({ label, href, icon: Icon }) => (
-        <a
+        <Link
           key={label}
           href={href}
           onClick={() => {
@@ -155,7 +158,7 @@ function SidebarNav({
         >
           <Icon className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate">{label}</span>
-        </a>
+        </Link>
       ))}
     </nav>
   );
@@ -299,6 +302,7 @@ export function DashboardScreen() {
   const router = useRouter();
   const [active, setActive] = useState("ড্যাশবোর্ড");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [search, setSearch] = useState("");
   const today = useSyncExternalStore(subscribeToDate, getCurrentDate, () => "");
   const adminQuery = useCurrentAdmin();
@@ -443,6 +447,10 @@ export function DashboardScreen() {
                     </DropdownMenuLabel>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
+                    <KeyRound /> পাসওয়ার্ড পরিবর্তন
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
                     onClick={() =>
@@ -457,6 +465,8 @@ export function DashboardScreen() {
               </DropdownMenu>
             </div>
           </header>
+
+          <PasswordChangeDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
 
           <main className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-5 lg:px-7 lg:py-5">
             <section id="overview" className="dashboard-enter scroll-mt-20">
@@ -488,42 +498,42 @@ export function DashboardScreen() {
               </div>
 
               <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                <a
-                  href="#students"
+                <Link
+                  href="/students/new"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-primary px-4 py-2 text-primary-foreground shadow-sm transition hover:bg-primary/95"
                 >
                   <span className="flex items-center gap-2 text-xs font-semibold">
                     <UserRoundPlus className="size-4" /> নতুন ছাত্র ভর্তি
                   </span>
                   <ArrowRight className="size-4" />
-                </a>
-                <a
-                  href="#students"
+                </Link>
+                <Link
+                  href="/fees"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-[#ccefe0] px-4 py-2 text-emerald-950 transition hover:bg-[#c1e9d8]"
                 >
                   <span className="flex items-center gap-2 text-xs font-semibold">
                     <CreditCard className="size-4" /> ফি গ্রহণ করুন
                   </span>
                   <ArrowRight className="size-4" />
-                </a>
-                <a
-                  href="#donations"
+                </Link>
+                <Link
+                  href="/donations"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-[#bcebdc] px-4 py-2 text-emerald-950 transition hover:bg-[#afe4d3]"
                 >
                   <span className="flex items-center gap-2 text-xs font-semibold">
                     <HandCoins className="size-4" /> অনুদান যুক্ত করুন
                   </span>
                   <Plus className="size-4" />
-                </a>
-                <a
-                  href="#finance"
+                </Link>
+                <Link
+                  href="/expenses"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-[#ffe28d] px-4 py-2 text-amber-950 transition hover:bg-[#ffda74]"
                 >
                   <span className="flex items-center gap-2 text-xs font-semibold">
                     <CircleDollarSign className="size-4" /> খরচ লিখুন
                   </span>
                   <ArrowRight className="size-4" />
-                </a>
+                </Link>
               </div>
 
               {summaryQuery.isError && (
