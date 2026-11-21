@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { PasswordChangeDialog } from "@/components/password-change-dialog";
+import { PwaInstallButton } from "@/components/pwa-install-button";
 import {
   Sheet,
   SheetContent,
@@ -226,6 +227,7 @@ export function AdminShell({
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <PwaInstallButton compact />
               <Tooltip>
                 <TooltipTrigger
                   render={

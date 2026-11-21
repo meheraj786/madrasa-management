@@ -19,6 +19,7 @@ import { getApiErrorMessage } from "@/server/api-client";
 import { useLogin } from "@/hooks/api-hooks";
 import { loginSchema, type LoginInput } from "@/validators/auth";
 import { Button } from "@/components/ui/button";
+import { PwaInstallButton } from "@/components/pwa-install-button";
 import {
   Card,
   CardContent,
@@ -161,6 +162,7 @@ export function LoginScreen() {
         </CardContent>
 
         <CardFooter className="flex-col gap-3 border-0 bg-transparent px-7 pb-7 pt-7 sm:px-10 sm:pb-9">
+          <PwaInstallButton />
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-800">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
             নিরাপদ প্রশাসনিক অ্যাক্সেস
