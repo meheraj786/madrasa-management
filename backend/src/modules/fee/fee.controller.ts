@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
-import { createCrudController } from "../../common/crud";
+import { createCrudController } from "../../common/crud.js";
 import {
   collectFee,
   feePaymentService,
   feeStructureService,
   studentFeeService,
-} from "./fee.service";
+} from "./fee.service.js";
 import {
   feePaymentCreateSchema,
   feePaymentUpdateSchema,
@@ -14,7 +14,7 @@ import {
   feeStructureUpdateSchema,
   studentFeeCreateSchema,
   studentFeeUpdateSchema,
-} from "./fee.validation";
+} from "./fee.validation.js";
 
 export const feeStructureController = createCrudController(
   feeStructureService,

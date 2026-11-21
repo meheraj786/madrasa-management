@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
-import { createCrudController } from "../../common/crud";
-import { createTimetableBatch, timetableService } from "./routine.service";
+import { createCrudController } from "../../common/crud.js";
+import { createTimetableBatch, timetableService } from "./routine.service.js";
 import {
   timetableBatchCreateSchema,
   timetableCreateSchema,
   timetableUpdateSchema,
-} from "./routine.validation";
+} from "./routine.validation.js";
 
 export const timetableController = createCrudController(
   timetableService,

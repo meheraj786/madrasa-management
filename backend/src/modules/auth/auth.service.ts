@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { AppError } from "../../middlewares/errorHandler";
-import { db } from "../../prisma/db";
-import { env } from "../../config/env";
+import { AppError } from "../../middlewares/errorHandler.js";
+import { db } from "../../prisma/db.js";
+import { env } from "../../config/env.js";
 
 export const login = async (email: string, password: string) => {
   const admin = await db.orm.public.Admin.first({ email });

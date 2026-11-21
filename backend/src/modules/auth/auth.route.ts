@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/requireAuth";
+import { requireAuth } from "../../middlewares/requireAuth.js";
 import {
   changePasswordController,
   loginController,
   logoutController,
   meController,
-} from "./auth.controller";
+} from "./auth.controller.js";
 
 const router = Router();
 

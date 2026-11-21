@@ -1,6 +1,6 @@
 import { or } from "@prisma/orm-postgres/orm-client";
-import { createCrudService } from "../../common/crud";
-import { db } from "../../prisma/db";
+import { createCrudService } from "../../common/crud.js";
+import { db } from "../../prisma/db.js";
 
 export const subjectService = createCrudService("Subject");
 

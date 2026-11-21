@@ -3,7 +3,7 @@ import {
   subjectController,
   subjectListController,
   subjectStatsController,
-} from "./subject.controller";
+} from "./subject.controller.js";
 
 const router = Router();
 router.get("/stats", subjectStatsController);

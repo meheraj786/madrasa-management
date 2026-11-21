@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { mountCrudRoutes } from "../../common/crud";
+import { mountCrudRoutes } from "../../common/crud.js";
 import {
   feePaymentController,
   feeCollectionController,
   feeStructureController,
   studentFeeController,
-} from "./fee.controller";
+} from "./fee.controller.js";
 
 const router = Router();
 router.post("/collect", feeCollectionController);

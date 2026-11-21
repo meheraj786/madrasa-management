@@ -1,6 +1,6 @@
-import { createCrudController } from "../../common/crud";
-import { noticeService } from "./notice.service";
-import { noticeCreateSchema, noticeUpdateSchema } from "./notice.validation";
+import { createCrudController } from "../../common/crud.js";
+import { noticeService } from "./notice.service.js";
+import { noticeCreateSchema, noticeUpdateSchema } from "./notice.validation.js";
 
 export const noticeController = createCrudController(
   noticeService,

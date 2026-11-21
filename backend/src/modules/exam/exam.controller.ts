@@ -1,9 +1,9 @@
-import { createCrudController } from "../../common/crud";
+import { createCrudController } from "../../common/crud.js";
 import {
   examResultService,
   examScheduleService,
   examService,
-} from "./exam.service";
+} from "./exam.service.js";
 import {
   examCreateSchema,
   examResultCreateSchema,
@@ -11,7 +11,7 @@ import {
   examScheduleCreateSchema,
   examScheduleUpdateSchema,
   examUpdateSchema,
-} from "./exam.validation";
+} from "./exam.validation.js";
 
 export const examController = createCrudController(
   examService,

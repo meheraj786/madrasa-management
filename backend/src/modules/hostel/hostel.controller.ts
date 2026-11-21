@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { z } from "zod";
-import { createCrudController } from "../../common/crud";
-import { AppError } from "../../middlewares/errorHandler";
+import { createCrudController } from "../../common/crud.js";
+import { AppError } from "../../middlewares/errorHandler.js";
 import {
   createStudentHostelAllocation,
   getHostelStats,
@@ -11,7 +11,7 @@ import {
   studentHostelService,
   updateHostelRoom,
   updateStudentHostelAllocation,
-} from "./hostel.service";
+} from "./hostel.service.js";
 import {
   hostelRoomCreateSchema,
   hostelRoomListQuerySchema,
@@ -19,7 +19,7 @@ import {
   studentHostelCreateSchema,
   studentHostelListQuerySchema,
   studentHostelUpdateSchema,
-} from "./hostel.validation";
+} from "./hostel.validation.js";
 
 const hostelRoomCrudController = createCrudController(
   hostelRoomService,

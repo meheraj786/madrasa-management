@@ -1,7 +1,7 @@
 import { and, or } from "@prisma/orm-postgres/orm-client";
-import { createCrudService } from "../../common/crud";
-import { AppError } from "../../middlewares/errorHandler";
-import { db } from "../../prisma/db";
+import { createCrudService } from "../../common/crud.js";
+import { AppError } from "../../middlewares/errorHandler.js";
+import { db } from "../../prisma/db.js";
 
 export const studentService = createCrudService("Student");
 

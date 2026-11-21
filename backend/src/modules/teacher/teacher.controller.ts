@@ -1,11 +1,11 @@
-import { createCrudController } from "../../common/crud";
-import { teacherService } from "./teacher.service";
-import { getTeacherStats, listTeachers } from "./teacher.service";
+import { createCrudController } from "../../common/crud.js";
+import { teacherService } from "./teacher.service.js";
+import { getTeacherStats, listTeachers } from "./teacher.service.js";
 import {
   teacherCreateSchema,
   teacherListQuerySchema,
   teacherUpdateSchema,
-} from "./teacher.validation";
+} from "./teacher.validation.js";
 import { Request, Response } from "express";
 
 export const teacherController = createCrudController(

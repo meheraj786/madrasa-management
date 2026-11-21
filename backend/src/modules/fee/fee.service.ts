@@ -1,8 +1,8 @@
-import { createCrudService } from "../../common/crud";
-import { AppError } from "../../middlewares/errorHandler";
-import { db } from "../../prisma/db";
+import { createCrudService } from "../../common/crud.js";
+import { AppError } from "../../middlewares/errorHandler.js";
+import { db } from "../../prisma/db.js";
 import type { z } from "zod";
-import type { feeCollectionCreateSchema } from "./fee.validation";
+import type { feeCollectionCreateSchema } from "./fee.validation.js";
 
 export const feeStructureService = createCrudService("FeeStructure");
 const baseStudentFeeService = createCrudService("StudentFee");

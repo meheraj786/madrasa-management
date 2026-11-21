@@ -1,9 +1,9 @@
-import { createCrudController } from "../../common/crud";
-import { donationService } from "./donation.service";
+import { createCrudController } from "../../common/crud.js";
+import { donationService } from "./donation.service.js";
 import {
   donationCreateSchema,
   donationUpdateSchema,
-} from "./donation.validation";
+} from "./donation.validation.js";
 
 export const donationController = createCrudController(
   donationService,

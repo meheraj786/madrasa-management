@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { mountCrudRoutes } from "../../common/crud";
+import { mountCrudRoutes } from "../../common/crud.js";
 import {
   examController,
   examResultController,
   examScheduleController,
-} from "./exam.controller";
+} from "./exam.controller.js";
 
 const router = Router();
 mountCrudRoutes(router, "/schedules", examScheduleController);

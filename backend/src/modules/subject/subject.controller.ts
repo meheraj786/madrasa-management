@@ -1,15 +1,15 @@
 import { Request, Response } from "express";
-import { createCrudController } from "../../common/crud";
+import { createCrudController } from "../../common/crud.js";
 import {
   getSubjectStats,
   listSubjects,
   subjectService,
-} from "./subject.service";
+} from "./subject.service.js";
 import {
   subjectCreateSchema,
   subjectListQuerySchema,
   subjectUpdateSchema,
-} from "./subject.validation";
+} from "./subject.validation.js";
 
 export const subjectController = createCrudController(
   subjectService,

@@ -1,4 +1,4 @@
-import { db } from "../../prisma/db";
+import { db } from "../../prisma/db.js";
 
 export const getDashboardSummary = async () => {
   const [students, teachers, classes, pendingFees, donations, expenses] =

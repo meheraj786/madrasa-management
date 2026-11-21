@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { updateSchema as makeUpdateSchema } from "../../common/crud";
+import { updateSchema as makeUpdateSchema } from "../../common/crud.js";
 
 export const timetableCreateSchema = z.object({
   classId: z.uuid(),

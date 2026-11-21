@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 import { Router } from "express";
-import { AppError } from "../middlewares/errorHandler";
-import { db } from "../prisma/db";
+import { AppError } from "../middlewares/errorHandler.js";
+import { db } from "../prisma/db.js";
 
 type CrudModel = {
   all(): PromiseLike<unknown[]>;

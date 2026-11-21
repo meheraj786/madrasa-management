@@ -1,4 +1,4 @@
-import { createCrudController } from "../../common/crud";
+import { createCrudController } from "../../common/crud.js";
 import { Request, Response } from "express";
 import { z } from "zod";
 import {
@@ -6,12 +6,12 @@ import {
   getStudentStats,
   listStudents,
   studentService,
-} from "./student.service";
+} from "./student.service.js";
 import {
   studentCreateSchema,
   studentListQuerySchema,
   studentUpdateSchema,
-} from "./student.validation";
+} from "./student.validation.js";
 
 export const studentController = createCrudController(
   studentService,

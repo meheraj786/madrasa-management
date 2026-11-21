@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { mountCrudRoutes } from "../../common/crud";
+import { mountCrudRoutes } from "../../common/crud.js";
 import {
   timetableBatchController,
   timetableController,
-} from "./routine.controller";
+} from "./routine.controller.js";
 
 const router = Router();
 router.post("/batch", timetableBatchController);

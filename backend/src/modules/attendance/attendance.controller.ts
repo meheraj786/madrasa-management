@@ -1,18 +1,18 @@
-import { createCrudController } from "../../common/crud";
+import { createCrudController } from "../../common/crud.js";
 import { Request, Response } from "express";
 import {
   listStudentAttendance,
   listTeacherAttendance,
   studentAttendanceService,
   teacherAttendanceService,
-} from "./attendance.service";
+} from "./attendance.service.js";
 import {
   attendanceListQuerySchema,
   studentAttendanceCreateSchema,
   studentAttendanceUpdateSchema,
   teacherAttendanceCreateSchema,
   teacherAttendanceUpdateSchema,
-} from "./attendance.validation";
+} from "./attendance.validation.js";
 
 export const studentAttendanceController = createCrudController(
   studentAttendanceService,

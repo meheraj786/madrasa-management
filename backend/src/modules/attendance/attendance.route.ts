@@ -4,7 +4,7 @@ import {
   studentAttendanceListController,
   teacherAttendanceController,
   teacherAttendanceListController,
-} from "./attendance.controller";
+} from "./attendance.controller.js";
 
 const router = Router();
 router.get("/students", studentAttendanceListController);

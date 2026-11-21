@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createCrudController } from "../../common/crud";
+import { createCrudController } from "../../common/crud.js";
 import {
   createClassSubjectBatch,
   classService,
@@ -7,7 +7,7 @@ import {
   getClassStats,
   listClassSubjects,
   listClasses,
-} from "./class.service";
+} from "./class.service.js";
 import {
   classCreateSchema,
   classListQuerySchema,
@@ -16,7 +16,7 @@ import {
   classSubjectListQuerySchema,
   classSubjectUpdateSchema,
   classUpdateSchema,
-} from "./class.validation";
+} from "./class.validation.js";
 
 export const classController = createCrudController(
   classService,

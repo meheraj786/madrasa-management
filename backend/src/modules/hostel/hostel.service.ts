@@ -1,13 +1,13 @@
 import { or } from "@prisma/orm-postgres/orm-client";
-import { createCrudService } from "../../common/crud";
-import { AppError } from "../../middlewares/errorHandler";
-import { db } from "../../prisma/db";
+import { createCrudService } from "../../common/crud.js";
+import { AppError } from "../../middlewares/errorHandler.js";
+import { db } from "../../prisma/db.js";
 import type { z } from "zod";
 import type {
   hostelRoomUpdateSchema,
   studentHostelCreateSchema,
   studentHostelUpdateSchema,
-} from "./hostel.validation";
+} from "./hostel.validation.js";
 
 export const hostelRoomService = createCrudService("HostelRoom");
 export const studentHostelService = createCrudService("StudentHostel");

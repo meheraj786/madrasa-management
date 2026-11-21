@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { updateSchema as makeUpdateSchema } from "../../common/crud";
+import { updateSchema as makeUpdateSchema } from "../../common/crud.js";
 
 export const studentCreateSchema = z.object({
   studentId: z.string().trim().min(1),

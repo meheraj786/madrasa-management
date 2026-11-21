@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
-import { env } from "../../config/env";
-import { login } from "./auth.service";
-import { changePasswordSchema, loginSchema } from "./auth.validation";
-import { changeAdminPassword, getAdmin } from "./auth.service";
+import { env } from "../../config/env.js";
+import { login } from "./auth.service.js";
+import { changePasswordSchema, loginSchema } from "./auth.validation.js";
+import { changeAdminPassword, getAdmin } from "./auth.service.js";
 
 export const AUTH_COOKIE = "madrasa_token";
 

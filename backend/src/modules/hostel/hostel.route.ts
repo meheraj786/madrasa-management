@@ -5,7 +5,7 @@ import {
   hostelRoomController,
   studentHostelController,
   studentHostelListController,
-} from "./hostel.controller";
+} from "./hostel.controller.js";
 
 const router = Router();
 router.get("/stats", hostelStatsController);

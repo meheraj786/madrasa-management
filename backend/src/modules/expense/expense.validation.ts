@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { updateSchema as makeUpdateSchema } from "../../common/crud";
+import { updateSchema as makeUpdateSchema } from "../../common/crud.js";
 
 const expenseFieldsSchema = z.object({
   category: z.enum([

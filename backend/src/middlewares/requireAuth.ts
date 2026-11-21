@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
-import { env } from "../config/env";
-import { AUTH_COOKIE } from "../modules/auth/auth.controller";
+import { env } from "../config/env.js";
+import { AUTH_COOKIE } from "../modules/auth/auth.controller.js";
 
 declare global {
   namespace Express {

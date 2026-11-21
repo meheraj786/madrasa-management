@@ -1,18 +1,18 @@
 import { Request, Response } from "express";
-import { createCrudController } from "../../common/crud";
+import { createCrudController } from "../../common/crud.js";
 import {
   getDailyMealAttendance,
   listMealAttendance,
   mealAttendanceService,
   saveDailyMealAttendance,
-} from "./meal.service";
+} from "./meal.service.js";
 import {
   dailyMealAttendanceQuerySchema,
   dailyMealAttendanceSaveSchema,
   mealAttendanceCreateSchema,
   mealAttendanceListQuerySchema,
   mealAttendanceUpdateSchema,
-} from "./meal.validation";
+} from "./meal.validation.js";
 
 export const mealAttendanceController = createCrudController(
   mealAttendanceService,

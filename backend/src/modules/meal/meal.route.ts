@@ -4,7 +4,7 @@ import {
   mealAttendanceListController,
   dailyMealAttendanceController,
   saveDailyMealAttendanceController,
-} from "./meal.controller";
+} from "./meal.controller.js";
 
 const router = Router();
 router.get("/attendance/daily", dailyMealAttendanceController);

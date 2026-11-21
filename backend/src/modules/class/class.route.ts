@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { mountCrudRoutes } from "../../common/crud";
+import { mountCrudRoutes } from "../../common/crud.js";
 import {
   classController,
   classListController,
@@ -7,7 +7,7 @@ import {
   classSubjectBatchCreateController,
   classSubjectController,
   classSubjectListController,
-} from "./class.controller";
+} from "./class.controller.js";
 
 const router = Router();
 router.get("/stats", classStatsController);
