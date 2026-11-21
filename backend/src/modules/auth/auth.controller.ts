@@ -6,10 +6,13 @@ import { changeAdminPassword, getAdmin } from "./auth.service.js";
 
 export const AUTH_COOKIE = "madrasa_token";
 
+const sameSite =
+  env.NODE_ENV === "production" ? ("none" as const) : ("lax" as const);
+
 const cookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  sameSite,
   path: "/",
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
@@ -29,7 +32,7 @@ export const logoutController = (_req: Request, res: Response) => {
   res.clearCookie(AUTH_COOKIE, {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite,
     path: "/",
   });
   res.status(204).end();
