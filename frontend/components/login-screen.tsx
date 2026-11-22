@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getApiErrorMessage } from "@/server/api-client";
-import { useLogin } from "@/hooks/api-hooks";
+import { useCurrentAdmin, useLogin } from "@/hooks/api-hooks";
 import { loginSchema, type LoginInput } from "@/validators/auth";
 import { Button } from "@/components/ui/button";
 import { PwaInstallButton } from "@/components/pwa-install-button";
@@ -33,6 +33,7 @@ import { Separator } from "@/components/ui/separator";
 export function LoginScreen() {
   const router = useRouter();
   const login = useLogin();
+  const admin = useCurrentAdmin();
   const [showPassword, setShowPassword] = useState(false);
   const {
     register,
@@ -43,8 +44,14 @@ export function LoginScreen() {
     defaultValues: { email: "", password: "" },
   });
 
+  useEffect(() => {
+    if (admin.isSuccess && !admin.isFetching) {
+      router.replace("/dashboard");
+    }
+  }, [admin.isFetching, admin.isSuccess, router]);
+
   const onSubmit = (input: LoginInput) => {
-    login.mutate(input, { onSuccess: () => router.replace("/dashboard") });
+    login.mutate(input);
   };
 
   return (

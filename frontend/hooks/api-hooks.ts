@@ -388,8 +388,10 @@ export const useLogin = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: LoginInput) => authApi.login(input),
-    onSuccess: (admin: Admin) =>
-      queryClient.setQueryData(["auth", "me"], admin),
+    onSuccess: async (admin: Admin) => {
+      await queryClient.cancelQueries({ queryKey: ["auth", "me"] });
+      queryClient.setQueryData(["auth", "me"], admin);
+    },
   });
 };
 
