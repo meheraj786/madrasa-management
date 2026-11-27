@@ -172,12 +172,12 @@ function Sidebar({
   onSelect: (label: string) => void;
 }) {
   return (
-    <aside className="hidden min-h-screen w-54.5 shrink-0 flex-col border-r border-emerald-900/5 bg-[#e1f7eb] lg:flex">
+    <aside className="sticky top-0 hidden h-screen max-h-screen w-54.5 shrink-0 self-start flex-col border-r border-emerald-900/5 bg-[#e1f7eb] lg:flex">
       <div className="flex h-15 items-center px-4">
         <BrandMark />
       </div>
       <Separator className="bg-emerald-900/10" />
-      <div className="flex-1 overflow-y-auto px-2.5 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
         <SidebarNav active={active} onSelect={onSelect} />
       </div>
       <div className="border-t border-emerald-900/5 px-4 py-3 text-[10px] text-emerald-900/60">
