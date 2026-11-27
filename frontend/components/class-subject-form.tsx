@@ -19,6 +19,7 @@ import {
   teacherHooks,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
+import { formatClassLabel } from "@/components/academic-ui";
 import {
   classSubjectBatchCreateSchema,
   classSubjectCreateSchema,
@@ -152,7 +153,7 @@ function ClassSubjectBatchForm() {
                   (record) => record.id === value,
                 );
                 return item
-                  ? `${item.name}${item.section ? ` · ${item.section}` : ""} · ${item.academicYear}`
+                  ? formatClassLabel(item)
                   : "শ্রেণি নির্বাচন করুন";
               }}
               onValueChange={(value) => {
@@ -169,9 +170,7 @@ function ClassSubjectBatchForm() {
                 <SelectItem value="empty">শ্রেণি নির্বাচন করুন</SelectItem>
                 {(classes.data?.data ?? []).map((item) => (
                   <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                    {item.section ? ` · ${item.section}` : ""} ·{" "}
-                    {item.academicYear}
+                    {formatClassLabel(item)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -438,7 +437,7 @@ function SingleClassSubjectForm({
                   (record) => record.id === value,
                 );
                 return item
-                  ? `${item.name}${item.section ? ` · ${item.section}` : ""} · ${item.academicYear}`
+                  ? formatClassLabel(item)
                   : "শ্রেণি নির্বাচন করুন";
               }}
               onValueChange={(value) =>
@@ -456,9 +455,7 @@ function SingleClassSubjectForm({
                 <SelectItem value="empty">শ্রেণি নির্বাচন করুন</SelectItem>
                 {(classes.data?.data ?? []).map((item) => (
                   <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                    {item.section ? ` · ${item.section}` : ""} ·{" "}
-                    {item.academicYear}
+                    {formatClassLabel(item)}
                   </SelectItem>
                 ))}
               </SelectContent>

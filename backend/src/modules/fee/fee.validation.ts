@@ -77,18 +77,25 @@ const newFeeCollectionSchema = z.object({
       message: "A payment method is required when receiving payment",
     });
   }
-  if (value.feeType === "monthly" && !value.feeMonth) {
+  if (
+    (value.feeType === "monthly" || value.feeType === "hostel") &&
+    !value.feeMonth
+  ) {
     context.addIssue({
       code: "custom",
       path: ["feeMonth"],
-      message: "A fee month is required for monthly fees",
+      message: "A fee month is required for monthly or hostel fees",
     });
   }
-  if (value.feeType !== "monthly" && value.feeMonth) {
+  if (
+    value.feeType !== "monthly" &&
+    value.feeType !== "hostel" &&
+    value.feeMonth
+  ) {
     context.addIssue({
       code: "custom",
       path: ["feeMonth"],
-      message: "A fee month is only valid for monthly fees",
+      message: "A fee month is only valid for monthly or hostel fees",
     });
   }
   if (value.feeType === "exam" && !value.examId) {

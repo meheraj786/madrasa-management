@@ -23,7 +23,7 @@ import {
   dailyMealAttendanceSaveSchema,
   type DailyMealAttendanceRow,
 } from "@/validators/meal";
-import { localDate } from "@/components/academic-ui";
+import { formatClassLabel, localDate } from "@/components/academic-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -50,6 +50,7 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
+  shift: "morning" | "day" | "evening";
   academicYear: string;
 };
 
@@ -151,9 +152,7 @@ export function MealsPage() {
 
   const classLabel = (id: string) => {
     const record = classMap.get(id);
-    return record
-      ? `${record.name}${record.section ? ` · ${record.section}` : ""}`
-      : "ক্লাস তথ্য নেই";
+    return formatClassLabel(record);
   };
   const reportRows = visibleRows.map((row) => {
     const selection = selectionFor(row, edits);

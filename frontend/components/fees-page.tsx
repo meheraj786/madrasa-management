@@ -24,6 +24,7 @@ import {
   studentFeeHooks,
 } from "@/hooks/api-hooks";
 import { MonthFilter } from "@/components/month-filter";
+import { formatClassLabel } from "@/components/academic-ui";
 import { getApiErrorMessage } from "@/server/api-client";
 import {
   exportCsv,
@@ -99,6 +100,7 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
+  shift: "morning" | "day" | "evening";
   academicYear: string;
 };
 type Tab = "payments" | "dues";
@@ -115,10 +117,7 @@ const emptyStudentRows: Student[] = [];
 const emptyClassRows: ClassRecord[] = [];
 const emptyPaymentRows: FeePayment[] = [];
 
-const classLabel = (record?: ClassRecord) =>
-  record
-    ? `${record.name}${record.section ? ` · ${record.section}` : ""} · ${record.academicYear}`
-    : "ক্লাস তথ্য নেই";
+const classLabel = formatClassLabel;
 
 const feeTypes: Record<FeeStructureCreate["feeType"], string> = {
   admission: "ভর্তি ফি",
@@ -259,7 +258,12 @@ export function FeesPage() {
       : undefined);
   const feeDetailFor = (fee: StudentFee) => {
     const feeType = feeTypeFor(fee);
-    if (feeType === "monthly" && fee.feeMonth) return ` · ${fee.feeMonth}`;
+    if (
+      (feeType === "monthly" || feeType === "hostel") &&
+      fee.feeMonth
+    ) {
+      return ` · ${fee.feeMonth}`;
+    }
     if (feeType === "exam" && fee.examId) {
       return ` · ${examMap.get(fee.examId)?.name ?? "পরীক্ষা"}`;
     }
@@ -1390,7 +1394,7 @@ export function FeesPage() {
                     ))}
                   </select>
                 </label>
-                {feeType === "monthly" && (
+                {(feeType === "monthly" || feeType === "hostel") && (
                   <label className="block space-y-1 text-xs">
                     কোন মাসের ফি
                     <Input

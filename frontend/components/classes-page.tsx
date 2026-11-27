@@ -13,6 +13,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { getApiErrorMessage } from "@/server/api-client";
+import { formatClassLabel } from "@/components/academic-ui";
 import {
   classHooks,
   classSubjectHooks,
@@ -412,9 +413,7 @@ export function ClassesPage() {
                 const item = allClasses.data?.data.find(
                   (record) => record.id === value,
                 );
-                return item
-                  ? `${item.name}${item.section ? ` · ${item.section}` : ""}`
-                  : "শ্রেণি নির্বাচন করুন";
+                return item ? formatClassLabel(item) : "শ্রেণি নির্বাচন করুন";
               }}
               onValueChange={(value) => {
                 setAssignmentClassId(value ?? "all");
@@ -431,8 +430,7 @@ export function ClassesPage() {
                 <SelectItem value="all">সকল শ্রেণি</SelectItem>
                 {(allClasses.data?.data ?? []).map((item) => (
                   <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                    {item.section ? ` · ${item.section}` : ""}
+                    {formatClassLabel(item)}
                   </SelectItem>
                 ))}
               </SelectContent>

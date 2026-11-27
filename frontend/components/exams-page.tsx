@@ -69,6 +69,7 @@ import {
   AcademicPagination,
   AcademicRecordActions,
   bnNumber,
+  formatClassLabel,
   formatDate,
   localDate,
 } from "@/components/academic-ui";
@@ -95,6 +96,7 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
+  shift: "morning" | "day" | "evening";
   academicYear: string;
 };
 type Subject = { id: string; name: string; code: string };
@@ -128,10 +130,7 @@ const gradeFor = (marks: number, total: number) => {
   if (percentage >= 33) return "D";
   return "F";
 };
-const className = (record?: ClassRecord) =>
-  record
-    ? `${record.name}${record.section ? ` · ${record.section}` : ""} · ${record.academicYear}`
-    : "ক্লাস তথ্য নেই";
+const className = formatClassLabel;
 
 export function ExamsPage() {
   const [tab, setTab] = useState<Tab>("results");

@@ -158,18 +158,25 @@ const newFeeCollectionSchema = z.object({
       message: "জমা নিলে পরিশোধের মাধ্যম দিতে হবে।",
     });
   }
-  if (value.feeType === "monthly" && !value.feeMonth) {
+  if (
+    (value.feeType === "monthly" || value.feeType === "hostel") &&
+    !value.feeMonth
+  ) {
     context.addIssue({
       code: "custom",
       path: ["feeMonth"],
-      message: "মাসিক ফি-এর মাস নির্বাচন করুন।",
+      message: "মাসিক বা হোস্টেল ফি-এর মাস নির্বাচন করুন।",
     });
   }
-  if (value.feeType !== "monthly" && value.feeMonth) {
+  if (
+    value.feeType !== "monthly" &&
+    value.feeType !== "hostel" &&
+    value.feeMonth
+  ) {
     context.addIssue({
       code: "custom",
       path: ["feeMonth"],
-      message: "শুধু মাসিক ফি-এর জন্য মাস নির্বাচন করা যাবে।",
+      message: "শুধু মাসিক বা হোস্টেল ফি-এর জন্য মাস নির্বাচন করা যাবে।",
     });
   }
   if (value.feeType === "exam" && !value.examId) {

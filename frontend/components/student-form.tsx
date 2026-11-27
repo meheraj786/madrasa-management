@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { classHooks, studentHooks } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
+import { formatClassLabel } from "@/components/academic-ui";
 import { studentCreateSchema, type StudentCreate } from "@/validators/academic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -266,7 +267,7 @@ export function StudentForm({
                       (item) => item.id === value,
                     );
                     return selectedClass
-                      ? `${selectedClass.name}${selectedClass.section ? ` · ${selectedClass.section}` : ""} · ${selectedClass.academicYear}`
+                      ? formatClassLabel(selectedClass)
                       : "শ্রেণি নির্বাচন করুন";
                   }}
                   onValueChange={(value) =>
@@ -280,9 +281,7 @@ export function StudentForm({
                     <SelectItem value="empty">শ্রেণি নির্বাচন করুন</SelectItem>
                     {(classes.data?.data ?? []).map((item) => (
                       <SelectItem key={item.id} value={item.id}>
-                        {item.name}
-                        {item.section ? ` · ${item.section}` : ""} ·{" "}
-                        {item.academicYear}
+                        {formatClassLabel(item)}
                       </SelectItem>
                     ))}
                   </SelectContent>

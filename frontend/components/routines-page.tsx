@@ -44,6 +44,7 @@ import {
   AcademicNotice,
   AcademicRecordActions,
   bnNumber,
+  formatClassLabel,
   minutesFromTime,
 } from "@/components/academic-ui";
 import {
@@ -66,6 +67,7 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
+  shift: "morning" | "day" | "evening";
   academicYear: string;
 };
 type Subject = { id: string; name: string; code: string };
@@ -106,10 +108,7 @@ const formatClock = (time: string) => {
   const [hours, minutes] = formatTime(time).split(":").map(Number);
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`;
 };
-const classLabel = (record?: ClassRecord) =>
-  record
-    ? `${record.name}${record.section ? ` · ${record.section}` : ""} · ${record.academicYear}`
-    : "ক্লাস তথ্য নেই";
+const classLabel = formatClassLabel;
 
 export function RoutinesPage() {
   const [classFilter, setClassFilter] = useState("all");

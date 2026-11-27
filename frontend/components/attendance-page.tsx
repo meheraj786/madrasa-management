@@ -34,6 +34,7 @@ import {
   AcademicNotice,
   AcademicPagination,
   bnNumber,
+  formatClassLabel,
   localDate,
 } from "@/components/academic-ui";
 import {
@@ -75,7 +76,8 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
-  academicYear?: string | null;
+  shift: "morning" | "day" | "evening";
+  academicYear: string;
 };
 type AttendanceRecord = {
   id: string;
@@ -393,9 +395,7 @@ export function AttendancePage() {
                     const selectedClass = classes.find(
                       (item) => item.id === value,
                     );
-                    return selectedClass
-                      ? `${selectedClass.name}${selectedClass.section ? ` · ${selectedClass.section}` : ""}${selectedClass.academicYear ? ` · ${selectedClass.academicYear}` : ""}`
-                      : "শ্রেণি তথ্য নেই";
+                    return formatClassLabel(selectedClass);
                   }}
                   onValueChange={(value) => {
                     setClassId(value ?? "all");
@@ -411,9 +411,7 @@ export function AttendancePage() {
                     <SelectItem value="all">সকল শ্রেণি</SelectItem>
                   {classes.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
-                      {item.name}
-                      {item.section ? ` · ${item.section}` : ""}
-                      {item.academicYear ? ` · ${item.academicYear}` : ""}
+                      {formatClassLabel(item)}
                     </SelectItem>
                   ))}
                   </SelectContent>

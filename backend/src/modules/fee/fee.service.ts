@@ -144,13 +144,17 @@ export const collectFee = async (input: FeeCollection) =>
     };
 
     if (input.mode === "new") {
-      if (input.feeType === "monthly" || input.feeType === "exam") {
+      if (
+        input.feeType === "monthly" ||
+        input.feeType === "hostel" ||
+        input.feeType === "exam"
+      ) {
         const existingFees = await tx.orm.public.StudentFee.where({
           studentId: input.studentId,
           feeType: input.feeType,
         }).all();
         const duplicate = existingFees.some((fee) =>
-          input.feeType === "monthly"
+          input.feeType === "monthly" || input.feeType === "hostel"
             ? fee.feeMonth === input.feeMonth
             : fee.examId === input.examId,
         );

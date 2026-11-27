@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { getApiErrorMessage } from "@/server/api-client";
 import { classHooks, studentHooks, useStudentStats } from "@/hooks/api-hooks";
+import { formatClassLabel } from "@/components/academic-ui";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -168,6 +169,15 @@ export function StudentsPage() {
             </div>
             <Select
               value={classId || "all"}
+              itemToStringLabel={(value) => {
+                if (value === "all") return "সকল শ্রেণি";
+                const selectedClass = classes.data?.data.find(
+                  (item) => item.id === value,
+                );
+                return selectedClass
+                  ? formatClassLabel(selectedClass)
+                  : "শ্রেণি নির্বাচন করুন";
+              }}
               onValueChange={(value) => {
                 setClassId(value === "all" ? "" : (value ?? ""));
                 setPage(1);
@@ -180,8 +190,7 @@ export function StudentsPage() {
                 <SelectItem value="all">সকল শ্রেণি</SelectItem>
                 {(classes.data?.data ?? []).map((item) => (
                   <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                    {item.section ? ` · ${item.section}` : ""}
+                    {formatClassLabel(item)}
                   </SelectItem>
                 ))}
               </SelectContent>

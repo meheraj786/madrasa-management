@@ -17,6 +17,27 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const bnNumber = new Intl.NumberFormat("bn-BD");
+const shiftLabels = {
+  morning: "প্রভাতি",
+  day: "দিবা",
+  evening: "সান্ধ্য",
+} as const;
+export const formatClassLabel = (record?: {
+  name: string;
+  section?: string | null;
+  shift: "morning" | "day" | "evening";
+  academicYear: string;
+}) =>
+  record
+    ? [
+        record.name,
+        record.section,
+        record.shift ? shiftLabels[record.shift] : null,
+        record.academicYear,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "ক্লাস তথ্য নেই";
 export const formatDate = (value: string) =>
   new Intl.DateTimeFormat("bn-BD", {
     day: "numeric",
