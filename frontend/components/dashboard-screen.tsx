@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   AlarmClock,
   ArrowRight,
@@ -19,7 +20,6 @@ import {
   GraduationCap,
   HandCoins,
   House,
-  Landmark,
   LayoutDashboard,
   LogOut,
   KeyRound,
@@ -114,9 +114,13 @@ const navItems = [
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <Landmark className="size-5" aria-hidden="true" />
-      </div>
+      <Image
+        src="/logo.png"
+        alt=""
+        width={40}
+        height={40}
+        className="size-10 shrink-0 rounded-lg object-contain"
+      />
       {!compact && (
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-emerald-950">

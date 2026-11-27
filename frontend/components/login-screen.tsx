@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
   ArrowRightToLine,
   Eye,
   EyeOff,
-  Landmark,
   LoaderCircle,
   LockKeyhole,
   Mail,
@@ -58,9 +58,13 @@ export function LoginScreen() {
     <main className="mint-pattern flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
       <Card className="w-full max-w-102.5 rounded-xl border-0 px-1 py-1 shadow-[0_18px_55px_-30px_rgba(14,86,55,0.32)] ring-1 ring-emerald-950/5 sm:px-2">
         <CardHeader className="items-center px-7 pt-7 sm:px-10 sm:pt-9">
-          <div className="mb-3 grid size-14.5 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-            <Landmark className="size-7" aria-hidden="true" />
-          </div>
+          <Image
+            src="/logo.png"
+            alt=""
+            width={58}
+            height={58}
+            className="mb-3 size-14.5 rounded-2xl object-contain shadow-sm"
+          />
           <p className="text-[11px] font-semibold tracking-[0.16em] text-primary/75">
             প্রশাসনিক প্যানেল
           </p>

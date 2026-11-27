@@ -20,13 +20,13 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   KeyRound,
-  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
   Utensils,
   Wallet,
 } from "lucide-react";
+import Image from "next/image";
 import { useCurrentAdmin, useLogout } from "@/hooks/api-hooks";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -87,9 +87,13 @@ const getToday = () =>
 function Brand() {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <Landmark className="size-5" aria-hidden="true" />
-      </span>
+      <Image
+        src="/logo.png"
+        alt=""
+        width={36}
+        height={36}
+        className="size-9 shrink-0 rounded-lg object-contain"
+      />
       <span className="min-w-0">
         <span className="block truncate text-xs font-bold text-emerald-950">
           মাদরাসা তালীমুল ইসলাম
