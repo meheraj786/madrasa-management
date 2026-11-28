@@ -419,6 +419,37 @@ model Expense {
   @@map("expenses")
 }
 
+model LibraryBook {
+  id            Uuid     @id @onCreate(uuid())
+  title         String
+  author        String?
+  category      String
+  purchaseDate  Date     @map("purchase_date")
+  activeCopies   Int      @map("active_copies")
+  inactiveCopies Int      @map("inactive_copies")
+  comments      String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([category])
+  @@map("library_books")
+}
+
+model Asset {
+  id                 Uuid     @id @onCreate(uuid())
+  name               String
+  category           String
+  activeQuantity     Int      @map("active_quantity")
+  inactiveQuantity   Int      @map("inactive_quantity")
+  repairableQuantity Int      @map("repairable_quantity")
+  purchaseDate       Date     @map("purchase_date")
+  storageLocation    String   @map("storage_location")
+  comments           String?
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@index([category])
+  @@map("assets")
+}
+
 // ====================== EXAM & RESULTS ======================
 
 model Exam {

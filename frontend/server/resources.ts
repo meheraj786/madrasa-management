@@ -6,6 +6,7 @@ import {
   classSubjectBatchCreateSchema,
   classSubjectCreateSchema,
   uuidSchema,
+  assetCreateSchema,
   attendanceListQuerySchema,
   donationCreateSchema,
   examCreateSchema,
@@ -18,6 +19,7 @@ import {
   hostelRoomCreateSchema,
   hostelRoomListItemSchema,
   hostelStatsSchema,
+  libraryBookCreateSchema,
   dailyMealAttendanceResultSchema,
   dailyMealAttendanceSaveSchema,
   dailyMealAttendanceSchema,
@@ -171,6 +173,14 @@ export const donationsApi = resource<
   CreateOf<typeof donationCreateSchema>,
   UpdateOf<typeof import("@/validators").donationUpdateSchema>
 >("/donations");
+export const assetsApi = resource<
+  CreateOf<typeof assetCreateSchema>,
+  UpdateOf<typeof import("@/validators").assetUpdateSchema>
+>("/assets");
+export const libraryBooksApi = resource<
+  CreateOf<typeof libraryBookCreateSchema>,
+  UpdateOf<typeof import("@/validators").libraryBookUpdateSchema>
+>("/library");
 export const expensesApi = resource<
   CreateOf<typeof expenseCreateSchema>,
   UpdateOf<typeof import("@/validators").expenseUpdateSchema>

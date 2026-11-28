@@ -1,0 +1,99 @@
+[
+  {
+    "id": "table.library_books",
+    "label": "Create table \"library_books\"",
+    "summary": "Creates table \"library_books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "library_books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"library_books\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"library_books\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"library_books\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"library_books\"",
+        "sql": "CREATE TABLE \"public\".\"library_books\" (\n  \"active_copies\" int4 NOT NULL,\n  \"author\" text,\n  \"category\" text NOT NULL,\n  \"comments\" text,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"inactive_copies\" int4 NOT NULL,\n  \"purchase_date\" date NOT NULL,\n  \"title\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"library_books\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"library_books\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"library_books\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.library_books.library_books_category_idx_f2600f8e",
+    "label": "Create index \"library_books_category_idx_f2600f8e\" on \"library_books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "library_books_category_idx_f2600f8e",
+        "table": "library_books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"library_books_category_idx_f2600f8e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"library_books_category_idx_f2600f8e\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"library_books_category_idx_f2600f8e\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"library_books_category_idx_f2600f8e\"",
+        "sql": "CREATE INDEX \"library_books_category_idx_f2600f8e\" ON \"public\".\"library_books\" (\"category\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"library_books_category_idx_f2600f8e\" exists on \"library_books\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"library_books_category_idx_f2600f8e\"",
+          "i",
+          "I",
+          "\"public\".\"library_books\"",
+          "btree",
+          "[\"category\"]"
+        ]
+      }
+    ]
+  }
+]

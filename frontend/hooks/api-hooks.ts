@@ -19,6 +19,7 @@ import type {
 } from "@/validators/auth";
 import type { CrudApi } from "@/server/crud-api";
 import {
+  assetsApi,
   authApi,
   classesApi,
   classStatsApi,
@@ -38,6 +39,7 @@ import {
   hostelRoomListApi,
   hostelRoomsApi,
   hostelStatsApi,
+  libraryBooksApi,
   dailyMealAttendanceApi,
   noticesApi,
   staffApi,
@@ -277,6 +279,14 @@ export const useTeacherAttendanceForDate = (query: PaginationQuery) =>
 export const donationHooks = createCrudHooks("donations", donationsApi);
 export const useAllDonations = () =>
   useAllCrudRecords("donations", donationsApi);
+export const assetHooks = createCrudHooks("assets", assetsApi);
+export const useAllAssets = () => useAllCrudRecords("assets", assetsApi);
+export const libraryBookHooks = createCrudHooks(
+  "library-books",
+  libraryBooksApi,
+);
+export const useAllLibraryBooks = () =>
+  useAllCrudRecords("library-books", libraryBooksApi);
 export const expenseHooks = createCrudHooks("expenses", expensesApi);
 export const useAllExpenses = () => useAllCrudRecords("expenses", expensesApi);
 export const useAllFeeStructures = () =>

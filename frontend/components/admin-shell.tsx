@@ -10,6 +10,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
+  Boxes,
   BookOpen,
   ChevronDown,
   ClipboardCheck,
@@ -21,6 +22,7 @@ import {
   ChartNoAxesCombined,
   KeyRound,
   LayoutDashboard,
+  Library,
   LogOut,
   Menu,
   Utensils,
@@ -63,12 +65,14 @@ const navigation = [
   // { title: "স্টাফ ও কর্মচারী", href: "/dashboard", icon: Building2 },
   { title: "ক্লাস ও বিষয়", href: "/classes", icon: BookOpen },
   { title: "বিষয় তালিকা", href: "/subjects", icon: BookOpen },
+  { title: "লাইব্রেরি", href: "/library", icon: Library },
   { title: "হাজিরা ও উপস্থিতি", href: "/attendance", icon: ClipboardCheck },
   { title: "আবাসিক / হোস্টেল", href: "/hostel", icon: House },
   { title: "খাবার ব্যবস্থাপনা", href: "/meals", icon: Utensils },
   { title: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
   { title: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
   { title: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
+  { title: "সম্পদ ব্যবস্থাপনা", href: "/assets", icon: Boxes },
 
   { title: "পরীক্ষা ও ফলাফল", href: "/exams", icon: ClipboardCheck },
   { title: "রুটিন / সময়সূচি", href: "/routines", icon: CalendarDays },

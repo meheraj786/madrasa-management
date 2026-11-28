@@ -31,5 +31,7 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/routines`   | Timetable entries                                                                     |
 | `/api/donations`  | Donations                                                                             |
 | `/api/expenses`   | Expenses                                                                              |
+| `/api/library`    | Library books (title, author, category, purchase date, active/inactive copies, comments) |
+| `/api/assets`     | Madrasa assets (category, quantities by status, purchase date, storage location, comments) |
 | `/api/notices`    | Notices                                                                               |
 | `/api/dashboard`  | Aggregate counts for key management records                                           |
