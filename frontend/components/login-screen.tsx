@@ -50,6 +50,21 @@ export function LoginScreen() {
     }
   }, [admin.isFetching, admin.isSuccess, router]);
 
+  if (admin.isPending || admin.isSuccess) {
+    return (
+      <main className="mint-pattern grid min-h-screen place-items-center px-4">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2 text-sm text-emerald-900"
+        >
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          সেশন যাচাই করা হচ্ছে…
+        </div>
+      </main>
+    );
+  }
+
   const onSubmit = (input: LoginInput) => {
     login.mutate(input);
   };
