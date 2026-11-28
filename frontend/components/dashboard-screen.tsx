@@ -5,22 +5,16 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  AlarmClock,
   ArrowRight,
   ArrowUpRight,
   Bell,
   BookOpen,
   CalendarDays,
-  ChartNoAxesCombined,
-  CheckCircle2,
   ChevronDown,
   CircleDollarSign,
-  ClipboardCheck,
   CreditCard,
   GraduationCap,
   HandCoins,
-  House,
-  LayoutDashboard,
   LogOut,
   KeyRound,
   Menu,
@@ -28,7 +22,6 @@ import {
   Search,
   UserRoundPlus,
   UsersRound,
-  Utensils,
   Wallet,
 } from "lucide-react";
 import { getApiErrorMessage } from "@/server/api-client";
@@ -77,6 +70,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { PasswordChangeDialog } from "@/components/password-change-dialog";
+import { AdminNavigation } from "@/components/admin-shell";
 
 const numberFormat = new Intl.NumberFormat("bn-BD");
 const moneyFormat = new Intl.NumberFormat("bn-BD", {
@@ -92,24 +86,6 @@ const getCurrentDate = () =>
     month: "long",
     year: "numeric",
   }).format(new Date());
-
-const navItems = [
-  { label: "ড্যাশবোর্ড", href: "#overview", icon: LayoutDashboard },
-  { label: "ছাত্র ব্যবস্থাপনা", href: "/students", icon: GraduationCap },
-  { label: "শিক্ষক মণ্ডলী", href: "/teachers", icon: UsersRound },
-  // { label: "স্টাফ ও কর্মচারী", href: "#overview", icon: Building2 },
-  { label: "ক্লাস ও বিষয়", href: "/classes", icon: BookOpen },
-  { label: "হাজিরা ও উপস্থিতি", href: "/attendance", icon: ClipboardCheck },
-  { label: "আবাসিক / হোস্টেল", href: "/hostel", icon: House },
-  { label: "খাবার ব্যবস্থাপনা", href: "/meals", icon: Utensils },
-  { label: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
-  { label: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
-  { label: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
-  { label: "রিপোর্ট", href: "/reports", icon: ChartNoAxesCombined },
-  { label: "পরীক্ষা ও ফলাফল", href: "/exams", icon: CheckCircle2 },
-  { label: "রুটিন / সময়সূচি", href: "/routines", icon: AlarmClock },
-  { label: "নোটিশ বোর্ড", href: "/notices", icon: Bell },
-];
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -135,46 +111,7 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function SidebarNav({
-  active,
-  onSelect,
-  onNavigate,
-}: {
-  active: string;
-  onSelect: (label: string) => void;
-  onNavigate?: () => void;
-}) {
-  return (
-    <nav className="space-y-1" aria-label="প্রধান নেভিগেশন">
-      {navItems.map(({ label, href, icon: Icon }) => (
-        <Link
-          key={label}
-          href={href}
-          onClick={() => {
-            onSelect(label);
-            onNavigate?.();
-          }}
-          className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors ${
-            active === label
-              ? "bg-primary font-semibold text-primary-foreground shadow-sm"
-              : "text-emerald-950/75 hover:bg-white/70 hover:text-primary"
-          }`}
-        >
-          <Icon className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-function Sidebar({
-  active,
-  onSelect,
-}: {
-  active: string;
-  onSelect: (label: string) => void;
-}) {
+function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen max-h-screen w-54.5 shrink-0 self-start flex-col border-r border-emerald-900/5 bg-[#e1f7eb] lg:flex">
       <div className="flex h-15 items-center px-4">
@@ -182,7 +119,7 @@ function Sidebar({
       </div>
       <Separator className="bg-emerald-900/10" />
       <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
-        <SidebarNav active={active} onSelect={onSelect} />
+        <AdminNavigation pathname="/dashboard" />
       </div>
       <div className="border-t border-emerald-900/5 px-4 py-3 text-[10px] text-emerald-900/60">
         ভার্সন ১.০.০ · নিরাপদ সংযোগ
@@ -304,7 +241,6 @@ function AttendanceChart({
 
 export function DashboardScreen() {
   const router = useRouter();
-  const [active, setActive] = useState("ড্যাশবোর্ড");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -354,7 +290,7 @@ export function DashboardScreen() {
   return (
     <div className="min-h-screen bg-[#eafbf2] text-emerald-950">
       <div className="flex min-h-screen">
-        <Sidebar active={active} onSelect={setActive} />
+        <Sidebar />
 
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-emerald-900/5 bg-[#f7fffa]/95 px-3 backdrop-blur sm:px-5 lg:px-7">
@@ -382,9 +318,8 @@ export function DashboardScreen() {
                     </SheetTitle>
                   </SheetHeader>
                   <div className="overflow-y-auto px-2.5 py-3">
-                    <SidebarNav
-                      active={active}
-                      onSelect={setActive}
+                    <AdminNavigation
+                      pathname="/dashboard"
                       onNavigate={() => setMobileOpen(false)}
                     />
                   </div>

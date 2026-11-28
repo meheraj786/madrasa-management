@@ -110,7 +110,7 @@ function Brand() {
   );
 }
 
-function Navigation({
+export function AdminNavigation({
   pathname,
   onNavigate,
 }: {
@@ -183,7 +183,7 @@ export function AdminShell({
           </div>
           <Separator className="bg-emerald-900/10" />
           <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
-            <Navigation pathname={pathname} />
+            <AdminNavigation pathname={pathname} />
           </div>
           <div className="border-t border-emerald-900/5 px-4 py-3 text-[10px] text-emerald-900/60">
             ভার্সন ১.০.০ · নিরাপদ সংযোগ
@@ -216,7 +216,7 @@ export function AdminShell({
                     </SheetTitle>
                   </SheetHeader>
                   <div className="overflow-y-auto px-2.5 py-3">
-                    <Navigation
+                    <AdminNavigation
                       pathname={pathname}
                       onNavigate={() => setMobileOpen(false)}
                     />
