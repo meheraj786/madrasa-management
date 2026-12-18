@@ -20,6 +20,7 @@ import {
   useAllStudents,
   useAllStudentFees,
   useCollectFee,
+  studentHooks,
   feePaymentHooks,
   studentFeeHooks,
 } from "@/hooks/api-hooks";
@@ -93,14 +94,14 @@ type Student = {
   name: string;
   nameBn: string;
   studentId: string;
-  rollNumber: string;
-  classId: string;
+  rollNumber: string | null;
+  classId: string | null;
 };
 type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
-  shift: "morning" | "day" | "evening";
+  shift: "morning" | "day" | "evening" | "night";
   academicYear: string;
 };
 type Tab = "payments" | "dues";
@@ -211,6 +212,10 @@ export function FeesPage() {
   const dues = useAllStudentFees();
   const structures = useAllFeeStructures();
   const students = useAllStudents();
+  const classStudentsQuery = studentHooks.useList(
+    { page: 1, limit: 100, classId: selectedClassId || undefined },
+    Boolean(selectedClassId),
+  );
   const classes = useAllClasses();
   const exams = useAllExams();
   const collectFee = useCollectFee();
@@ -398,9 +403,8 @@ export function FeesPage() {
   const selectedFee = selectedStudentDues.find(
     (fee) => fee.id === selectedFeeId,
   );
-  const classStudents = studentRows.filter(
-    (student) => student.classId === selectedClassId,
-  );
+  const classStudents = (classStudentsQuery.data?.data ??
+    emptyStudentRows) as Student[];
   const selectedStudent = classStudents.find(
     (student) => student.id === selectedStudentId,
   );

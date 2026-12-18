@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   studentAttendanceHooks,
+  studentHooks,
   teacherAttendanceHooks,
   useAllClasses,
   useAllStudents,
@@ -60,8 +61,8 @@ type Student = {
   studentId: string;
   name: string;
   nameBn: string;
-  classId: string;
-  rollNumber: string;
+  classId: string | null;
+  rollNumber: string | null;
   isActive: boolean;
 };
 type Teacher = {
@@ -76,7 +77,7 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
-  shift: "morning" | "day" | "evening";
+  shift: "morning" | "day" | "evening" | "night";
   academicYear: string;
 };
 type AttendanceRecord = {
@@ -126,6 +127,14 @@ export function AttendancePage() {
   const pageSize = 20;
 
   const studentList = useAllStudents();
+  const classStudentList = studentHooks.useList(
+    {
+      page: 1,
+      limit: 100,
+      classId: classId === "all" ? undefined : classId,
+    },
+    classId !== "all",
+  );
   const teacherList = useAllTeachers();
   const classList = useAllClasses();
   const studentAttendance = useStudentAttendanceForDate({
@@ -138,7 +147,11 @@ export function AttendancePage() {
   const saveTeacherAttendance = teacherAttendanceHooks.useCreate();
   const updateTeacherAttendance = teacherAttendanceHooks.useUpdate();
 
-  const students = (studentList.data?.data ?? emptyStudents) as Student[];
+  const students = (
+    classId === "all"
+      ? studentList.data?.data
+      : classStudentList.data?.data
+  ) as Student[] | undefined ?? emptyStudents;
   const teachers = (teacherList.data?.data ?? emptyTeachers) as Teacher[];
   const classes = (classList.data?.data ?? emptyClasses) as ClassRecord[];
   const studentRecords = (studentAttendance.data?.data ?? emptyRecords) as StudentAttendanceListItem[];
@@ -173,8 +186,8 @@ export function AttendancePage() {
           identifier: student.studentId,
           name: student.nameBn || student.name,
           secondary: student.name,
-          classId: student.classId,
-          rollNumber: student.rollNumber,
+          classId: student.classId ?? undefined,
+          rollNumber: student.rollNumber ?? "—",
         }))
         .sort((a, b) => {
           const classOrder = (classMap.get(a.classId ?? "")?.name ?? "").localeCompare(
@@ -215,11 +228,17 @@ export function AttendancePage() {
   ).length;
   const dataError =
     type === "students"
-      ? studentList.error ?? classList.error ?? studentAttendance.error
+      ? (classId === "all" ? studentList.error : classStudentList.error) ??
+        classList.error ??
+        studentAttendance.error
       : teacherList.error ?? teacherAttendance.error;
   const isLoading =
     type === "students"
-      ? studentList.isPending || classList.isPending || studentAttendance.isPending
+      ? (classId === "all"
+          ? studentList.isPending
+          : classStudentList.isPending) ||
+        classList.isPending ||
+        studentAttendance.isPending
       : teacherList.isPending || teacherAttendance.isPending;
   const isSaving =
     saveStudentAttendance.isPending ||

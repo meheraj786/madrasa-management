@@ -344,7 +344,7 @@ export function StudentsPage() {
                             ? `${studentClass.name}${studentClass.section ? ` · ${studentClass.section}` : ""}`
                             : "—"}
                           <span className="ml-1 text-muted-foreground">
-                            / {student.rollNumber}
+                            / {student.rollNumber ?? "—"}
                           </span>
                         </TableCell>
                         <TableCell>{genderLabels[student.gender]}</TableCell>

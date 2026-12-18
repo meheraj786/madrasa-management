@@ -1,0 +1,396 @@
+[
+  {
+    "id": "table.imdad_monthly_records",
+    "label": "Create table \"imdad_monthly_records\"",
+    "summary": "Creates table \"imdad_monthly_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "imdad_monthly_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"imdad_monthly_records\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_monthly_records\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"imdad_monthly_records\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"imdad_monthly_records\"",
+        "sql": "CREATE TABLE \"public\".\"imdad_monthly_records\" (\n  \"amount_received\" numeric(10,2) NOT NULL,\n  \"budget_amount\" numeric(10,2) NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"extra_cost_amount\" numeric(10,2) DEFAULT '0.00'::numeric(10,2) NOT NULL,\n  \"extra_cost_note\" text,\n  \"id\" uuid NOT NULL,\n  \"month\" date NOT NULL,\n  \"received_date\" date NOT NULL,\n  \"student_id\" uuid NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"imdad_monthly_records\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_monthly_records\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"imdad_monthly_records\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.imdad_students",
+    "label": "Create table \"imdad_students\"",
+    "summary": "Creates table \"imdad_students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "imdad_students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"imdad_students\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"imdad_students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"imdad_students\"",
+        "sql": "CREATE TABLE \"public\".\"imdad_students\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"monthly_budget\" numeric(10,2) NOT NULL,\n  \"student_id\" uuid NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"imdad_students\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_students\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"imdad_students\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.imdad_monthly_records.imdad_monthly_records_student_id_month_key",
+    "label": "Add unique constraint on \"imdad_monthly_records\" (student_id, month)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "imdad_monthly_records_student_id_month_key",
+        "table": "imdad_monthly_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"imdad_monthly_records_student_id_month_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "imdad_monthly_records_student_id_month_key",
+          "public",
+          "\"public\".\"imdad_monthly_records\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"imdad_monthly_records_student_id_month_key\" on \"imdad_monthly_records\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"imdad_monthly_records_student_id_month_key\"",
+        "sql": "ALTER TABLE \"public\".\"imdad_monthly_records\" ADD CONSTRAINT \"imdad_monthly_records_student_id_month_key\" UNIQUE (\"student_id\", \"month\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"imdad_monthly_records_student_id_month_key\" exists on (student_id, month)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "imdad_monthly_records_student_id_month_key",
+          "public",
+          "\"public\".\"imdad_monthly_records\"",
+          "u",
+          "[\"student_id\",\"month\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.imdad_students.imdad_students_student_id_key",
+    "label": "Add unique constraint on \"imdad_students\" (student_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "imdad_students_student_id_key",
+        "table": "imdad_students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"imdad_students_student_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "imdad_students_student_id_key",
+          "public",
+          "\"public\".\"imdad_students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"imdad_students_student_id_key\" on \"imdad_students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"imdad_students_student_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"imdad_students\" ADD CONSTRAINT \"imdad_students_student_id_key\" UNIQUE (\"student_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"imdad_students_student_id_key\" exists on (student_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "imdad_students_student_id_key",
+          "public",
+          "\"public\".\"imdad_students\"",
+          "u",
+          "[\"student_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.imdad_monthly_records.imdad_monthly_records_month_idx_b253d428",
+    "label": "Create index \"imdad_monthly_records_month_idx_b253d428\" on \"imdad_monthly_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "imdad_monthly_records_month_idx_b253d428",
+        "table": "imdad_monthly_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"imdad_monthly_records_month_idx_b253d428\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_monthly_records_month_idx_b253d428\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"imdad_monthly_records_month_idx_b253d428\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"imdad_monthly_records_month_idx_b253d428\"",
+        "sql": "CREATE INDEX \"imdad_monthly_records_month_idx_b253d428\" ON \"public\".\"imdad_monthly_records\" (\"month\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"imdad_monthly_records_month_idx_b253d428\" exists on \"imdad_monthly_records\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_monthly_records_month_idx_b253d428\"",
+          "i",
+          "I",
+          "\"public\".\"imdad_monthly_records\"",
+          "btree",
+          "[\"month\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.imdad_monthly_records.imdad_monthly_records_student_id_idx_dcf4f5c9",
+    "label": "Create index \"imdad_monthly_records_student_id_idx_dcf4f5c9\" on \"imdad_monthly_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "imdad_monthly_records_student_id_idx_dcf4f5c9",
+        "table": "imdad_monthly_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"imdad_monthly_records_student_id_idx_dcf4f5c9\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_monthly_records_student_id_idx_dcf4f5c9\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"imdad_monthly_records_student_id_idx_dcf4f5c9\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"imdad_monthly_records_student_id_idx_dcf4f5c9\"",
+        "sql": "CREATE INDEX \"imdad_monthly_records_student_id_idx_dcf4f5c9\" ON \"public\".\"imdad_monthly_records\" (\"student_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"imdad_monthly_records_student_id_idx_dcf4f5c9\" exists on \"imdad_monthly_records\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"imdad_monthly_records_student_id_idx_dcf4f5c9\"",
+          "i",
+          "I",
+          "\"public\".\"imdad_monthly_records\"",
+          "btree",
+          "[\"student_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.imdad_monthly_records.imdad_monthly_records_student_id_fkey",
+    "label": "Add foreign key \"imdad_monthly_records_student_id_fkey\" on \"imdad_monthly_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "imdad_monthly_records_student_id_fkey",
+        "table": "imdad_monthly_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"imdad_monthly_records_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "imdad_monthly_records_student_id_fkey",
+          "public",
+          "\"public\".\"imdad_monthly_records\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"imdad_monthly_records_student_id_fkey\" on \"imdad_monthly_records\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"imdad_monthly_records_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"imdad_monthly_records\"\nADD CONSTRAINT \"imdad_monthly_records_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"imdad_monthly_records_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "imdad_monthly_records_student_id_fkey",
+          "public",
+          "\"public\".\"imdad_monthly_records\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.imdad_students.imdad_students_student_id_fkey",
+    "label": "Add foreign key \"imdad_students_student_id_fkey\" on \"imdad_students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "imdad_students_student_id_fkey",
+        "table": "imdad_students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"imdad_students_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "imdad_students_student_id_fkey",
+          "public",
+          "\"public\".\"imdad_students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"imdad_students_student_id_fkey\" on \"imdad_students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"imdad_students_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"imdad_students\"\nADD CONSTRAINT \"imdad_students_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"imdad_students_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "imdad_students_student_id_fkey",
+          "public",
+          "\"public\".\"imdad_students\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

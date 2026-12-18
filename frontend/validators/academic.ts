@@ -4,12 +4,147 @@ import { dateSchema, dateTimeSchema, uuidSchema } from "./common";
 export const classCreateSchema = z.object({
   name: z.string().trim().min(1),
   section: z.string().trim().nullable().optional(),
-  shift: z.enum(["morning", "day", "evening"]),
+  shift: z.enum(["morning", "day", "evening", "night"]),
   academicYear: z.string().trim().min(1),
 });
 export const classUpdateSchema = classCreateSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0);
+
+export const classEnrollmentCreateSchema = z.object({
+  studentId: uuidSchema,
+  rollNumber: z.string().trim().min(1),
+  admissionDate: dateSchema,
+});
+export const classDetailSchema = z.object({
+  class: classCreateSchema.extend({
+    id: uuidSchema,
+    createdAt: dateTimeSchema,
+  }),
+  students: z.array(
+    z.object({
+      id: uuidSchema,
+      studentId: uuidSchema,
+      classId: uuidSchema,
+      rollNumber: z.string(),
+      admissionDate: dateSchema,
+      createdAt: dateTimeSchema,
+      student: z.object({
+        id: uuidSchema,
+        studentId: z.string(),
+        name: z.string(),
+        nameBn: z.string(),
+        gender: z.enum(["male", "female"]),
+        isActive: z.boolean(),
+      }),
+    }),
+  ),
+  assignments: z.array(
+    z.object({
+      id: uuidSchema,
+      classId: uuidSchema,
+      subjectId: uuidSchema,
+      teacherId: uuidSchema,
+      subject: z.object({
+        id: uuidSchema,
+        name: z.string(),
+        code: z.string(),
+        type: z.enum(["general", "islamic", "hifz"]),
+      }),
+      teacher: z.object({
+        id: uuidSchema,
+        teacherId: z.string(),
+        name: z.string(),
+        nameBn: z.string(),
+        designation: z.string(),
+      }),
+    }),
+  ),
+  timetable: z.array(
+    z.object({
+      id: uuidSchema,
+      classId: uuidSchema,
+      subjectId: uuidSchema,
+      teacherId: uuidSchema,
+      dayOfWeek: z.enum([
+        "saturday",
+        "sunday",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+      ]),
+      startTime: z.string(),
+      endTime: z.string(),
+      room: z.string().nullable(),
+      subject: z.object({
+        id: uuidSchema,
+        name: z.string(),
+        code: z.string(),
+      }),
+      teacher: z.object({
+        id: uuidSchema,
+        teacherId: z.string(),
+        name: z.string(),
+        nameBn: z.string(),
+      }),
+    }),
+  ),
+  exams: z.array(
+    z.object({
+      exam: z.object({
+        id: uuidSchema,
+        name: z.string(),
+        classId: uuidSchema,
+        examDate: dateSchema,
+        academicYear: z.string(),
+        isCancelled: z.boolean(),
+      }),
+      results: z.array(
+        z.object({
+          id: uuidSchema,
+          examId: uuidSchema,
+          studentId: uuidSchema,
+          subjectId: uuidSchema,
+          marksObtained: z.coerce.number(),
+          totalMarks: z.coerce.number(),
+          grade: z.string(),
+          status: z.string(),
+          remarks: z.string().nullable(),
+          student: z.object({
+            id: uuidSchema,
+            studentId: z.string(),
+            name: z.string(),
+            nameBn: z.string(),
+          }),
+          subject: z.object({
+            id: uuidSchema,
+            name: z.string(),
+            code: z.string(),
+          }),
+        }),
+      ),
+    }),
+  ),
+  examSchedules: z.array(
+    z.object({
+      id: uuidSchema,
+      name: z.string(),
+      classId: uuidSchema,
+      subjectId: uuidSchema,
+      academicYear: z.string(),
+      examDate: dateSchema,
+      startTime: z.string(),
+      endTime: z.string(),
+      subject: z.object({
+        id: uuidSchema,
+        name: z.string(),
+        code: z.string(),
+      }),
+    }),
+  ),
+});
 
 export const subjectCreateSchema = z.object({
   name: z.string().trim().min(1),
@@ -59,14 +194,26 @@ export const studentCreateSchema = z.object({
   gender: z.enum(["male", "female"]),
   bloodGroup: z.string().trim().nullable().optional(),
   residentialType: z.enum(["residential", "non_residential"]),
+  residentialLevel: z
+    .enum(["full_residential", "residential", "partial_residential"])
+    .nullable()
+    .optional(),
+  ageGroup: z
+    .enum(["child", "adolescent", "young", "adult", "middle_aged", "elderly"])
+    .nullable()
+    .optional(),
+  receivesImdad: z.boolean().optional(),
+  imdadAmount: z.number().nonnegative().nullable().optional(),
+  isRevertedMuslim: z.boolean().optional(),
   admissionDate: dateSchema,
-  classId: uuidSchema,
-  rollNumber: z.string().trim().min(1),
+  classId: uuidSchema.nullable().optional(),
+  rollNumber: z.string().trim().min(1).nullable().optional(),
   guardianName: z.string().trim().min(1),
   guardianPhone: z.string().trim().min(1),
   guardianRelation: z.string().trim().min(1),
   address: z.string().trim().min(1),
   isActive: z.boolean().optional(),
+  inactiveReason: z.string().trim().nullable().optional(),
 });
 export const studentUpdateSchema = studentCreateSchema
   .partial()
@@ -139,10 +286,25 @@ export const studentProfileSchema = z.object({
     id: uuidSchema,
     createdAt: dateTimeSchema,
     updatedAt: dateTimeSchema,
+    imdadAmount: z.coerce.number().nonnegative().nullable().optional(),
   }),
   class: classCreateSchema
     .extend({ id: uuidSchema, createdAt: dateTimeSchema })
     .nullable(),
+  enrollments: z.array(
+    z.object({
+      id: uuidSchema,
+      studentId: uuidSchema,
+      classId: uuidSchema,
+      rollNumber: z.string(),
+      admissionDate: dateSchema,
+      createdAt: dateTimeSchema,
+      class: classCreateSchema.extend({
+        id: uuidSchema,
+        createdAt: dateTimeSchema,
+      }),
+    }),
+  ),
   attendance: z.object({
     totals: z.object({
       present: z.number().int().nonnegative(),
@@ -204,6 +366,8 @@ export const studentProfileSchema = z.object({
 
 export type ClassCreate = z.output<typeof classCreateSchema>;
 export type ClassUpdate = z.output<typeof classUpdateSchema>;
+export type ClassDetail = z.output<typeof classDetailSchema>;
+export type ClassEnrollmentCreate = z.output<typeof classEnrollmentCreateSchema>;
 export type SubjectCreate = z.output<typeof subjectCreateSchema>;
 export type SubjectUpdate = z.output<typeof subjectUpdateSchema>;
 export type ClassSubjectCreate = z.output<typeof classSubjectCreateSchema>;

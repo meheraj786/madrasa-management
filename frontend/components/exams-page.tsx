@@ -27,6 +27,7 @@ import {
   useAllExams,
   useAllStudents,
   useAllSubjects,
+  studentHooks,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import { exportCsv, printReport } from "@/lib/report-export";
@@ -89,14 +90,14 @@ type Student = {
   name: string;
   nameBn: string;
   studentId: string;
-  classId: string;
-  rollNumber: string;
+  classId: string | null;
+  rollNumber: string | null;
 };
 type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
-  shift: "morning" | "day" | "evening";
+  shift: "morning" | "day" | "evening" | "night";
   academicYear: string;
 };
 type Subject = { id: string; name: string; code: string };
@@ -182,6 +183,19 @@ export function ExamsPage() {
   const assignmentRows = (assignments.data?.data ?? emptyAssignments) as ClassSubject[];
   const examMap = useMemo(() => new Map(examRows.map((item) => [item.id, item])), [examRows]);
   const classMap = useMemo(() => new Map(classRows.map((item) => [item.id, item])), [classRows]);
+  const scoreClassMembersQuery = studentHooks.useList(
+    { page: 1, limit: 100, classId: scoreClassId || undefined },
+    Boolean(scoreClassId),
+  );
+  const selectedExam = examMap.get(selectedExamId);
+  const selectedExamMembersQuery = studentHooks.useList(
+    { page: 1, limit: 100, classId: selectedExam?.classId },
+    Boolean(selectedExam),
+  );
+  const scoreClassMembers = (scoreClassMembersQuery.data?.data ??
+    emptyStudents) as Student[];
+  const selectedExamMembers = (selectedExamMembersQuery.data?.data ??
+    emptyStudents) as Student[];
 
   const resultSearch = search.trim().toLocaleLowerCase();
   const scoreExam = examMap.get(scoreExamId);
@@ -210,13 +224,22 @@ export function ExamsPage() {
         .filter((result) => result.examId === scoreExam.id)
         .map((result) => result.studentId),
     );
-    return studentRows
+    const resultStudents = studentRows.filter((student) =>
+      studentsWithResults.has(student.id),
+    );
+    const membersById = new Map(
+      [...resultStudents, ...scoreClassMembers].map((student) => [
+        student.id,
+        student,
+      ]),
+    );
+    return [...membersById.values()]
       .filter(
         (student) =>
           student.classId === scoreClassId || studentsWithResults.has(student.id),
       )
       .filter((student) => {
-        const label = `${student.name} ${student.nameBn} ${student.studentId} ${student.rollNumber}`;
+        const label = `${student.name} ${student.nameBn} ${student.studentId} ${student.rollNumber ?? ""}`;
         return !resultSearch || label.toLocaleLowerCase().includes(resultSearch);
       })
       .map((student) => {
@@ -237,7 +260,15 @@ export function ExamsPage() {
       })
       .sort((a, b) => b.totalMarks - a.totalMarks ||
         a.student.name.localeCompare(b.student.name, "bn"));
-  }, [resultRows, resultSearch, scoreClassId, scoreExam, scoreSubjects, studentRows]);
+  }, [
+    resultRows,
+    resultSearch,
+    scoreClassId,
+    scoreExam,
+    scoreSubjects,
+    scoreClassMembers,
+    studentRows,
+  ]);
   const filteredExams = examRows.filter((exam) => {
     const classRecord = classMap.get(exam.classId);
     return !resultSearch || `${exam.name} ${exam.academicYear} ${className(classRecord)}`.toLocaleLowerCase().includes(resultSearch);
@@ -445,12 +476,28 @@ export function ExamsPage() {
     .slice()
     .sort((a, b) => a.examDate.localeCompare(b.examDate) || a.startTime.localeCompare(b.startTime));
 
-  const selectedExam = examMap.get(selectedExamId);
   const selectedResultStudent = studentRows.find((student) => student.id === entryStudentId);
   const eligibleStudents = selectedExam
-    ? studentRows
-        .filter((student) => student.classId === selectedExam.classId)
-        .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber, undefined, { numeric: true }))
+    ? [
+        ...new Map(
+          [
+            ...studentRows.filter((student) =>
+              resultRows.some(
+                (result) =>
+                  result.examId === selectedExam.id &&
+                  result.studentId === student.id,
+              ),
+            ),
+            ...selectedExamMembers,
+          ].map((student) => [student.id, student]),
+        ).values(),
+      ].sort((a, b) =>
+        (a.rollNumber ?? "").localeCompare(
+          b.rollNumber ?? "",
+          undefined,
+          { numeric: true },
+        ),
+      )
     : [];
   const eligibleSubjectIds = selectedExam
     ? new Set([
@@ -478,7 +525,7 @@ export function ExamsPage() {
   ];
   const scoreReportRows = scoreboardRows.map((entry, index) => [
     index + 1,
-    `${entry.student.nameBn || entry.student.name} · রোল ${entry.student.rollNumber}`,
+    `${entry.student.nameBn || entry.student.name} · রোল ${entry.student.rollNumber ?? "—"}`,
     ...scoreSubjects.map((subject) => {
       const result = entry.subjectResults.get(subject.id);
       return result
@@ -494,12 +541,16 @@ export function ExamsPage() {
     "রোল",
     ...scoreSubjects.map((subject) => subject.name),
   ];
-  const oralTemplateRows = studentRows
-    .filter((student) => student.classId === scoreClassId)
-    .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber, undefined, { numeric: true }))
+  const oralTemplateRows = scoreClassMembers
+    .slice()
+    .sort((a, b) =>
+      (a.rollNumber ?? "").localeCompare(b.rollNumber ?? "", undefined, {
+        numeric: true,
+      }),
+    )
     .map((student) => [
       student.nameBn || student.name,
-      student.rollNumber,
+      student.rollNumber ?? "—",
       ...scoreSubjects.map(() => ""),
     ]);
   const openScoreEntry = (studentId?: string) => {

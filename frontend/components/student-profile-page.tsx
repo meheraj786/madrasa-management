@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useStudentProfile } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
+import { formatClassLabel } from "@/components/academic-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,6 +47,19 @@ const feeLabels = {
   hostel: "আবাসিক ফি",
   exam: "পরীক্ষা ফি",
   other: "অন্যান্য",
+} as const;
+const residentialLevelLabels = {
+  full_residential: "পূর্ণ আবাসিক",
+  residential: "আবাসিক",
+  partial_residential: "আংশিক আবাসিক",
+} as const;
+const ageGroupLabels = {
+  child: "শিশু",
+  adolescent: "কিশোর",
+  young: "তরুণ",
+  adult: "যুবক",
+  middle_aged: "প্রৌঢ়",
+  elderly: "প্রবীণ",
 } as const;
 
 function DetailLine({
@@ -96,7 +110,7 @@ export function StudentProfilePage({ id }: { id: string }) {
       </Card>
     );
 
-  const { student, class: studentClass, attendance, fees, hostel } = data;
+  const { student, enrollments, attendance, fees, hostel } = data;
   const statusClass = student.isActive
     ? "border-0 bg-emerald-100 text-emerald-900"
     : "border-0 bg-amber-100 text-amber-900";
@@ -144,13 +158,20 @@ export function StudentProfilePage({ id }: { id: string }) {
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-emerald-900/75">
                 <span className="font-mono">{student.studentId}</span>
-                <span className="flex items-center gap-1">
+                {enrollments.length ? (
+                  enrollments.map((enrollment) => (
+                    <span
+                      key={enrollment.id}
+                      className="flex items-center gap-1"
+                    >
                   <GraduationCap className="size-3" />
-                  {studentClass
-                    ? `${studentClass.name}${studentClass.section ? ` · ${studentClass.section}` : ""}`
-                    : "শ্রেণি পাওয়া যায়নি"}
-                </span>
-                <span>রোল {student.rollNumber}</span>
+                      {formatClassLabel(enrollment.class)} · রোল{" "}
+                      {enrollment.rollNumber}
+                    </span>
+                  ))
+                ) : (
+                  <span>কোনো শ্রেণিতে ভর্তি নয়</span>
+                )}
               </div>
             </div>
           </div>
@@ -196,14 +217,39 @@ export function StudentProfilePage({ id }: { id: string }) {
               label="আবাসন"
               value={
                 student.residentialType === "residential"
-                  ? "আবাসিক"
+                  ? student.residentialLevel
+                    ? residentialLevelLabels[student.residentialLevel]
+                    : "আবাসিক"
                   : "অনাবাসিক"
+              }
+            />
+            <DetailLine
+              label="বয়সের শ্রেণি"
+              value={
+                student.ageGroup ? ageGroupLabels[student.ageGroup] : "উল্লেখ নেই"
               }
             />
             <DetailLine
               label="ভর্তির তারিখ"
               value={dateFormat(student.admissionDate)}
             />
+            <DetailLine
+              label="ইমদাদ"
+              value={
+                student.receivesImdad
+                  ? student.imdadAmount == null
+                    ? "গ্রহণ করছে"
+                    : `গ্রহণ করছে · ${moneyFormat.format(student.imdadAmount)}`
+                  : "গ্রহণ করছে না"
+              }
+            />
+            <DetailLine
+              label="রিভার্টেড মুসলিম"
+              value={student.isRevertedMuslim ? "হ্যাঁ" : "না"}
+            />
+            {!student.isActive && student.inactiveReason && (
+              <DetailLine label="নিষ্ক্রিয় হওয়ার কারণ" value={student.inactiveReason} />
+            )}
           </CardContent>
         </Card>
         <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">

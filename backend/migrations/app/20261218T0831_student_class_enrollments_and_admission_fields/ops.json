@@ -1,0 +1,1114 @@
+[
+  {
+    "id": "dropConstraint.students.students_class_id_fkey",
+    "label": "Drop constraint \"students_class_id_fkey\" on \"students\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "students_class_id_fkey",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"students_class_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"students_class_id_fkey\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"students_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"students\" DROP CONSTRAINT \"students_class_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"students_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"students_class_id_fkey\" on \"students\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.classes.classes_shift_check_00cb5e47",
+    "label": "Drop check constraint \"classes_shift_check_00cb5e47\" on \"classes\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "classes_shift_check_00cb5e47",
+        "table": "classes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"classes_shift_check_00cb5e47\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "classes_shift_check_00cb5e47",
+          "public",
+          "\"public\".\"classes\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"classes_shift_check_00cb5e47\" on \"classes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"classes_shift_check_00cb5e47\"",
+        "sql": "ALTER TABLE \"public\".\"classes\" DROP CONSTRAINT \"classes_shift_check_00cb5e47\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"classes_shift_check_00cb5e47\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "classes_shift_check_00cb5e47",
+          "public",
+          "\"public\".\"classes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"classes_shift_check_00cb5e47\" on \"classes\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.student_enrollments",
+    "label": "Create table \"student_enrollments\"",
+    "summary": "Creates table \"student_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "student_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"student_enrollments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"student_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"student_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"student_enrollments\"",
+        "sql": "CREATE TABLE \"public\".\"student_enrollments\" (\n  \"admission_date\" date NOT NULL,\n  \"class_id\" uuid NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"roll_number\" text NOT NULL,\n  \"student_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"student_enrollments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"student_enrollments\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"student_enrollments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.students.age_group",
+    "label": "Add column \"age_group\" to \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "age_group",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"age_group\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "age_group"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"age_group\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"age_group\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD COLUMN \"age_group\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"age_group\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "age_group"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"age_group\" on \"students\""
+        }
+      },
+      {
+        "description": "verify column \"age_group\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "age_group",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.students.imdad_amount",
+    "label": "Add column \"imdad_amount\" to \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "imdad_amount",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"imdad_amount\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "imdad_amount"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"imdad_amount\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"imdad_amount\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD COLUMN \"imdad_amount\" numeric(10,2)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"imdad_amount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "imdad_amount"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"imdad_amount\" on \"students\""
+        }
+      },
+      {
+        "description": "verify column \"imdad_amount\" has type \"numeric(10,2)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "imdad_amount",
+          "numeric(10,2)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.students.inactive_reason",
+    "label": "Add column \"inactive_reason\" to \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "inactive_reason",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"inactive_reason\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "inactive_reason"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"inactive_reason\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"inactive_reason\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD COLUMN \"inactive_reason\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"inactive_reason\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "inactive_reason"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"inactive_reason\" on \"students\""
+        }
+      },
+      {
+        "description": "verify column \"inactive_reason\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "inactive_reason",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.students.is_reverted_muslim",
+    "label": "Add column \"is_reverted_muslim\" to \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "is_reverted_muslim",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_reverted_muslim\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "is_reverted_muslim"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_reverted_muslim\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_reverted_muslim\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD COLUMN \"is_reverted_muslim\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_reverted_muslim\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "is_reverted_muslim"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_reverted_muslim\" on \"students\""
+        }
+      },
+      {
+        "description": "verify column \"is_reverted_muslim\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "is_reverted_muslim",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_reverted_muslim\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "is_reverted_muslim",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.students.receives_imdad",
+    "label": "Add column \"receives_imdad\" to \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "receives_imdad",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"receives_imdad\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "receives_imdad"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"receives_imdad\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"receives_imdad\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD COLUMN \"receives_imdad\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"receives_imdad\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "receives_imdad"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"receives_imdad\" on \"students\""
+        }
+      },
+      {
+        "description": "verify column \"receives_imdad\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "receives_imdad",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"receives_imdad\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "receives_imdad",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.students.residential_level",
+    "label": "Add column \"residential_level\" to \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "residential_level",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"residential_level\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "residential_level"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"residential_level\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"residential_level\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD COLUMN \"residential_level\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"residential_level\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "residential_level"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"residential_level\" on \"students\""
+        }
+      },
+      {
+        "description": "verify column \"residential_level\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "residential_level",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.students.class_id",
+    "label": "Drop NOT NULL on \"students\".\"class_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "class_id",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"class_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "class_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"class_id\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"class_id\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ALTER COLUMN \"class_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"class_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "class_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.students.roll_number",
+    "label": "Drop NOT NULL on \"students\".\"roll_number\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "roll_number",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"roll_number\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "roll_number"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"roll_number\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"roll_number\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ALTER COLUMN \"roll_number\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"roll_number\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "students",
+          "roll_number",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.classes.classes_shift_check_17f8f39e",
+    "label": "Add check constraint \"classes_shift_check_17f8f39e\" on \"classes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "classes_shift_check_17f8f39e",
+        "table": "classes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"classes_shift_check_17f8f39e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "classes_shift_check_17f8f39e",
+          "public",
+          "\"public\".\"classes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"classes_shift_check_17f8f39e\" on \"classes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"classes_shift_check_17f8f39e\"",
+        "sql": "ALTER TABLE \"public\".\"classes\" ADD CONSTRAINT \"classes_shift_check_17f8f39e\" CHECK (\"shift\" IN ('morning', 'day', 'evening', 'night'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"classes_shift_check_17f8f39e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "classes_shift_check_17f8f39e",
+          "public",
+          "\"public\".\"classes\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.student_enrollments.student_enrollments_student_id_class_id_key",
+    "label": "Add unique constraint on \"student_enrollments\" (student_id, class_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "student_enrollments_student_id_class_id_key",
+        "table": "student_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"student_enrollments_student_id_class_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_enrollments_student_id_class_id_key",
+          "public",
+          "\"public\".\"student_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"student_enrollments_student_id_class_id_key\" on \"student_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"student_enrollments_student_id_class_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"student_enrollments\" ADD CONSTRAINT \"student_enrollments_student_id_class_id_key\" UNIQUE (\"student_id\", \"class_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"student_enrollments_student_id_class_id_key\" exists on (student_id, class_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "student_enrollments_student_id_class_id_key",
+          "public",
+          "\"public\".\"student_enrollments\"",
+          "u",
+          "[\"student_id\",\"class_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.student_enrollments.student_enrollments_class_id_roll_number_key",
+    "label": "Add unique constraint on \"student_enrollments\" (class_id, roll_number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "student_enrollments_class_id_roll_number_key",
+        "table": "student_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"student_enrollments_class_id_roll_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_enrollments_class_id_roll_number_key",
+          "public",
+          "\"public\".\"student_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"student_enrollments_class_id_roll_number_key\" on \"student_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"student_enrollments_class_id_roll_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"student_enrollments\" ADD CONSTRAINT \"student_enrollments_class_id_roll_number_key\" UNIQUE (\"class_id\", \"roll_number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"student_enrollments_class_id_roll_number_key\" exists on (class_id, roll_number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "student_enrollments_class_id_roll_number_key",
+          "public",
+          "\"public\".\"student_enrollments\"",
+          "u",
+          "[\"class_id\",\"roll_number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.students.students_age_group_check_802aacc2",
+    "label": "Add check constraint \"students_age_group_check_802aacc2\" on \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "students_age_group_check_802aacc2",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"students_age_group_check_802aacc2\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_age_group_check_802aacc2",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"students_age_group_check_802aacc2\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"students_age_group_check_802aacc2\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD CONSTRAINT \"students_age_group_check_802aacc2\" CHECK (\"age_group\" IN ('child', 'adolescent', 'young', 'adult', 'middle_aged', 'elderly'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"students_age_group_check_802aacc2\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "students_age_group_check_802aacc2",
+          "public",
+          "\"public\".\"students\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.students.students_residential_level_check_6b105736",
+    "label": "Add check constraint \"students_residential_level_check_6b105736\" on \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "students_residential_level_check_6b105736",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"students_residential_level_check_6b105736\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_residential_level_check_6b105736",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"students_residential_level_check_6b105736\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"students_residential_level_check_6b105736\"",
+        "sql": "ALTER TABLE \"public\".\"students\" ADD CONSTRAINT \"students_residential_level_check_6b105736\" CHECK (\"residential_level\" IN ('full_residential', 'residential', 'partial_residential'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"students_residential_level_check_6b105736\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "students_residential_level_check_6b105736",
+          "public",
+          "\"public\".\"students\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.student_enrollments.student_enrollments_class_id_idx_0031a3d7",
+    "label": "Create index \"student_enrollments_class_id_idx_0031a3d7\" on \"student_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "student_enrollments_class_id_idx_0031a3d7",
+        "table": "student_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"student_enrollments_class_id_idx_0031a3d7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"student_enrollments_class_id_idx_0031a3d7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"student_enrollments_class_id_idx_0031a3d7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"student_enrollments_class_id_idx_0031a3d7\"",
+        "sql": "CREATE INDEX \"student_enrollments_class_id_idx_0031a3d7\" ON \"public\".\"student_enrollments\" (\"class_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"student_enrollments_class_id_idx_0031a3d7\" exists on \"student_enrollments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"student_enrollments_class_id_idx_0031a3d7\"",
+          "i",
+          "I",
+          "\"public\".\"student_enrollments\"",
+          "btree",
+          "[\"class_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.student_enrollments.student_enrollments_student_id_idx_dcf4f5c9",
+    "label": "Create index \"student_enrollments_student_id_idx_dcf4f5c9\" on \"student_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "student_enrollments_student_id_idx_dcf4f5c9",
+        "table": "student_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"student_enrollments_student_id_idx_dcf4f5c9\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"student_enrollments_student_id_idx_dcf4f5c9\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"student_enrollments_student_id_idx_dcf4f5c9\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"student_enrollments_student_id_idx_dcf4f5c9\"",
+        "sql": "CREATE INDEX \"student_enrollments_student_id_idx_dcf4f5c9\" ON \"public\".\"student_enrollments\" (\"student_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"student_enrollments_student_id_idx_dcf4f5c9\" exists on \"student_enrollments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"student_enrollments_student_id_idx_dcf4f5c9\"",
+          "i",
+          "I",
+          "\"public\".\"student_enrollments\"",
+          "btree",
+          "[\"student_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.student_enrollments.student_enrollments_student_id_fkey",
+    "label": "Add foreign key \"student_enrollments_student_id_fkey\" on \"student_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_enrollments_student_id_fkey",
+        "table": "student_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"student_enrollments_student_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_enrollments_student_id_fkey",
+          "public",
+          "\"public\".\"student_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"student_enrollments_student_id_fkey\" on \"student_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"student_enrollments_student_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_enrollments\"\nADD CONSTRAINT \"student_enrollments_student_id_fkey\"\nFOREIGN KEY (\"student_id\")\nREFERENCES \"public\".\"students\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"student_enrollments_student_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "student_enrollments_student_id_fkey",
+          "public",
+          "\"public\".\"student_enrollments\"",
+          "f",
+          "[\"student_id\"]",
+          "\"public\".\"students\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.student_enrollments.student_enrollments_class_id_fkey",
+    "label": "Add foreign key \"student_enrollments_class_id_fkey\" on \"student_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "student_enrollments_class_id_fkey",
+        "table": "student_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"student_enrollments_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "student_enrollments_class_id_fkey",
+          "public",
+          "\"public\".\"student_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"student_enrollments_class_id_fkey\" on \"student_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"student_enrollments_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"student_enrollments\"\nADD CONSTRAINT \"student_enrollments_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"student_enrollments_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "student_enrollments_class_id_fkey",
+          "public",
+          "\"public\".\"student_enrollments\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.students.students_class_id_fkey",
+    "label": "Add foreign key \"students_class_id_fkey\" on \"students\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "students_class_id_fkey",
+        "table": "students"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"students_class_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"students_class_id_fkey\" on \"students\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"students_class_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"students\"\nADD CONSTRAINT \"students_class_id_fkey\"\nFOREIGN KEY (\"class_id\")\nREFERENCES \"public\".\"classes\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"students_class_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "students_class_id_fkey",
+          "public",
+          "\"public\".\"students\"",
+          "f",
+          "[\"class_id\"]",
+          "\"public\".\"classes\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

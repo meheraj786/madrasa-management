@@ -8,7 +8,7 @@ export const dailyMealAttendanceRowSchema = z.object({
   studentCode: z.string(),
   name: z.string(),
   nameBn: z.string(),
-  classId: uuidSchema,
+  classId: uuidSchema.nullable(),
   rollNumber: z.string(),
   breakfast: mealStatusSchema.nullable(),
   lunch: mealStatusSchema.nullable(),

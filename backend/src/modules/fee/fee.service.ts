@@ -11,6 +11,22 @@ const baseFeePaymentService = createCrudService("FeePayment");
 type FeeCollection = z.output<typeof feeCollectionCreateSchema>;
 type FeeTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+const isStudentEnrolled = async (
+  tx: FeeTransaction,
+  studentId: string,
+  classId: string,
+) => {
+  const student = await tx.orm.public.Student.first({ id: studentId });
+  if (!student) return false;
+  if (student.classId === classId) return true;
+  return Boolean(
+    await tx.orm.public.StudentEnrollment.where({
+      studentId,
+      classId,
+    }).first(),
+  );
+};
+
 const getStatus = (total: number, paid: number) =>
   paid >= total ? "paid" : paid > 0 ? "partial" : "pending";
 
@@ -124,7 +140,10 @@ export const feePaymentService = {
 export const collectFee = async (input: FeeCollection) =>
   db.transaction(async (tx) => {
     const student = await tx.orm.public.Student.first({ id: input.studentId });
-    if (!student || student.classId !== input.classId) {
+    if (
+      !student ||
+      !(await isStudentEnrolled(tx, input.studentId, input.classId))
+    ) {
       throw new AppError(400, "The selected student does not belong to this class");
     }
 
@@ -196,10 +215,9 @@ export const collectFee = async (input: FeeCollection) =>
       throw new AppError(404, "The selected student fee was not found");
     }
 
-    const feeStudent = await tx.orm.public.Student.first({
-      id: studentFee.studentId,
-    });
-    if (!feeStudent || feeStudent.classId !== input.classId) {
+    if (
+      !(await isStudentEnrolled(tx, studentFee.studentId, input.classId))
+    ) {
       throw new AppError(400, "The selected fee does not belong to this class");
     }
 

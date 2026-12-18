@@ -52,7 +52,12 @@ import {
 } from "@/components/ui/table";
 
 const numberFormat = new Intl.NumberFormat("bn-BD");
-const shifts = { morning: "প্রভাতি", day: "দিবা", evening: "সান্ধ্য" } as const;
+const shifts = {
+  morning: "সবায়ী",
+  evening: "মাসায়ী",
+  day: "দুপুর",
+  night: "রাত",
+} as const;
 
 function StatCard({
   title,
@@ -206,9 +211,10 @@ export function ClassesPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">সকল শিফট</SelectItem>
-                <SelectItem value="morning">প্রভাতি</SelectItem>
-                <SelectItem value="day">দিবা</SelectItem>
-                <SelectItem value="evening">সান্ধ্য</SelectItem>
+                <SelectItem value="morning">সবায়ী</SelectItem>
+                <SelectItem value="evening">মাসায়ী</SelectItem>
+                <SelectItem value="day">দুপুর</SelectItem>
+                <SelectItem value="night">রাত</SelectItem>
               </SelectContent>
             </Select>
             <Select
@@ -308,8 +314,13 @@ export function ClassesPage() {
                         {item.id.slice(0, 8).toUpperCase()}
                       </TableCell>
                       <TableCell className="font-semibold">
-                        {item.name}
-                        {item.section ? ` · ${item.section}` : ""}
+                        <Link
+                          className="hover:text-primary hover:underline"
+                          href={`/classes/${item.id}`}
+                        >
+                          {item.name}
+                          {item.section ? ` · ${item.section}` : ""}
+                        </Link>
                       </TableCell>
                       <TableCell>
                         <Badge

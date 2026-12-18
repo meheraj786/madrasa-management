@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import {
@@ -54,8 +54,13 @@ export function StudentForm({
         gender: initialStudent.gender,
         bloodGroup: initialStudent.bloodGroup,
         residentialType: initialStudent.residentialType,
+        residentialLevel: initialStudent.residentialLevel ?? null,
+        ageGroup: initialStudent.ageGroup ?? null,
+        receivesImdad: initialStudent.receivesImdad ?? false,
+        imdadAmount: initialStudent.imdadAmount ?? null,
+        isRevertedMuslim: initialStudent.isRevertedMuslim ?? false,
         admissionDate: initialStudent.admissionDate,
-        classId: initialStudent.classId,
+        classId: initialStudent.classId ?? undefined,
         rollNumber: initialStudent.rollNumber,
         guardianName: initialStudent.guardianName,
         guardianPhone: initialStudent.guardianPhone,
@@ -71,14 +76,20 @@ export function StudentForm({
         gender: "male",
         bloodGroup: "",
         residentialType: "non_residential",
+        residentialLevel: null,
+        ageGroup: null,
+        receivesImdad: false,
+        imdadAmount: null,
+        isRevertedMuslim: false,
         admissionDate: "",
-        classId: "",
-        rollNumber: "",
+        classId: undefined,
+        rollNumber: null,
         guardianName: "",
         guardianPhone: "",
         guardianRelation: "পিতা",
         address: "",
         isActive: true,
+        inactiveReason: "",
       };
   const form = useForm<StudentCreate>({
     resolver: zodResolver(studentCreateSchema),
@@ -86,6 +97,12 @@ export function StudentForm({
   });
 
   const onSubmit = (input: StudentCreate) => {
+    if (input.classId && !input.rollNumber?.trim()) {
+      form.setError("rollNumber", {
+        message: "শ্রেণি নির্বাচন করলে রোল নম্বর দিতে হবে",
+      });
+      return;
+    }
     if (initialStudent) {
       updateStudent.mutate(
         { id: initialStudent.id, data: input },
@@ -99,6 +116,16 @@ export function StudentForm({
   };
   const isPending = createStudent.isPending || updateStudent.isPending;
   const mutationError = createStudent.error ?? updateStudent.error;
+  const residentialType = useWatch({
+    control: form.control,
+    name: "residentialType",
+  });
+  const receivesImdad = useWatch({
+    control: form.control,
+    name: "receivesImdad",
+  });
+  const isActive = useWatch({ control: form.control, name: "isActive" });
+  const selectedClassId = useWatch({ control: form.control, name: "classId" });
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
@@ -235,7 +262,12 @@ export function StudentForm({
               render={({ field }) => (
                 <RadioGroup
                   value={field.value}
-                  onValueChange={field.onChange}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    if (value !== "residential") {
+                      form.setValue("residentialLevel", null);
+                    }
+                  }}
                   className="flex h-9 items-center gap-4 rounded-md border border-input px-3"
                 >
                   <Label className="flex cursor-pointer items-center gap-2 text-xs font-normal">
@@ -251,10 +283,124 @@ export function StudentForm({
               message={form.formState.errors.residentialType?.message}
             />
           </div>
+          {residentialType === "residential" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="residentialLevel">আবাসিক ধরন</Label>
+              <Controller
+                control={form.control}
+                name="residentialLevel"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? "empty"}
+                    onValueChange={(value) =>
+                      field.onChange(value === "empty" ? null : value)
+                    }
+                  >
+                    <SelectTrigger
+                      id="residentialLevel"
+                      className="h-9 w-full rounded-md"
+                    >
+                      <SelectValue placeholder="আবাসিক ধরন নির্বাচন করুন" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="empty">নির্বাচন করুন</SelectItem>
+                      <SelectItem value="full_residential">
+                        পূর্ণ আবাসিক
+                      </SelectItem>
+                      <SelectItem value="residential">আবাসিক</SelectItem>
+                      <SelectItem value="partial_residential">
+                        আংশিক আবাসিক
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+          )}
           <div className="space-y-1.5">
-            <Label htmlFor="classId">
-              শ্রেণি <span className="text-destructive">*</span>
-            </Label>
+            <Label htmlFor="ageGroup">বয়সের শ্রেণি</Label>
+            <Controller
+              control={form.control}
+              name="ageGroup"
+              render={({ field }) => (
+                <Select
+                  value={field.value ?? "empty"}
+                  onValueChange={(value) =>
+                    field.onChange(value === "empty" ? null : value)
+                  }
+                >
+                  <SelectTrigger
+                    id="ageGroup"
+                    className="h-9 w-full rounded-md"
+                  >
+                    <SelectValue placeholder="বয়সের শ্রেণি নির্বাচন করুন" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="empty">নির্বাচন করুন</SelectItem>
+                    <SelectItem value="child">শিশু</SelectItem>
+                    <SelectItem value="adolescent">কিশোর</SelectItem>
+                    <SelectItem value="young">তরুণ</SelectItem>
+                    <SelectItem value="adult">যুবক</SelectItem>
+                    <SelectItem value="middle_aged">প্রৌঢ়</SelectItem>
+                    <SelectItem value="elderly">প্রবীণ</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+          <div className="space-y-2">
+            <Controller
+              control={form.control}
+              name="receivesImdad"
+              render={({ field }) => (
+                <Label className="flex w-fit cursor-pointer items-center gap-2 text-xs font-normal">
+                  <Checkbox
+                    checked={field.value ?? false}
+                    onCheckedChange={(checked) => {
+                      const receiving = checked === true;
+                      field.onChange(receiving);
+                      if (!receiving) form.setValue("imdadAmount", null);
+                    }}
+                  />
+                  ইমদাদ গ্রহণ করছে
+                </Label>
+              )}
+            />
+            {receivesImdad && (
+              <div className="space-y-1.5">
+                <Label htmlFor="imdadAmount">ইমদাদের পরিমাণ (ঐচ্ছিক)</Label>
+                <Input
+                  id="imdadAmount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className="h-9 rounded-md"
+                  {...form.register("imdadAmount", {
+                    setValueAs: (value) => (value === "" ? null : Number(value)),
+                  })}
+                />
+              </div>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Controller
+              control={form.control}
+              name="isRevertedMuslim"
+              render={({ field }) => (
+                <Label className="flex w-fit cursor-pointer items-center gap-2 text-xs font-normal">
+                  <Checkbox
+                    checked={field.value ?? false}
+                    onCheckedChange={(checked) =>
+                      field.onChange(checked === true)
+                    }
+                  />
+                  রিভার্টেড মুসলিম
+                </Label>
+              )}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="classId">শ্রেণি (ঐচ্ছিক)</Label>
             <Controller
               control={form.control}
               name="classId"
@@ -271,7 +417,7 @@ export function StudentForm({
                       : "শ্রেণি নির্বাচন করুন";
                   }}
                   onValueChange={(value) =>
-                    field.onChange(value === "empty" ? "" : value)
+                    field.onChange(value === "empty" ? undefined : value)
                   }
                 >
                   <SelectTrigger id="classId" className="h-9 w-full rounded-md">
@@ -297,14 +443,17 @@ export function StudentForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="rollNumber">
-              রোল নম্বর <span className="text-destructive">*</span>
+              রোল নম্বর{" "}
+              {selectedClassId && <span className="text-destructive">*</span>}
             </Label>
             <Input
               id="rollNumber"
               placeholder="০১"
               className="h-9 rounded-md"
               aria-invalid={Boolean(form.formState.errors.rollNumber)}
-              {...form.register("rollNumber")}
+              {...form.register("rollNumber", {
+                setValueAs: (value) => (value === "" ? null : value),
+              })}
             />
             <FieldError message={form.formState.errors.rollNumber?.message} />
           </div>
@@ -392,6 +541,17 @@ export function StudentForm({
                 </Label>
               )}
             />
+            {!isActive && (
+              <div className="mt-3 space-y-1.5">
+                <Label htmlFor="inactiveReason">নিষ্ক্রিয় হওয়ার কারণ</Label>
+                <Textarea
+                  id="inactiveReason"
+                  placeholder="নিষ্ক্রিয় হওয়ার কারণ লিখুন"
+                  className="min-h-20 rounded-md"
+                  {...form.register("inactiveReason")}
+                />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

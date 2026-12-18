@@ -1,15 +1,19 @@
 import type { Request, Response } from "express";
+import { z } from "zod";
 import { createCrudController } from "../../common/crud.js";
 import {
   createClassSubjectBatch,
   classService,
   classSubjectService,
+  enrollStudentInClass,
+  getClassDetail,
   getClassStats,
   listClassSubjects,
   listClasses,
 } from "./class.service.js";
 import {
   classCreateSchema,
+  classEnrollmentCreateSchema,
   classListQuerySchema,
   classSubjectBatchCreateSchema,
   classSubjectCreateSchema,
@@ -73,4 +77,19 @@ export const classSubjectBatchCreateController = async (
 
 export const classStatsController = async (_req: Request, res: Response) => {
   res.json({ success: true, data: await getClassStats() });
+};
+
+export const classDetailController = async (req: Request, res: Response) => {
+  const id = z.uuid().parse(req.params["id"]);
+  res.json({ success: true, data: await getClassDetail(id) });
+};
+
+export const classEnrollmentController = async (
+  req: Request,
+  res: Response,
+) => {
+  const classId = z.uuid().parse(req.params["id"]);
+  const input = classEnrollmentCreateSchema.parse(req.body);
+  const data = await enrollStudentInClass(classId, input);
+  res.status(201).json({ success: true, data });
 };

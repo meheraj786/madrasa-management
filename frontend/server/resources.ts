@@ -2,9 +2,15 @@ import { z } from "zod";
 import type { EntityMetadata } from "@/validators/common";
 import {
   classCreateSchema,
+  classDetailSchema,
+  classEnrollmentCreateSchema,
   classStatsSchema,
   classSubjectBatchCreateSchema,
   classSubjectCreateSchema,
+  agendaCommentCreateSchema,
+  agendaCommentRecordSchema,
+  agendaCreateSchema,
+  agendaDetailSchema,
   uuidSchema,
   assetCreateSchema,
   attendanceListQuerySchema,
@@ -19,6 +25,9 @@ import {
   hostelRoomCreateSchema,
   hostelRoomListItemSchema,
   hostelStatsSchema,
+  imdadMonthlyRecordSchema,
+  imdadRosterItemSchema,
+  imdadStudentCreateSchema,
   libraryBookCreateSchema,
   dailyMealAttendanceResultSchema,
   dailyMealAttendanceSaveSchema,
@@ -112,6 +121,26 @@ export const classesApi = resource<
   CreateOf<typeof classCreateSchema>,
   UpdateOf<typeof import("@/validators").classUpdateSchema>
 >("/classes");
+export const classDetailApi = {
+  async get(id: string) {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>(
+      `/classes/${id}/detail`,
+    );
+    return classDetailSchema.parse(data.data);
+  },
+};
+export const classEnrollmentApi = {
+  async create(
+    classId: string,
+    input: CreateOf<typeof classEnrollmentCreateSchema>,
+  ) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      `/classes/${classId}/enrollments`,
+      input,
+    );
+    return data.data;
+  },
+};
 export const classStatsApi = {
   async get() {
     const { data } =
@@ -260,6 +289,77 @@ export const noticesApi = resource<
   CreateOf<typeof noticeCreateSchema>,
   UpdateOf<typeof import("@/validators").noticeUpdateSchema>
 >("/notices");
+export const imdadRosterApi = {
+  async list() {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>(
+      "/imdad/students",
+    );
+    return z.array(imdadRosterItemSchema).parse(data.data);
+  },
+  async create(input: CreateOf<typeof imdadStudentCreateSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/imdad/students",
+      input,
+    );
+    return data.data;
+  },
+  async update(
+    studentId: string,
+    input: { monthlyBudget: number },
+  ) {
+    const { data } = await apiClient.patch<ApiEnvelope<unknown>>(
+      `/imdad/students/${studentId}`,
+      input,
+    );
+    return data.data;
+  },
+  async remove(studentId: string) {
+    await apiClient.delete(`/imdad/students/${studentId}`);
+  },
+};
+export const imdadMonthlyRecordsApi = createCrudApi<
+  Entity<z.output<typeof imdadMonthlyRecordSchema>>,
+  CreateOf<typeof import("@/validators").imdadMonthlyRecordCreateSchema>,
+  UpdateOf<typeof import("@/validators").imdadMonthlyRecordUpdateSchema>
+>("/imdad/records");
+export const agendasApi = resource<
+  CreateOf<typeof agendaCreateSchema>,
+  UpdateOf<typeof import("@/validators").agendaUpdateSchema>
+>("/agendas");
+export const agendaDetailApi = {
+  async get(id: string) {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>(
+      `/agendas/${id}/detail`,
+    );
+    return agendaDetailSchema.parse(data.data);
+  },
+};
+export const agendaCommentsApi = {
+  async create(
+    agendaId: string,
+    input: CreateOf<typeof agendaCommentCreateSchema>,
+  ) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      `/agendas/${agendaId}/comments`,
+      input,
+    );
+    return agendaCommentRecordSchema.parse(data.data);
+  },
+  async update(
+    agendaId: string,
+    commentId: string,
+    input: CreateOf<typeof agendaCommentCreateSchema>,
+  ) {
+    const { data } = await apiClient.patch<ApiEnvelope<unknown>>(
+      `/agendas/${agendaId}/comments/${commentId}`,
+      input,
+    );
+    return agendaCommentRecordSchema.parse(data.data);
+  },
+  async remove(agendaId: string, commentId: string) {
+    await apiClient.delete(`/agendas/${agendaId}/comments/${commentId}`);
+  },
+};
 export const timetablesApi = resource<
   CreateOf<typeof timetableCreateSchema>,
   UpdateOf<typeof import("@/validators").timetableUpdateSchema>

@@ -18,7 +18,7 @@ export type ClassListQuery = {
   page: number;
   limit: number;
   q?: string;
-  shift?: "morning" | "day" | "evening";
+  shift?: "morning" | "day" | "evening" | "night";
   academicYear?: string;
 };
 
@@ -127,6 +127,160 @@ export const createClassSubjectBatch = (input: ClassSubjectBatchCreate) =>
       );
     }
     return created;
+  });
+
+export const getClassDetail = async (id: string) => {
+  const classRecord = await db.orm.public.Class.first({ id });
+  if (!classRecord) throw new AppError(404, "Class not found");
+
+  const [students, legacyStudents, assignments, timetable, exams, examSchedules] =
+    await Promise.all([
+      db.orm.public.StudentEnrollment.where({ classId: id })
+        .include("student", (student) =>
+          student.select(
+            "id",
+            "studentId",
+            "name",
+            "nameBn",
+            "gender",
+            "isActive",
+          ),
+        )
+        .orderBy((enrollment) => enrollment.rollNumber.asc())
+        .all(),
+      db.orm.public.Student.where({ classId: id })
+        .select(
+          "id",
+          "studentId",
+          "name",
+          "nameBn",
+          "gender",
+          "isActive",
+          "rollNumber",
+          "admissionDate",
+          "createdAt",
+        )
+        .all(),
+      db.orm.public.ClassSubject.where({ classId: id })
+        .include("subject", (subject) =>
+          subject.select("id", "name", "code", "type"),
+        )
+        .include("teacher", (teacher) =>
+          teacher.select("id", "teacherId", "name", "nameBn", "designation"),
+        )
+        .all(),
+      db.orm.public.Timetable.where({ classId: id })
+        .include("subject", (subject) =>
+          subject.select("id", "name", "code"),
+        )
+        .include("teacher", (teacher) =>
+          teacher.select("id", "teacherId", "name", "nameBn"),
+        )
+        .all(),
+      db.orm.public.Exam.where({ classId: id }).all(),
+      db.orm.public.ExamSchedule.where({ classId: id })
+        .include("subject", (subject) =>
+          subject.select("id", "name", "code"),
+        )
+        .all(),
+    ]);
+
+  const examResults = await Promise.all(
+    exams.map(async (exam) => ({
+      exam,
+      results: await db.orm.public.ExamResult.where({
+        examId: exam.id,
+      })
+        .include("student", (student) =>
+          student.select("id", "studentId", "name", "nameBn"),
+        )
+        .include("subject", (subject) =>
+          subject.select("id", "name", "code"),
+        )
+        .all(),
+    })),
+  );
+  const enrolledStudentIds = new Set(
+    students.map((enrollment) => enrollment.studentId),
+  );
+  const roster = [
+    ...students,
+    ...legacyStudents
+      .filter((student) => !enrolledStudentIds.has(student.id))
+      .map((student) => ({
+        id: student.id,
+        studentId: student.id,
+        classId: id,
+        rollNumber: student.rollNumber ?? "—",
+        admissionDate: student.admissionDate,
+        createdAt: student.createdAt,
+        student: {
+          id: student.id,
+          studentId: student.studentId,
+          name: student.name,
+          nameBn: student.nameBn,
+          gender: student.gender,
+          isActive: student.isActive,
+        },
+      })),
+  ].sort((a, b) => a.rollNumber.localeCompare(b.rollNumber, undefined, { numeric: true }));
+
+  return {
+    class: classRecord,
+    students: roster,
+    assignments,
+    timetable,
+    exams: examResults,
+    examSchedules,
+  };
+};
+
+export const enrollStudentInClass = (
+  classId: string,
+  input: { studentId: string; rollNumber: string; admissionDate: Date },
+) =>
+  db.transaction(async (tx) => {
+    const [classRecord, student, existing] = await Promise.all([
+      tx.orm.public.Class.first({ id: classId }),
+      tx.orm.public.Student.first({ id: input.studentId }),
+      tx.orm.public.StudentEnrollment.where({
+        studentId: input.studentId,
+        classId,
+      }).first(),
+    ]);
+    if (!classRecord) throw new AppError(404, "Class not found");
+    if (!student) throw new AppError(404, "Student not found");
+    if (existing || student.classId === classId) {
+      throw new AppError(409, "Student is already enrolled in this class");
+    }
+
+    const [enrollmentWithRoll, legacyStudentWithRoll] = await Promise.all([
+      tx.orm.public.StudentEnrollment.where({
+        classId,
+        rollNumber: input.rollNumber,
+      }).first(),
+      tx.orm.public.Student.where({
+        classId,
+        rollNumber: input.rollNumber,
+      }).first(),
+    ]);
+    if (enrollmentWithRoll || legacyStudentWithRoll) {
+      throw new AppError(409, "This roll number is already used in this class");
+    }
+
+    const enrollment = await tx.orm.public.StudentEnrollment.create({
+      studentId: input.studentId,
+      classId,
+      rollNumber: input.rollNumber,
+      admissionDate: input.admissionDate.toISOString().slice(0, 10),
+    });
+    if (!student.classId) {
+      await tx.orm.public.Student.where({ id: student.id }).update({
+        classId,
+        rollNumber: input.rollNumber,
+      });
+    }
+    return enrollment;
   });
 
 export const getClassStats = async () => {

@@ -36,9 +36,10 @@ const salaryFormat = new Intl.NumberFormat("bn-BD", {
   maximumFractionDigits: 0,
 });
 const shiftLabels = {
-  morning: "সকাল",
-  day: "দিন",
-  evening: "সন্ধ্যা",
+  morning: "সবায়ী",
+  day: "দুপুর",
+  evening: "মাসায়ী",
+  night: "রাত",
 } as const;
 const paymentLabels: Record<string, string> = {
   cash: "নগদ",

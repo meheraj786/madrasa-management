@@ -20,12 +20,19 @@ import type {
 import type { CrudApi } from "@/server/crud-api";
 import {
   assetsApi,
+  agendasApi,
+  agendaCommentsApi,
+  agendaDetailApi,
   authApi,
   classesApi,
+  classDetailApi,
+  classEnrollmentApi,
   classStatsApi,
   classSubjectBatchApi,
   classSubjectsApi,
   dashboardApi,
+  imdadMonthlyRecordsApi,
+  imdadRosterApi,
   donationsApi,
   examResultsApi,
   examSchedulesApi,
@@ -171,7 +178,9 @@ function useAllCrudRecords<
   });
 }
 
-export const studentHooks = createCrudHooks("students", studentsApi);
+export const studentHooks = createCrudHooks("students", studentsApi, [
+  ["api", "class-detail"],
+]);
 export const useAllStudents = () => useAllCrudRecords("students", studentsApi);
 export const teacherHooks = createCrudHooks("teachers", teachersApi);
 export const useAllTeachers = () => useAllCrudRecords("teachers", teachersApi);
@@ -197,8 +206,29 @@ export const staffHooks = createCrudHooks("staff", staffApi);
 export const classHooks = createCrudHooks("classes", classesApi, [
   ["api", "class-subjects"],
   ["api", "classes", "stats"],
+  ["api", "class-detail"],
 ]);
 export const useAllClasses = () => useAllCrudRecords("classes", classesApi);
+export const useClassDetail = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: ["api", "class-detail", id],
+    queryFn: () => classDetailApi.get(id),
+    enabled: enabled && Boolean(id),
+  });
+export const useEnrollStudent = (classId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof classEnrollmentApi.create>[1]) =>
+      classEnrollmentApi.create(classId, input),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["api", "class-detail", classId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["api", "students"] }),
+      ]),
+  });
+};
 export const useClassStats = (enabled = true) =>
   useQuery({
     queryKey: ["api", "classes", "stats"],
@@ -380,6 +410,107 @@ export const feePaymentHooks = createCrudHooks(
 );
 export const noticeHooks = createCrudHooks("notices", noticesApi);
 export const useAllNotices = () => useAllCrudRecords("notices", noticesApi);
+export const agendaHooks = createCrudHooks("agendas", agendasApi, [
+  ["api", "agenda-detail"],
+]);
+export const useAllAgendas = () => useAllCrudRecords("agendas", agendasApi);
+export const useAgendaDetail = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: ["api", "agenda-detail", id],
+    queryFn: () => agendaDetailApi.get(id),
+    enabled: enabled && Boolean(id),
+  });
+const invalidateAgendaQueries = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  agendaId: string,
+) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["api", "agendas"] }),
+    queryClient.invalidateQueries({
+      queryKey: ["api", "agenda-detail", agendaId],
+    }),
+  ]);
+export const useCreateAgendaComment = (agendaId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof agendaCommentsApi.create>[1]) =>
+      agendaCommentsApi.create(agendaId, input),
+    onSuccess: () => invalidateAgendaQueries(queryClient, agendaId),
+  });
+};
+export const useUpdateAgendaComment = (agendaId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      commentId,
+      input,
+    }: {
+      commentId: string;
+      input: Parameters<typeof agendaCommentsApi.update>[2];
+    }) => agendaCommentsApi.update(agendaId, commentId, input),
+    onSuccess: () => invalidateAgendaQueries(queryClient, agendaId),
+  });
+};
+export const useDeleteAgendaComment = (agendaId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (commentId: string) =>
+      agendaCommentsApi.remove(agendaId, commentId),
+    onSuccess: () => invalidateAgendaQueries(queryClient, agendaId),
+  });
+};
+export const imdadMonthlyRecordHooks = createCrudHooks(
+  "imdad-records",
+  imdadMonthlyRecordsApi,
+  [["api", "imdad-roster"]],
+);
+export const useAllImdadMonthlyRecords = () =>
+  useAllCrudRecords("imdad-records", imdadMonthlyRecordsApi);
+export const useImdadRoster = (enabled = true) =>
+  useQuery({
+    queryKey: ["api", "imdad-roster"],
+    queryFn: imdadRosterApi.list,
+    enabled,
+  });
+export const useAddImdadStudent = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: imdadRosterApi.create,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["api", "imdad-roster"] }),
+        queryClient.invalidateQueries({ queryKey: ["api", "students"] }),
+      ]),
+  });
+};
+export const useUpdateImdadStudent = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      studentId,
+      monthlyBudget,
+    }: {
+      studentId: string;
+      monthlyBudget: number;
+    }) => imdadRosterApi.update(studentId, { monthlyBudget }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["api", "imdad-roster"] }),
+        queryClient.invalidateQueries({ queryKey: ["api", "students"] }),
+      ]),
+  });
+};
+export const useRemoveImdadStudent = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: imdadRosterApi.remove,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["api", "imdad-roster"] }),
+        queryClient.invalidateQueries({ queryKey: ["api", "students"] }),
+      ]),
+  });
+};
 export const timetableHooks = {
   ...createCrudHooks("timetables", timetablesApi),
   useCreateBatch: () => {

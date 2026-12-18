@@ -19,7 +19,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const shifts = { morning: "প্রভাতি", day: "দিবা", evening: "সান্ধ্য" } as const;
+const shifts = {
+  morning: "সবায়ী",
+  evening: "মাসায়ী",
+  day: "দুপুর",
+  night: "রাত",
+} as const;
 
 export function ClassForm({
   initialClass,
@@ -110,8 +115,9 @@ export function ClassForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="morning">{shifts.morning}</SelectItem>
-                <SelectItem value="day">{shifts.day}</SelectItem>
                 <SelectItem value="evening">{shifts.evening}</SelectItem>
+                <SelectItem value="day">{shifts.day}</SelectItem>
+                <SelectItem value="night">{shifts.night}</SelectItem>
               </SelectContent>
             </Select>
             {form.formState.errors.shift && (

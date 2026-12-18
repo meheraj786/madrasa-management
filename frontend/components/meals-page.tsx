@@ -50,7 +50,7 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
-  shift: "morning" | "day" | "evening";
+  shift: "morning" | "day" | "evening" | "night";
   academicYear: string;
 };
 
@@ -100,8 +100,8 @@ export function MealsPage() {
     () =>
       [...rows].sort((a, b) => {
         const classOrder = (
-          classMap.get(a.classId)?.name ?? ""
-        ).localeCompare(classMap.get(b.classId)?.name ?? "", "bn");
+          classMap.get(a.classId ?? "")?.name ?? ""
+        ).localeCompare(classMap.get(b.classId ?? "")?.name ?? "", "bn");
         return classOrder || a.rollNumber.localeCompare(b.rollNumber, "bn");
       }),
     [classMap, rows],
@@ -150,9 +150,9 @@ export function MealsPage() {
     return counts;
   }, [edits, visibleRows]);
 
-  const classLabel = (id: string) => {
-    const record = classMap.get(id);
-    return formatClassLabel(record);
+  const classLabel = (id: string | null) => {
+    const record = id ? classMap.get(id) : undefined;
+    return record ? formatClassLabel(record) : "শ্রেণি নির্ধারিত নয়";
   };
   const reportRows = visibleRows.map((row) => {
     const selection = selectionFor(row, edits);

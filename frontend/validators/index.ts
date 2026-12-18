@@ -1,4 +1,5 @@
 export * from "./academic";
+export * from "./agenda";
 export * from "./assets";
 export * from "./attendance";
 export * from "./auth";
@@ -8,6 +9,7 @@ export * from "./exam";
 export * from "./finance";
 export * from "./health";
 export * from "./hostel";
+export * from "./imdad";
 export * from "./library";
 export * from "./meal";
 export * from "./notice";

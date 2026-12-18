@@ -8,6 +8,14 @@
       "model": "Admin",
       "namespace": "public"
     },
+    "agenda_comments": {
+      "model": "AgendaComment",
+      "namespace": "public"
+    },
+    "agendas": {
+      "model": "Agenda",
+      "namespace": "public"
+    },
     "assets": {
       "model": "Asset",
       "namespace": "public"
@@ -52,6 +60,14 @@
       "model": "HostelRoom",
       "namespace": "public"
     },
+    "imdad_monthly_records": {
+      "model": "ImdadMonthlyRecord",
+      "namespace": "public"
+    },
+    "imdad_students": {
+      "model": "ImdadStudent",
+      "namespace": "public"
+    },
     "library_books": {
       "model": "LibraryBook",
       "namespace": "public"
@@ -74,6 +90,10 @@
     },
     "student_attendance": {
       "model": "StudentAttendance",
+      "namespace": "public"
+    },
+    "student_enrollments": {
+      "model": "StudentEnrollment",
       "namespace": "public"
     },
     "student_fees": {
@@ -109,6 +129,77 @@
     "namespaces": {
       "public": {
         "enum": {
+          "AgeGroup": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "CHILD",
+                "value": "child"
+              },
+              {
+                "name": "ADOLESCENT",
+                "value": "adolescent"
+              },
+              {
+                "name": "YOUNG",
+                "value": "young"
+              },
+              {
+                "name": "ADULT",
+                "value": "adult"
+              },
+              {
+                "name": "MIDDLE_AGED",
+                "value": "middle_aged"
+              },
+              {
+                "name": "ELDERLY",
+                "value": "elderly"
+              }
+            ]
+          },
+          "AgendaPriority": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "LOW",
+                "value": "low"
+              },
+              {
+                "name": "MEDIUM",
+                "value": "medium"
+              },
+              {
+                "name": "HIGH",
+                "value": "high"
+              },
+              {
+                "name": "URGENT",
+                "value": "urgent"
+              }
+            ]
+          },
+          "AgendaStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "pending"
+              },
+              {
+                "name": "IN_PROGRESS",
+                "value": "in_progress"
+              },
+              {
+                "name": "COMPLETED",
+                "value": "completed"
+              },
+              {
+                "name": "CANCELLED",
+                "value": "cancelled"
+              }
+            ]
+          },
           "AttendanceStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -331,6 +422,23 @@
               }
             ]
           },
+          "ResidentialLevel": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "FULL_RESIDENTIAL",
+                "value": "full_residential"
+              },
+              {
+                "name": "RESIDENTIAL",
+                "value": "residential"
+              },
+              {
+                "name": "PARTIAL_RESIDENTIAL",
+                "value": "partial_residential"
+              }
+            ]
+          },
           "ResidentialType": {
             "codecId": "pg/text@1",
             "members": [
@@ -358,6 +466,10 @@
               {
                 "name": "EVENING",
                 "value": "evening"
+              },
+              {
+                "name": "NIGHT",
+                "value": "night"
               }
             ]
           },
@@ -453,7 +565,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "agendaComments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "adminId"
+                  ]
+                },
+                "to": {
+                  "model": "AgendaComment",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "createdAt": {
@@ -477,6 +605,261 @@
               },
               "namespaceId": "public",
               "table": "admin"
+            }
+          },
+          "Agenda": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "decision": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "decisionDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "description": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "dueDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "priority": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "AgendaPriority",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "AgendaStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "topic": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "comments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "agendaId"
+                  ]
+                },
+                "to": {
+                  "model": "AgendaComment",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "decision": {
+                  "column": "decision"
+                },
+                "decisionDate": {
+                  "column": "decision_date"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "dueDate": {
+                  "column": "due_date"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "priority": {
+                  "column": "priority"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "topic": {
+                  "column": "topic"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "agendas"
+            }
+          },
+          "AgendaComment": {
+            "fields": {
+              "adminId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "agendaId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "comment": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "admin": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "adminId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Admin",
+                  "namespace": "public"
+                }
+              },
+              "agenda": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "agendaId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Agenda",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "adminId": {
+                  "column": "admin_id"
+                },
+                "agendaId": {
+                  "column": "agenda_id"
+                },
+                "comment": {
+                  "column": "comment"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "agenda_comments"
             }
           },
           "Asset": {
@@ -705,6 +1088,21 @@
                 },
                 "to": {
                   "model": "FeeStructure",
+                  "namespace": "public"
+                }
+              },
+              "studentEnrollments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "classId"
+                  ]
+                },
+                "to": {
+                  "model": "StudentEnrollment",
                   "namespace": "public"
                 }
               },
@@ -1820,6 +2218,250 @@
               "table": "hostel_rooms"
             }
           },
+          "ImdadMonthlyRecord": {
+            "fields": {
+              "amountReceived": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "budgetAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "extraCostAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "extraCostNote": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "month": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "receivedDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "studentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "student": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "studentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Student",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amountReceived": {
+                  "column": "amount_received"
+                },
+                "budgetAmount": {
+                  "column": "budget_amount"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "extraCostAmount": {
+                  "column": "extra_cost_amount"
+                },
+                "extraCostNote": {
+                  "column": "extra_cost_note"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "month": {
+                  "column": "month"
+                },
+                "receivedDate": {
+                  "column": "received_date"
+                },
+                "studentId": {
+                  "column": "student_id"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "imdad_monthly_records"
+            }
+          },
+          "ImdadStudent": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "monthlyBudget": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "studentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "student": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "studentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Student",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "is_active"
+                },
+                "monthlyBudget": {
+                  "column": "monthly_budget"
+                },
+                "studentId": {
+                  "column": "student_id"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "imdad_students"
+            }
+          },
           "LibraryBook": {
             "fields": {
               "activeCopies": {
@@ -2320,6 +2962,19 @@
                   "kind": "scalar"
                 }
               },
+              "ageGroup": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "AgeGroup",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "bloodGroup": {
                 "nullable": true,
                 "type": {
@@ -2328,7 +2983,7 @@
                 }
               },
               "classId": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
@@ -2392,7 +3047,32 @@
                   "kind": "scalar"
                 }
               },
+              "imdadAmount": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "inactiveReason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "isRevertedMuslim": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/bool@1",
@@ -2413,6 +3093,26 @@
                   "kind": "scalar"
                 }
               },
+              "receivesImdad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "residentialLevel": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ResidentialLevel",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "residentialType": {
                 "nullable": false,
                 "type": {
@@ -2427,7 +3127,7 @@
                 }
               },
               "rollNumber": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -2469,7 +3169,7 @@
               },
               "class": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "classId"
@@ -2480,6 +3180,21 @@
                 },
                 "to": {
                   "model": "Class",
+                  "namespace": "public"
+                }
+              },
+              "enrollments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "studentId"
+                  ]
+                },
+                "to": {
+                  "model": "StudentEnrollment",
                   "namespace": "public"
                 }
               },
@@ -2528,6 +3243,37 @@
                   "namespace": "public"
                 }
               },
+              "imdadRecords": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "studentId"
+                  ]
+                },
+                "to": {
+                  "model": "ImdadMonthlyRecord",
+                  "namespace": "public"
+                }
+              },
+              "imdadRoster": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "studentId"
+                  ]
+                },
+                "to": {
+                  "model": "ImdadStudent",
+                  "namespace": "public"
+                }
+              },
               "mealAttendances": {
                 "cardinality": "1:N",
                 "on": {
@@ -2551,6 +3297,9 @@
                 },
                 "admissionDate": {
                   "column": "admission_date"
+                },
+                "ageGroup": {
+                  "column": "age_group"
                 },
                 "bloodGroup": {
                   "column": "blood_group"
@@ -2579,14 +3328,29 @@
                 "id": {
                   "column": "id"
                 },
+                "imdadAmount": {
+                  "column": "imdad_amount"
+                },
+                "inactiveReason": {
+                  "column": "inactive_reason"
+                },
                 "isActive": {
                   "column": "is_active"
+                },
+                "isRevertedMuslim": {
+                  "column": "is_reverted_muslim"
                 },
                 "name": {
                   "column": "name"
                 },
                 "nameBn": {
                   "column": "name_bn"
+                },
+                "receivesImdad": {
+                  "column": "receives_imdad"
+                },
+                "residentialLevel": {
+                  "column": "residential_level"
                 },
                 "residentialType": {
                   "column": "residential_type"
@@ -2700,6 +3464,113 @@
               },
               "namespaceId": "public",
               "table": "student_attendance"
+            }
+          },
+          "StudentEnrollment": {
+            "fields": {
+              "admissionDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "classId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "rollNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "studentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "class": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "classId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Class",
+                  "namespace": "public"
+                }
+              },
+              "student": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "studentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Student",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "admissionDate": {
+                  "column": "admission_date"
+                },
+                "classId": {
+                  "column": "class_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "rollNumber": {
+                  "column": "roll_number"
+                },
+                "studentId": {
+                  "column": "student_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "student_enrollments"
             }
           },
           "StudentFee": {
@@ -3627,6 +4498,245 @@
                 }
               ]
             },
+            "agenda_comments": {
+              "columns": {
+                "admin_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "agenda_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "comment": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "agenda_comments_agenda_id_idx_00991fff"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "agenda_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "agenda_comments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "agendas"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "agenda_comments_admin_id_idx_78cc3551"
+                  },
+                  "source": {
+                    "columns": [
+                      "admin_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "agenda_comments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "admin"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "admin_id"
+                  ],
+                  "name": "agenda_comments_admin_id_idx_78cc3551",
+                  "prefix": "agenda_comments_admin_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "agenda_id",
+                    "created_at"
+                  ],
+                  "name": "agenda_comments_agenda_id_created_at_idx_c4f0dba9",
+                  "prefix": "agenda_comments_agenda_id_created_at_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "agenda_id"
+                  ],
+                  "name": "agenda_comments_agenda_id_idx_00991fff",
+                  "prefix": "agenda_comments_agenda_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "agendas": {
+              "checks": [
+                {
+                  "expression": "\"priority\" IN ('low', 'medium', 'high', 'urgent')",
+                  "name": "agendas_priority_check_4fb75310",
+                  "prefix": "agendas_priority_check"
+                },
+                {
+                  "expression": "\"status\" IN ('pending', 'in_progress', 'completed', 'cancelled')",
+                  "name": "agendas_status_check_73cf92d6",
+                  "prefix": "agendas_status_check"
+                }
+              ],
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "decision": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "decision_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "due_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "priority": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "medium"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "AgendaPriority",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "pending"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "AgendaStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "topic": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "due_date"
+                  ],
+                  "name": "agendas_due_date_idx_3bbceba8",
+                  "prefix": "agendas_due_date_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status"
+                  ],
+                  "name": "agendas_status_idx_e98638ab",
+                  "prefix": "agendas_status_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "assets": {
               "columns": {
                 "active_quantity": {
@@ -3824,8 +4934,8 @@
             "classes": {
               "checks": [
                 {
-                  "expression": "\"shift\" IN ('morning', 'day', 'evening')",
-                  "name": "classes_shift_check_00cb5e47",
+                  "expression": "\"shift\" IN ('morning', 'day', 'evening', 'night')",
+                  "name": "classes_shift_check_17f8f39e",
                   "prefix": "classes_shift_check"
                 }
               ],
@@ -4684,6 +5794,228 @@
               },
               "uniques": []
             },
+            "imdad_monthly_records": {
+              "columns": {
+                "amount_received": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "budget_amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "extra_cost_amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.00"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "extra_cost_note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "month": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "received_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "student_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "imdad_monthly_records_student_id_idx_dcf4f5c9"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "student_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "imdad_monthly_records"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "students"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "month"
+                  ],
+                  "name": "imdad_monthly_records_month_idx_b253d428",
+                  "prefix": "imdad_monthly_records_month_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "student_id"
+                  ],
+                  "name": "imdad_monthly_records_student_id_idx_dcf4f5c9",
+                  "prefix": "imdad_monthly_records_student_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "student_id",
+                    "month"
+                  ]
+                }
+              ]
+            },
+            "imdad_students": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "is_active": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "monthly_budget": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "student_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "student_id"
+                    ]
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "student_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "imdad_students"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "students"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "student_id"
+                  ]
+                }
+              ]
+            },
             "library_books": {
               "columns": {
                 "active_copies": {
@@ -5177,6 +6509,126 @@
                 }
               ]
             },
+            "student_enrollments": {
+              "columns": {
+                "admission_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "class_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "roll_number": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "student_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "student_enrollments_student_id_idx_dcf4f5c9"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "student_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "student_enrollments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "students"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "student_enrollments_class_id_idx_0031a3d7"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "class_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "student_enrollments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "classes"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "class_id"
+                  ],
+                  "name": "student_enrollments_class_id_idx_0031a3d7",
+                  "prefix": "student_enrollments_class_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "student_id"
+                  ],
+                  "name": "student_enrollments_student_id_idx_dcf4f5c9",
+                  "prefix": "student_enrollments_student_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "student_id",
+                    "class_id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "class_id",
+                    "roll_number"
+                  ]
+                }
+              ]
+            },
             "student_fees": {
               "checks": [
                 {
@@ -5469,9 +6921,19 @@
             "students": {
               "checks": [
                 {
+                  "expression": "\"age_group\" IN ('child', 'adolescent', 'young', 'adult', 'middle_aged', 'elderly')",
+                  "name": "students_age_group_check_802aacc2",
+                  "prefix": "students_age_group_check"
+                },
+                {
                   "expression": "\"gender\" IN ('male', 'female')",
                   "name": "students_gender_check_6679dc61",
                   "prefix": "students_gender_check"
+                },
+                {
+                  "expression": "\"residential_level\" IN ('full_residential', 'residential', 'partial_residential')",
+                  "name": "students_residential_level_check_6b105736",
+                  "prefix": "students_residential_level_check"
                 },
                 {
                   "expression": "\"residential_type\" IN ('residential', 'non_residential')",
@@ -5490,6 +6952,17 @@
                   "dataType": "pg/date",
                   "nullable": false
                 },
+                "age_group": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "AgeGroup",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "blood_group": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5498,7 +6971,7 @@
                 "class_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
                 },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -5548,12 +7021,35 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "imdad_amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "inactive_reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "is_active": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
                   "default": {
                     "kind": "literal",
                     "value": true
+                  },
+                  "nullable": false
+                },
+                "is_reverted_muslim": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
                   },
                   "nullable": false
                 },
@@ -5566,6 +7062,26 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "receives_imdad": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "residential_level": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ResidentialLevel",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "residential_type": {
                   "codecId": "pg/text@1",
@@ -5581,7 +7097,7 @@
                 "roll_number": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "student_id": {
                   "codecId": "pg/text@1",
@@ -5602,7 +7118,7 @@
                   "index": {
                     "name": "students_class_id_idx_0031a3d7"
                   },
-                  "onDelete": "cascade",
+                  "onDelete": "setNull",
                   "source": {
                     "columns": [
                       "class_id"
@@ -6031,6 +7547,35 @@
             }
           },
           "valueSet": {
+            "AgeGroup": {
+              "kind": "valueSet",
+              "values": [
+                "child",
+                "adolescent",
+                "young",
+                "adult",
+                "middle_aged",
+                "elderly"
+              ]
+            },
+            "AgendaPriority": {
+              "kind": "valueSet",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "urgent"
+              ]
+            },
+            "AgendaStatus": {
+              "kind": "valueSet",
+              "values": [
+                "pending",
+                "in_progress",
+                "completed",
+                "cancelled"
+              ]
+            },
             "AttendanceStatus": {
               "kind": "valueSet",
               "values": [
@@ -6124,6 +7669,14 @@
                 "bank"
               ]
             },
+            "ResidentialLevel": {
+              "kind": "valueSet",
+              "values": [
+                "full_residential",
+                "residential",
+                "partial_residential"
+              ]
+            },
             "ResidentialType": {
               "kind": "valueSet",
               "values": [
@@ -6136,7 +7689,8 @@
               "values": [
                 "morning",
                 "day",
-                "evening"
+                "evening",
+                "night"
               ]
             },
             "SubjectType": {
@@ -6163,10 +7717,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2027053b20f4162a5703dcb8ebc729d0cbf94b2d936d4657f37981281053f27b"
+    "storageHash": "b8a37fb7e65dc87422049c6b5de5cd1d4c537e934de78f8f7b5d9bf9d6c1a963"
   },
   "execution": {
-    "executionHash": "843c7ff2bedcf9cba991409730f10e24b6a2701d7dc7576725fe3d3842c1abac",
+    "executionHash": "6eedc780b513a64eb6b70030fece5cc7926c21e690319d3abb59ba6de8aec434",
     "mutations": {
       "defaults": [
         {
@@ -6177,6 +7731,70 @@
           "ref": {
             "entry": "admin",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "agenda_comments",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "agenda_comments",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "agendas",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "agendas",
+            "field": "updated_at",
             "namespace": "public"
           }
         },
@@ -6307,6 +7925,70 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "imdad_monthly_records",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "imdad_monthly_records",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "imdad_students",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "imdad_students",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "library_books",
             "field": "id",
             "namespace": "public"
@@ -6363,6 +8045,17 @@
           },
           "ref": {
             "entry": "student_attendance",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "student_enrollments",
             "field": "id",
             "namespace": "public"
           }

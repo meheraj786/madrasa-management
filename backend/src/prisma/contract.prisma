@@ -7,6 +7,7 @@ enum Shift {
   MORNING = "morning"
   DAY     = "day"
   EVENING = "evening"
+  NIGHT   = "night"
 }
 
 enum SubjectType {
@@ -26,6 +27,23 @@ enum ResidentialType {
   @@type("pg/text@1")
   RESIDENTIAL     = "residential"
   NON_RESIDENTIAL = "non_residential"
+}
+
+enum ResidentialLevel {
+  @@type("pg/text@1")
+  FULL_RESIDENTIAL    = "full_residential"
+  RESIDENTIAL         = "residential"
+  PARTIAL_RESIDENTIAL = "partial_residential"
+}
+
+enum AgeGroup {
+  @@type("pg/text@1")
+  CHILD       = "child"
+  ADOLESCENT  = "adolescent"
+  YOUNG       = "young"
+  ADULT       = "adult"
+  MIDDLE_AGED = "middle_aged"
+  ELDERLY     = "elderly"
 }
 
 enum AttendanceStatus {
@@ -114,6 +132,22 @@ enum TargetAudience {
   HOSTEL   = "hostel"
 }
 
+enum AgendaPriority {
+  @@type("pg/text@1")
+  LOW    = "low"
+  MEDIUM = "medium"
+  HIGH   = "high"
+  URGENT = "urgent"
+}
+
+enum AgendaStatus {
+  @@type("pg/text@1")
+  PENDING     = "pending"
+  IN_PROGRESS = "in_progress"
+  COMPLETED   = "completed"
+  CANCELLED   = "cancelled"
+}
+
 // ====================== ADMIN ======================
 
 model Admin {
@@ -123,8 +157,44 @@ model Admin {
   password  String
   phone     String
   createdAt DateTime @default(now()) @map("created_at")
+  agendaComments AgendaComment[]
 
   @@map("admin")
+}
+
+model Agenda {
+  id           Uuid          @id @onCreate(uuid())
+  topic        String
+  decision     String?
+  decisionDate Date?         @map("decision_date")
+  dueDate      Date?         @map("due_date")
+  priority     AgendaPriority @default(MEDIUM)
+  description  String
+  status       AgendaStatus  @default(PENDING)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  comments AgendaComment[]
+
+  @@index([status])
+  @@index([dueDate])
+  @@map("agendas")
+}
+
+model AgendaComment {
+  id        Uuid     @id @onCreate(uuid())
+  agendaId  Uuid     @map("agenda_id")
+  adminId   Uuid     @map("admin_id")
+  comment   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  agenda Agenda @relation(fields: [agendaId], references: [id], onDelete: Cascade)
+  admin  Admin  @relation(fields: [adminId], references: [id])
+
+  @@index([agendaId, createdAt])
+  @@index([adminId])
+  @@map("agenda_comments")
 }
 
 // ====================== ACADEMIC ======================
@@ -138,6 +208,7 @@ model Class {
   createdAt    DateTime @default(now()) @map("created_at")
 
   students      Student[]
+  studentEnrollments StudentEnrollment[]
   classSubjects ClassSubject[]
   feeStructures FeeStructure[]
   exams         Exam[]
@@ -190,25 +261,83 @@ model Student {
   bloodGroup       String?         @map("blood_group")
   residentialType  ResidentialType @map("residential_type")
   admissionDate    Date            @map("admission_date")
-  classId          Uuid            @map("class_id")
-  rollNumber       String          @map("roll_number")
+  classId          Uuid?           @map("class_id")
+  rollNumber       String?         @map("roll_number")
   guardianName     String          @map("guardian_name")
   guardianPhone    String          @map("guardian_phone")
   guardianRelation String          @map("guardian_relation")
   address          String
   isActive         Boolean         @default(true) @map("is_active")
+  inactiveReason   String?         @map("inactive_reason")
+  residentialLevel ResidentialLevel? @map("residential_level")
+  ageGroup         AgeGroup?       @map("age_group")
+  receivesImdad    Boolean         @default(false) @map("receives_imdad")
+  imdadAmount      Decimal(precision: 10, scale: 2)? @map("imdad_amount")
+  isRevertedMuslim Boolean         @default(false) @map("is_reverted_muslim")
   createdAt        DateTime        @default(now()) @map("created_at")
   updatedAt        DateTime        @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
-  class             Class               @relation(fields: [classId], references: [id], onDelete: Cascade)
+  class             Class?              @relation(fields: [classId], references: [id], onDelete: SetNull)
+  enrollments       StudentEnrollment[]
   attendances       StudentAttendance[]
   hostelAllocations StudentHostel[]
   mealAttendances   MealAttendance[]
   fees              StudentFee[]
   examResults       ExamResult[]
+  imdadRoster       ImdadStudent?
+  imdadRecords      ImdadMonthlyRecord[]
 
   @@index([classId])
   @@map("students")
+}
+
+model ImdadStudent {
+  id            Uuid     @id @onCreate(uuid())
+  studentId     Uuid     @unique @map("student_id")
+  monthlyBudget Decimal(precision: 10, scale: 2) @map("monthly_budget")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("imdad_students")
+}
+
+model ImdadMonthlyRecord {
+  id              Uuid     @id @onCreate(uuid())
+  studentId       Uuid     @map("student_id")
+  month           Date
+  budgetAmount    Decimal(precision: 10, scale: 2) @map("budget_amount")
+  amountReceived  Decimal(precision: 10, scale: 2) @map("amount_received")
+  receivedDate    Date     @map("received_date")
+  extraCostAmount Decimal(precision: 10, scale: 2) @default(0) @map("extra_cost_amount")
+  extraCostNote   String?  @map("extra_cost_note")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, month])
+  @@index([month])
+  @@map("imdad_monthly_records")
+}
+
+model StudentEnrollment {
+  id            Uuid     @id @onCreate(uuid())
+  studentId     Uuid     @map("student_id")
+  classId       Uuid     @map("class_id")
+  rollNumber    String   @map("roll_number")
+  admissionDate Date     @map("admission_date")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, classId])
+  @@unique([classId, rollNumber])
+  @@index([classId])
+  @@map("student_enrollments")
 }
 
 model Teacher {

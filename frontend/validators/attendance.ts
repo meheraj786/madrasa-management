@@ -42,8 +42,8 @@ export const studentAttendanceListItemSchema =
       studentId: z.string(),
       name: z.string(),
       nameBn: z.string(),
-      classId: uuidSchema,
-      rollNumber: z.string(),
+      classId: uuidSchema.nullable(),
+      rollNumber: z.string().nullable(),
     }),
   });
 

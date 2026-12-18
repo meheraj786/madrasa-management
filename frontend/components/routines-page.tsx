@@ -67,7 +67,7 @@ type ClassRecord = {
   id: string;
   name: string;
   section?: string | null;
-  shift: "morning" | "day" | "evening";
+  shift: "morning" | "day" | "evening" | "night";
   academicYear: string;
 };
 type Subject = { id: string; name: string; code: string };

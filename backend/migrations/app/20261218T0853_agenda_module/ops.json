@@ -1,0 +1,444 @@
+[
+  {
+    "id": "table.agenda_comments",
+    "label": "Create table \"agenda_comments\"",
+    "summary": "Creates table \"agenda_comments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "agenda_comments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"agenda_comments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"agenda_comments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"agenda_comments\"",
+        "sql": "CREATE TABLE \"public\".\"agenda_comments\" (\n  \"admin_id\" uuid NOT NULL,\n  \"agenda_id\" uuid NOT NULL,\n  \"comment\" text NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"agenda_comments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"agenda_comments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.agendas",
+    "label": "Create table \"agendas\"",
+    "summary": "Creates table \"agendas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "agendas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"agendas\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agendas\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"agendas\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"agendas\"",
+        "sql": "CREATE TABLE \"public\".\"agendas\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"decision\" text,\n  \"decision_date\" date,\n  \"description\" text NOT NULL,\n  \"due_date\" date,\n  \"id\" uuid NOT NULL,\n  \"priority\" text DEFAULT 'medium' NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"topic\" text NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"agendas_priority_check_4fb75310\" CHECK (\"priority\" IN ('low', 'medium', 'high', 'urgent')),\n  CONSTRAINT \"agendas_status_check_73cf92d6\" CHECK (\"status\" IN ('pending', 'in_progress', 'completed', 'cancelled'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"agendas\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"agendas\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"agendas\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.agenda_comments.agenda_comments_admin_id_idx_78cc3551",
+    "label": "Create index \"agenda_comments_admin_id_idx_78cc3551\" on \"agenda_comments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agenda_comments_admin_id_idx_78cc3551",
+        "table": "agenda_comments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agenda_comments_admin_id_idx_78cc3551\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments_admin_id_idx_78cc3551\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"agenda_comments_admin_id_idx_78cc3551\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agenda_comments_admin_id_idx_78cc3551\"",
+        "sql": "CREATE INDEX \"agenda_comments_admin_id_idx_78cc3551\" ON \"public\".\"agenda_comments\" (\"admin_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agenda_comments_admin_id_idx_78cc3551\" exists on \"agenda_comments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments_admin_id_idx_78cc3551\"",
+          "i",
+          "I",
+          "\"public\".\"agenda_comments\"",
+          "btree",
+          "[\"admin_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.agenda_comments.agenda_comments_agenda_id_created_at_idx_c4f0dba9",
+    "label": "Create index \"agenda_comments_agenda_id_created_at_idx_c4f0dba9\" on \"agenda_comments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agenda_comments_agenda_id_created_at_idx_c4f0dba9",
+        "table": "agenda_comments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agenda_comments_agenda_id_created_at_idx_c4f0dba9\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments_agenda_id_created_at_idx_c4f0dba9\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"agenda_comments_agenda_id_created_at_idx_c4f0dba9\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agenda_comments_agenda_id_created_at_idx_c4f0dba9\"",
+        "sql": "CREATE INDEX \"agenda_comments_agenda_id_created_at_idx_c4f0dba9\" ON \"public\".\"agenda_comments\" (\"agenda_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agenda_comments_agenda_id_created_at_idx_c4f0dba9\" exists on \"agenda_comments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments_agenda_id_created_at_idx_c4f0dba9\"",
+          "i",
+          "I",
+          "\"public\".\"agenda_comments\"",
+          "btree",
+          "[\"agenda_id\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.agenda_comments.agenda_comments_agenda_id_idx_00991fff",
+    "label": "Create index \"agenda_comments_agenda_id_idx_00991fff\" on \"agenda_comments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agenda_comments_agenda_id_idx_00991fff",
+        "table": "agenda_comments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agenda_comments_agenda_id_idx_00991fff\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments_agenda_id_idx_00991fff\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"agenda_comments_agenda_id_idx_00991fff\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agenda_comments_agenda_id_idx_00991fff\"",
+        "sql": "CREATE INDEX \"agenda_comments_agenda_id_idx_00991fff\" ON \"public\".\"agenda_comments\" (\"agenda_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agenda_comments_agenda_id_idx_00991fff\" exists on \"agenda_comments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"agenda_comments_agenda_id_idx_00991fff\"",
+          "i",
+          "I",
+          "\"public\".\"agenda_comments\"",
+          "btree",
+          "[\"agenda_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.agendas.agendas_due_date_idx_3bbceba8",
+    "label": "Create index \"agendas_due_date_idx_3bbceba8\" on \"agendas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agendas_due_date_idx_3bbceba8",
+        "table": "agendas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agendas_due_date_idx_3bbceba8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agendas_due_date_idx_3bbceba8\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"agendas_due_date_idx_3bbceba8\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agendas_due_date_idx_3bbceba8\"",
+        "sql": "CREATE INDEX \"agendas_due_date_idx_3bbceba8\" ON \"public\".\"agendas\" (\"due_date\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agendas_due_date_idx_3bbceba8\" exists on \"agendas\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"agendas_due_date_idx_3bbceba8\"",
+          "i",
+          "I",
+          "\"public\".\"agendas\"",
+          "btree",
+          "[\"due_date\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.agendas.agendas_status_idx_e98638ab",
+    "label": "Create index \"agendas_status_idx_e98638ab\" on \"agendas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agendas_status_idx_e98638ab",
+        "table": "agendas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agendas_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agendas_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"agendas_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agendas_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"agendas_status_idx_e98638ab\" ON \"public\".\"agendas\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agendas_status_idx_e98638ab\" exists on \"agendas\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"agendas_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"agendas\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.agenda_comments.agenda_comments_agenda_id_fkey",
+    "label": "Add foreign key \"agenda_comments_agenda_id_fkey\" on \"agenda_comments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "agenda_comments_agenda_id_fkey",
+        "table": "agenda_comments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"agenda_comments_agenda_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agenda_comments_agenda_id_fkey",
+          "public",
+          "\"public\".\"agenda_comments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"agenda_comments_agenda_id_fkey\" on \"agenda_comments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"agenda_comments_agenda_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"agenda_comments\"\nADD CONSTRAINT \"agenda_comments_agenda_id_fkey\"\nFOREIGN KEY (\"agenda_id\")\nREFERENCES \"public\".\"agendas\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"agenda_comments_agenda_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "agenda_comments_agenda_id_fkey",
+          "public",
+          "\"public\".\"agenda_comments\"",
+          "f",
+          "[\"agenda_id\"]",
+          "\"public\".\"agendas\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.agenda_comments.agenda_comments_admin_id_fkey",
+    "label": "Add foreign key \"agenda_comments_admin_id_fkey\" on \"agenda_comments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "agenda_comments_admin_id_fkey",
+        "table": "agenda_comments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"agenda_comments_admin_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agenda_comments_admin_id_fkey",
+          "public",
+          "\"public\".\"agenda_comments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"agenda_comments_admin_id_fkey\" on \"agenda_comments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"agenda_comments_admin_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"agenda_comments\"\nADD CONSTRAINT \"agenda_comments_admin_id_fkey\"\nFOREIGN KEY (\"admin_id\")\nREFERENCES \"public\".\"admin\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"agenda_comments_admin_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "agenda_comments_admin_id_fkey",
+          "public",
+          "\"public\".\"agenda_comments\"",
+          "f",
+          "[\"admin_id\"]",
+          "\"public\".\"admin\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -19,6 +19,7 @@ import {
   HandCoins,
   House,
   CalendarDays,
+  CalendarClock,
   ChartNoAxesCombined,
   KeyRound,
   LayoutDashboard,
@@ -77,6 +78,8 @@ const navigation = [
   { title: "পরীক্ষা ও ফলাফল", href: "/exams", icon: ClipboardCheck },
   { title: "রুটিন / সময়সূচি", href: "/routines", icon: CalendarDays },
   { title: "নোটিশ বোর্ড", href: "/notices", icon: Bell },
+  { title: "Agenda", href: "/agendas", icon: CalendarClock },
+  { title: "ইমদাদী তলাবা", href: "/imdad", icon: HandCoins },
 ];
 
 const subscribe = () => () => {};

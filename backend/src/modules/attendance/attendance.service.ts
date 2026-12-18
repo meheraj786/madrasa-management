@@ -28,7 +28,29 @@ export const listStudentAttendance = async ({
     return { data, total, page, limit };
   }
   let students = db.orm.public.Student.where({ isActive: true });
-  if (classId) students = students.where({ classId });
+  let classEnrollments: {
+    studentId: string;
+    classId: string;
+    rollNumber: string;
+  }[] = [];
+  if (classId) {
+    classEnrollments = await db.orm.public.StudentEnrollment.where({
+      classId,
+    }).all();
+    const legacy = await db.orm.public.Student.where({ classId })
+      .select("id")
+      .all();
+    const classStudentIds = [
+      ...new Set([
+        ...classEnrollments.map((enrollment) => enrollment.studentId),
+        ...legacy.map((student) => student.id),
+      ]),
+    ];
+    if (classStudentIds.length === 0) {
+      return { data: [], total: 0, page, limit };
+    }
+    students = students.where((student) => student.id.in(classStudentIds));
+  }
   if (q) {
     const pattern = `%${q}%`;
     students = students.where((student) =>
@@ -61,7 +83,23 @@ export const listStudentAttendance = async ({
       .all(),
     attendance.aggregate((result) => ({ total: result.count() })),
   ]);
-  return { data, total: aggregate.total, page, limit };
+  const enrollmentByStudentId = new Map(
+    classEnrollments.map((enrollment) => [enrollment.studentId, enrollment]),
+  );
+  const mappedData = data.map((record) => {
+    const enrollment = enrollmentByStudentId.get(record.studentId);
+    return enrollment && record.student
+      ? {
+          ...record,
+          student: {
+            ...record.student,
+            classId: enrollment.classId,
+            rollNumber: enrollment.rollNumber,
+          },
+        }
+      : record;
+  });
+  return { data: mappedData, total: aggregate.total, page, limit };
 };
 
 export const listTeacherAttendance = async ({

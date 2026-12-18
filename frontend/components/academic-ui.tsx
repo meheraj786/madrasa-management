@@ -18,14 +18,15 @@ import {
 
 export const bnNumber = new Intl.NumberFormat("bn-BD");
 const shiftLabels = {
-  morning: "প্রভাতি",
-  day: "দিবা",
-  evening: "সান্ধ্য",
+  morning: "সবায়ী",
+  evening: "মাসায়ী",
+  day: "দুপুর",
+  night: "রাত",
 } as const;
 export const formatClassLabel = (record?: {
   name: string;
   section?: string | null;
-  shift: "morning" | "day" | "evening";
+  shift: "morning" | "day" | "evening" | "night";
   academicYear: string;
 }) =>
   record

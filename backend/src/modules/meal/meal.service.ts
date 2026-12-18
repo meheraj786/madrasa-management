@@ -21,12 +21,34 @@ export const getDailyMealAttendance = async (
     isActive: true,
     residentialType: "residential",
   });
-  if (classId) students = students.where({ classId });
+  let classEnrollments: {
+    studentId: string;
+    classId: string;
+    rollNumber: string;
+  }[] = [];
+  if (classId) {
+    classEnrollments = await db.orm.public.StudentEnrollment.where({
+      classId,
+    }).all();
+    const legacy = await db.orm.public.Student.where({ classId })
+      .select("id")
+      .all();
+    const classStudentIds = [
+      ...new Set([
+        ...classEnrollments.map((enrollment) => enrollment.studentId),
+        ...legacy.map((student) => student.id),
+      ]),
+    ];
+    if (classStudentIds.length === 0) return [];
+    students = students.where((student) => student.id.in(classStudentIds));
+  }
 
   const roster = await students
-    .orderBy((student) => student.rollNumber.asc())
     .all();
   if (roster.length === 0) return [];
+  const enrollmentByStudentId = new Map(
+    classEnrollments.map((enrollment) => [enrollment.studentId, enrollment]),
+  );
 
   const studentIds = roster.map((student) => student.id);
   const records = await db.orm.public.MealAttendance.where({ date })
@@ -49,8 +71,12 @@ export const getDailyMealAttendance = async (
       studentCode: student.studentId,
       name: student.name,
       nameBn: student.nameBn,
-      classId: student.classId,
-      rollNumber: student.rollNumber,
+      classId:
+        enrollmentByStudentId.get(student.id)?.classId ?? student.classId,
+      rollNumber:
+        enrollmentByStudentId.get(student.id)?.rollNumber ??
+        student.rollNumber ??
+        "—",
       breakfast: statuses.breakfast ?? null,
       lunch: statuses.lunch ?? null,
       dinner: statuses.dinner ?? null,
@@ -64,7 +90,26 @@ export const saveDailyMealAttendance = (input: DailyMealAttendanceSave) =>
       isActive: true,
       residentialType: "residential",
     });
-    if (input.classId) students = students.where({ classId: input.classId });
+    if (input.classId) {
+      const enrollments = await tx.orm.public.StudentEnrollment.where({
+        classId: input.classId,
+      }).all();
+      const legacy = await tx.orm.public.Student.where({
+        classId: input.classId,
+      })
+        .select("id")
+        .all();
+      const classStudentIds = [
+        ...new Set([
+          ...enrollments.map((enrollment) => enrollment.studentId),
+          ...legacy.map((student) => student.id),
+        ]),
+      ];
+      if (classStudentIds.length === 0) {
+        throw new AppError(409, "The residential student list has changed; reload it before saving");
+      }
+      students = students.where((student) => student.id.in(classStudentIds));
+    }
     const roster = await students.select("id").all();
     const expectedStudentIds = roster.map((student) => student.id).sort();
     const submittedStudentIds = input.students
@@ -147,9 +192,16 @@ export const listMealAttendance = async ({
 }: MealAttendanceListQuery) => {
   let studentIds: string[] | undefined;
   if (classId) {
-    studentIds = (
-      await db.orm.public.Student.where({ classId }).select("id").all()
-    ).map((student) => student.id);
+    const [enrollments, legacy] = await Promise.all([
+      db.orm.public.StudentEnrollment.where({ classId }).all(),
+      db.orm.public.Student.where({ classId }).select("id").all(),
+    ]);
+    studentIds = [
+      ...new Set([
+        ...enrollments.map((enrollment) => enrollment.studentId),
+        ...legacy.map((student) => student.id),
+      ]),
+    ];
   }
   if (q) {
     const matchingStudentIds = (

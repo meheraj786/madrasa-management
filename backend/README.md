@@ -21,7 +21,7 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/students`   | Students                                                                              |
 | `/api/teachers`   | Teachers                                                                              |
 | `/api/staff`      | Staff                                                                                 |
-| `/api/classes`    | Classes; assignments at `/subjects` (batch create at `/subjects/batch`; list filters: `classId`, `subjectId`, `teacherId`). Deleting a class also deletes its students and related attendance, hostel allocations, meal attendance, fees/payments, exams/results, schedules, subject assignments, and timetable entries. |
+| `/api/classes`    | Classes; class details at `/:id/detail`; enroll an existing student with `POST /:id/enrollments`. Assignments at `/subjects` (batch create at `/subjects/batch`; list filters: `classId`, `subjectId`, `teacherId`). Students can have one enrollment per class, with a class-specific roll and admission date. Deleting a class removes its enrollments and class-owned academic records but keeps student profiles and their attendance, fees, and hostel/meal history. |
 | `/api/subjects`   | Subjects                                                                              |
 | `/api/attendance` | Student attendance at `/students`; teacher attendance at `/teachers`                  |
 | `/api/hostel`     | Rooms at `/rooms`; student allocations at `/allocations`. Active allocations require residential students, prevent duplicate active allocations per student, and enforce room capacity. |
@@ -33,5 +33,9 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/expenses`   | Expenses                                                                              |
 | `/api/library`    | Library books (title, author, category, purchase date, active/inactive copies, comments) |
 | `/api/assets`     | Madrasa assets (category, quantities by status, purchase date, storage location, comments) |
+| `/api/agendas`    | Agenda records; detail with comments at `/:id/detail`; add comments at `/:id/comments`; edit/delete a comment at `/:id/comments/:commentId` |
+| `/api/imdad`      | Imdad roster at `/students` (synchronized with student Imdad admission fields); monthly budget, received amount, receipt date, and extra-cost records at `/records` |
 | `/api/notices`    | Notices                                                                               |
 | `/api/dashboard`  | Aggregate counts for key management records                                           |
+
+Existing students' legacy `classId` and `rollNumber` values remain visible in class rosters, class-filtered attendance/meal lists, and student profiles. They are not automatically copied into `StudentEnrollment`; new class placements are stored there.

@@ -2,6 +2,8 @@ import { Router } from "express";
 import { mountCrudRoutes } from "../../common/crud.js";
 import {
   classController,
+  classDetailController,
+  classEnrollmentController,
   classListController,
   classStatsController,
   classSubjectBatchCreateController,
@@ -15,6 +17,8 @@ router.get("/subjects", classSubjectListController);
 router.post("/subjects/batch", classSubjectBatchCreateController);
 mountCrudRoutes(router, "/subjects", classSubjectController);
 router.get("/", classListController);
+router.get("/:id/detail", classDetailController);
+router.post("/:id/enrollments", classEnrollmentController);
 router.get("/:id", classController.get);
 router.post("/", classController.create);
 router.patch("/:id", classController.update);

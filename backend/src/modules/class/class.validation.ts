@@ -4,7 +4,7 @@ import { updateSchema as makeUpdateSchema } from "../../common/crud.js";
 export const classCreateSchema = z.object({
   name: z.string().trim().min(1),
   section: z.string().trim().nullable().optional(),
-  shift: z.enum(["morning", "day", "evening"]),
+  shift: z.enum(["morning", "day", "evening", "night"]),
   academicYear: z.string().trim().min(1),
 });
 export const classUpdateSchema = makeUpdateSchema(classCreateSchema);
@@ -39,6 +39,11 @@ export const classSubjectBatchCreateSchema = z
       subjectIds.add(subjectId);
     });
   });
+export const classEnrollmentCreateSchema = z.object({
+  studentId: z.uuid(),
+  rollNumber: z.string().trim().min(1),
+  admissionDate: z.coerce.date(),
+});
 export const classSubjectListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -51,6 +56,6 @@ export const classListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   q: z.string().trim().max(120).optional(),
-  shift: z.enum(["morning", "day", "evening"]).optional(),
+  shift: z.enum(["morning", "day", "evening", "night"]).optional(),
   academicYear: z.string().trim().max(30).optional(),
 });
