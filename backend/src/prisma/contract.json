@@ -72,6 +72,10 @@
       "model": "LibraryBook",
       "namespace": "public"
     },
+    "lifetime_member_collections": {
+      "model": "LifetimeMemberCollection",
+      "namespace": "public"
+    },
     "lifetime_member_contributions": {
       "model": "LifetimeMemberContribution",
       "namespace": "public"
@@ -2876,6 +2880,21 @@
               }
             },
             "relations": {
+              "collections": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "memberId"
+                  ]
+                },
+                "to": {
+                  "model": "LifetimeMemberCollection",
+                  "namespace": "public"
+                }
+              },
               "contributions": {
                 "cardinality": "1:N",
                 "on": {
@@ -2953,9 +2972,67 @@
               "table": "lifetime_members"
             }
           },
-          "LifetimeMemberContribution": {
+          "LifetimeMemberCollection": {
             "fields": {
-              "amount": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "invoiceNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "memberId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentMethod": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMethod",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "receivedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "remarks": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "totalAmount": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric@1",
@@ -2964,6 +3041,91 @@
                     "precision": 10,
                     "scale": 2
                   }
+                }
+              }
+            },
+            "relations": {
+              "contributions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "collectionId"
+                  ]
+                },
+                "to": {
+                  "model": "LifetimeMemberContribution",
+                  "namespace": "public"
+                }
+              },
+              "member": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "memberId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "LifetimeMember",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "invoiceNumber": {
+                  "column": "invoice_number"
+                },
+                "memberId": {
+                  "column": "member_id"
+                },
+                "paymentMethod": {
+                  "column": "payment_method"
+                },
+                "receivedAt": {
+                  "column": "received_at"
+                },
+                "remarks": {
+                  "column": "remarks"
+                },
+                "totalAmount": {
+                  "column": "total_amount"
+                }
+              },
+              "namespaceId": "public",
+              "table": "lifetime_member_collections"
+            }
+          },
+          "LifetimeMemberContribution": {
+            "fields": {
+              "amount": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "collectionId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
                 }
               },
               "createdAt": {
@@ -3026,6 +3188,22 @@
               }
             },
             "relations": {
+              "collection": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "collectionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "LifetimeMemberCollection",
+                  "namespace": "public"
+                }
+              },
               "member": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3047,6 +3225,9 @@
               "fields": {
                 "amount": {
                   "column": "amount"
+                },
+                "collectionId": {
+                  "column": "collection_id"
                 },
                 "createdAt": {
                   "column": "created_at"
@@ -6943,6 +7124,118 @@
               },
               "uniques": []
             },
+            "lifetime_member_collections": {
+              "checks": [
+                {
+                  "expression": "\"payment_method\" IN ('cash', 'bkash', 'nagad', 'bank')",
+                  "name": "lifetime_member_collections_payment_method_check_614ba848",
+                  "prefix": "lifetime_member_collections_payment_method_check"
+                }
+              ],
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "invoice_number": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "member_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "payment_method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMethod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "received_at": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "remarks": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "total_amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "lifetime_member_collections_member_id_idx_10d5a0e2"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "member_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lifetime_member_collections"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lifetime_members"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "member_id"
+                  ],
+                  "name": "lifetime_member_collections_member_id_idx_10d5a0e2",
+                  "prefix": "lifetime_member_collections_member_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "invoice_number"
+                  ]
+                }
+              ]
+            },
             "lifetime_member_contributions": {
               "checks": [
                 {
@@ -6955,11 +7248,16 @@
                 "amount": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
-                  "nullable": false,
+                  "nullable": true,
                   "typeParams": {
                     "precision": 10,
                     "scale": 2
                   }
+                },
+                "collection_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
                 },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -7030,9 +7328,37 @@
                     "namespaceId": "public",
                     "tableName": "lifetime_members"
                   }
+                },
+                {
+                  "index": {
+                    "name": "lifetime_member_contributions_collection_id_idx_2151ded8"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "collection_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lifetime_member_contributions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lifetime_member_collections"
+                  }
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "collection_id"
+                  ],
+                  "name": "lifetime_member_contributions_collection_id_idx_2151ded8",
+                  "prefix": "lifetime_member_contributions_collection_id_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "member_id"
@@ -9146,10 +9472,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0ef880da7feeea4924fbfba050a8e5fa7ffc764d48e07a974c2d7e87286bd9ce"
+    "storageHash": "616b488a2ab1d0148a9ad69f41d49203dd9f0460ec5d48d555681060e89c1795"
   },
   "execution": {
-    "executionHash": "635db115b41e28c4155860026592388d1e94eff3775ac290615af8d6e299c4b2",
+    "executionHash": "a887573c4d9f5700a67008660b37c34a398cdcf57f57b656d45126cd37e9731b",
     "mutations": {
       "defaults": [
         {
@@ -9419,6 +9745,17 @@
           },
           "ref": {
             "entry": "library_books",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "lifetime_member_collections",
             "field": "id",
             "namespace": "public"
           }

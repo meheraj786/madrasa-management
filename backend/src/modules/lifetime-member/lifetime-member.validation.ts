@@ -26,6 +26,7 @@ export const lifetimeMemberUpdateSchema = makeUpdateSchema(memberFieldsSchema);
 export const lifetimeMemberCollectionSchema = z.object({
   memberId: z.uuid(),
   months: z.array(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)).min(1).max(12),
+  totalAmount: z.coerce.number().positive(),
   receivedAt: z.coerce.date(),
   paymentMethod: z.enum(["cash", "bkash", "nagad", "bank"]),
   remarks: z.string().trim().nullable().optional(),

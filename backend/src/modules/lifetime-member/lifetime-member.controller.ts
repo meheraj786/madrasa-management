@@ -24,6 +24,16 @@ export const lifetimeMemberListController = async (
   res.json({ success: true, data: await lifetimeMemberService.list() });
 };
 
+export const lifetimeMemberCollectionListController = async (
+  _req: Request,
+  res: Response,
+) => {
+  res.json({
+    success: true,
+    data: await lifetimeMemberService.listCollections(),
+  });
+};
+
 export const lifetimeMemberCollectionController = async (
   req: Request,
   res: Response,

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "alterNullability.dropNotNull.lifetime_member_contributions.amount",
+    "label": "Drop NOT NULL on \"lifetime_member_contributions\".\"amount\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "amount",
+        "table": "lifetime_member_contributions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"amount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "lifetime_member_contributions",
+          "amount"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"amount\" on \"lifetime_member_contributions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"amount\"",
+        "sql": "ALTER TABLE \"public\".\"lifetime_member_contributions\" ALTER COLUMN \"amount\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"amount\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "lifetime_member_contributions",
+          "amount",
+          "YES"
+        ]
+      }
+    ]
+  }
+]

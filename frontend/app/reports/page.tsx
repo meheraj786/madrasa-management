@@ -5,7 +5,7 @@ export default function ReportsRoute() {
   return (
     <AdminShell
       title="রিপোর্ট"
-      description="দিন, সপ্তাহ, মাস বা নির্দিষ্ট সময়ের আয়-ব্যয়ের পূর্ণ হিসাব দেখুন।"
+      description="মাদরাসার জনবল, শিক্ষা কার্যক্রম, উপস্থিতি, সংগ্রহ, বেতন, ইমদাদ ও আয়-ব্যয়ের সামগ্রিক চিত্র দেখুন।"
     >
       <ReportPage />
     </AdminShell>

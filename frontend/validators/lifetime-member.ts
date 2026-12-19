@@ -27,7 +27,8 @@ export const lifetimeMemberContributionSchema = z.object({
   id: uuidSchema,
   memberId: uuidSchema,
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  amount: z.coerce.number().nonnegative(),
+  collectionId: uuidSchema.nullable().optional(),
+  amount: z.coerce.number().nonnegative().nullable(),
   receivedAt: z.union([z.iso.date(), z.iso.datetime()]),
   paymentMethod: z.enum(["cash", "bkash", "nagad", "bank"]),
   remarks: z.string().nullable(),
@@ -47,9 +48,35 @@ export const lifetimeMemberRecordSchema = lifetimeMemberCreateSchema
 export const lifetimeMemberCollectionSchema = z.object({
   memberId: uuidSchema,
   months: z.array(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)).min(1).max(12),
+  totalAmount: z.coerce.number().positive(),
   receivedAt: dateSchema,
   paymentMethod: z.enum(["cash", "bkash", "nagad", "bank"]),
   remarks: z.string().trim().nullable().optional(),
+});
+const lifetimeMemberCollectionBaseSchema = z.object({
+  id: uuidSchema,
+  invoiceNumber: z.string(),
+  memberId: uuidSchema,
+  totalAmount: z.coerce.number().nonnegative(),
+  receivedAt: recordDateSchema,
+  paymentMethod: z.enum(["cash", "bkash", "nagad", "bank"]),
+  remarks: z.string().nullable(),
+  createdAt: z.iso.datetime().optional(),
+});
+export const lifetimeMemberCollectionRecordSchema =
+  lifetimeMemberCollectionBaseSchema.extend({
+    member: z.object({
+      id: uuidSchema,
+      memberNumber: z.string(),
+      name: z.string(),
+      mobile: z.string(),
+    }),
+    contributions: z.array(lifetimeMemberContributionSchema),
+  });
+export const lifetimeMemberCollectionResultSchema = z.object({
+  collection: lifetimeMemberCollectionBaseSchema,
+  contributions: z.array(lifetimeMemberContributionSchema),
+  totalReceived: z.coerce.number(),
 });
 
 export type LifetimeMemberCreate = z.output<typeof lifetimeMemberCreateSchema>;
@@ -59,4 +86,7 @@ export type LifetimeMemberContribution = z.output<
 >;
 export type LifetimeMemberCollection = z.output<
   typeof lifetimeMemberCollectionSchema
+>;
+export type LifetimeMemberCollectionRecord = z.output<
+  typeof lifetimeMemberCollectionRecordSchema
 >;

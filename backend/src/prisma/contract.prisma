@@ -623,25 +623,46 @@ model LifetimeMember {
   referrerPhone      String?               @map("referrer_phone")
   createdAt          DateTime              @default(now()) @map("created_at")
 
+  collections   LifetimeMemberCollection[]
   contributions LifetimeMemberContribution[]
 
   @@map("lifetime_members")
 }
 
+model LifetimeMemberCollection {
+  id            Uuid          @id @onCreate(uuid())
+  invoiceNumber String        @unique @map("invoice_number")
+  memberId      Uuid          @map("member_id")
+  totalAmount   Decimal(precision: 10, scale: 2) @map("total_amount")
+  receivedAt    Date          @map("received_at")
+  paymentMethod PaymentMethod @map("payment_method")
+  remarks       String?
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  member         LifetimeMember               @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  contributions  LifetimeMemberContribution[]
+
+  @@index([memberId])
+  @@map("lifetime_member_collections")
+}
+
 model LifetimeMemberContribution {
   id            Uuid        @id @onCreate(uuid())
   memberId      Uuid        @map("member_id")
+  collectionId  Uuid?       @map("collection_id")
   month         String
-  amount        Decimal(precision: 10, scale: 2)
+  amount        Decimal(precision: 10, scale: 2)?
   receivedAt    Date        @map("received_at")
   paymentMethod PaymentMethod @map("payment_method")
   remarks       String?
   createdAt     DateTime    @default(now()) @map("created_at")
 
-  member LifetimeMember @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  member     LifetimeMember            @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  collection LifetimeMemberCollection? @relation(fields: [collectionId], references: [id], onDelete: Restrict)
 
   @@unique([memberId, month])
   @@index([memberId])
+  @@index([collectionId])
   @@map("lifetime_member_contributions")
 }
 

@@ -29,8 +29,9 @@ import {
   imdadRosterItemSchema,
   imdadStudentCreateSchema,
   lifetimeMemberCollectionSchema,
-  lifetimeMemberContributionSchema,
   lifetimeMemberCreateSchema,
+  lifetimeMemberCollectionRecordSchema,
+  lifetimeMemberCollectionResultSchema,
   lifetimeMemberRecordSchema,
   libraryBookCreateSchema,
   dailyMealAttendanceResultSchema,
@@ -256,13 +257,13 @@ export const lifetimeMembersApi = {
       "/lifetime-members/collect",
       input,
     );
-    return z
-      .object({
-        memberId: uuidSchema,
-        contributions: z.array(lifetimeMemberContributionSchema),
-        totalReceived: z.coerce.number(),
-      })
-      .parse(data.data);
+    return lifetimeMemberCollectionResultSchema.parse(data.data);
+  },
+  async listCollections() {
+    const { data } = await apiClient.get<ApiEnvelope<unknown[]>>(
+      "/lifetime-members/collections",
+    );
+    return z.array(lifetimeMemberCollectionRecordSchema).parse(data.data);
   },
 };
 export const assetsApi = resource<

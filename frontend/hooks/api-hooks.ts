@@ -356,13 +356,26 @@ export const useLifetimeMembers = () =>
     queryKey: ["api", "lifetime-members"],
     queryFn: lifetimeMembersApi.list,
   });
+export const useLifetimeMemberCollections = () =>
+  useQuery({
+    queryKey: ["api", "lifetime-members", "collections"],
+    queryFn: lifetimeMembersApi.listCollections,
+  });
+const invalidateLifetimeMemberData = (
+  queryClient: ReturnType<typeof useQueryClient>,
+) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+    queryClient.invalidateQueries({
+      queryKey: ["api", "lifetime-members", "collections"],
+    }),
+  ]);
 export const lifetimeMemberHooks = {
   useCreate: () => {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: lifetimeMembersApi.create,
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+      onSuccess: () => invalidateLifetimeMemberData(queryClient),
     });
   },
   useUpdate: () => {
@@ -370,24 +383,21 @@ export const lifetimeMemberHooks = {
     return useMutation({
       mutationFn: ({ id, data }: { id: string; data: Parameters<typeof lifetimeMembersApi.update>[1] }) =>
         lifetimeMembersApi.update(id, data),
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+      onSuccess: () => invalidateLifetimeMemberData(queryClient),
     });
   },
   useDelete: () => {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: lifetimeMembersApi.remove,
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+      onSuccess: () => invalidateLifetimeMemberData(queryClient),
     });
   },
   useCollect: () => {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: lifetimeMembersApi.collect,
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+      onSuccess: () => invalidateLifetimeMemberData(queryClient),
     });
   },
 };

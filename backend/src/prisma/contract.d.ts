@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0ef880da7feeea4924fbfba050a8e5fa7ffc764d48e07a974c2d7e87286bd9ce'>;
+  StorageHashBase<'616b488a2ab1d0148a9ad69f41d49203dd9f0460ec5d48d555681060e89c1795'>;
 export type ExecutionHash =
-  ExecutionHashBase<'635db115b41e28c4155860026592388d1e94eff3775ac290615af8d6e299c4b2'>;
+  ExecutionHashBase<'a887573c4d9f5700a67008660b37c34a398cdcf57f57b656d45126cd37e9731b'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -353,6 +353,12 @@ type FieldTypeOverrides = {
           readonly input: 'monthly' | 'yearly';
         };
       };
+      readonly LifetimeMemberCollection: {
+        readonly paymentMethod: {
+          readonly output: 'cash' | 'bkash' | 'nagad' | 'bank';
+          readonly input: 'cash' | 'bkash' | 'nagad' | 'bank';
+        };
+      };
       readonly LifetimeMemberContribution: {
         readonly paymentMethod: {
           readonly output: 'cash' | 'bkash' | 'nagad' | 'bank';
@@ -551,6 +557,12 @@ type ColumnTypeOverrides = {
       readonly fee_type: {
         readonly output: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
         readonly input: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
+      };
+    };
+    readonly lifetime_member_collections: {
+      readonly payment_method: {
+        readonly output: 'cash' | 'bkash' | 'nagad' | 'bank';
+        readonly input: 'cash' | 'bkash' | 'nagad' | 'bank';
       };
     };
     readonly lifetime_member_contributions: {
@@ -928,11 +940,26 @@ export namespace Models {
     presentAddress: FieldOutputTypes['public']['LifetimeMember']['presentAddress'];
     referrerName: FieldOutputTypes['public']['LifetimeMember']['referrerName'];
     referrerPhone: FieldOutputTypes['public']['LifetimeMember']['referrerPhone'];
+    collections: public_LifetimeMemberCollection[];
     contributions: public_LifetimeMemberContribution[];
-    readonly [RelationKeys]?: 'contributions';
+    readonly [RelationKeys]?: 'collections' | 'contributions';
+  };
+  export type public_LifetimeMemberCollection = {
+    createdAt: FieldOutputTypes['public']['LifetimeMemberCollection']['createdAt'];
+    id: FieldOutputTypes['public']['LifetimeMemberCollection']['id'];
+    invoiceNumber: FieldOutputTypes['public']['LifetimeMemberCollection']['invoiceNumber'];
+    memberId: FieldOutputTypes['public']['LifetimeMemberCollection']['memberId'];
+    paymentMethod: FieldOutputTypes['public']['LifetimeMemberCollection']['paymentMethod'];
+    receivedAt: FieldOutputTypes['public']['LifetimeMemberCollection']['receivedAt'];
+    remarks: FieldOutputTypes['public']['LifetimeMemberCollection']['remarks'];
+    totalAmount: FieldOutputTypes['public']['LifetimeMemberCollection']['totalAmount'];
+    contributions: public_LifetimeMemberContribution[];
+    member: public_LifetimeMember;
+    readonly [RelationKeys]?: 'contributions' | 'member';
   };
   export type public_LifetimeMemberContribution = {
     amount: FieldOutputTypes['public']['LifetimeMemberContribution']['amount'];
+    collectionId: FieldOutputTypes['public']['LifetimeMemberContribution']['collectionId'];
     createdAt: FieldOutputTypes['public']['LifetimeMemberContribution']['createdAt'];
     id: FieldOutputTypes['public']['LifetimeMemberContribution']['id'];
     memberId: FieldOutputTypes['public']['LifetimeMemberContribution']['memberId'];
@@ -940,8 +967,9 @@ export namespace Models {
     paymentMethod: FieldOutputTypes['public']['LifetimeMemberContribution']['paymentMethod'];
     receivedAt: FieldOutputTypes['public']['LifetimeMemberContribution']['receivedAt'];
     remarks: FieldOutputTypes['public']['LifetimeMemberContribution']['remarks'];
+    collection: public_LifetimeMemberCollection | null;
     member: public_LifetimeMember;
-    readonly [RelationKeys]?: 'member';
+    readonly [RelationKeys]?: 'collection' | 'member';
   };
   export type public_MealAttendance = {
     createdAt: FieldOutputTypes['public']['MealAttendance']['createdAt'];
@@ -1181,6 +1209,7 @@ export declare const models: {
     ImdadStudent: Models.public_ImdadStudent;
     LibraryBook: Models.public_LibraryBook;
     LifetimeMember: Models.public_LifetimeMember;
+    LifetimeMemberCollection: Models.public_LifetimeMemberCollection;
     LifetimeMemberContribution: Models.public_LifetimeMemberContribution;
     MealAttendance: Models.public_MealAttendance;
     MealPlan: Models.public_MealPlan;
@@ -2557,13 +2586,98 @@ type ContractBase = Omit<
               ];
               foreignKeys: readonly [];
             };
+            readonly lifetime_member_collections: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly invoice_number: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly member_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly payment_method: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly received_at: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly remarks: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly total_amount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['invoice_number'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'lifetime_member_collections_member_id_idx_10d5a0e2';
+                  readonly prefix: 'lifetime_member_collections_member_id_idx';
+                  readonly columns: readonly ['member_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lifetime_member_collections';
+                    readonly columns: readonly ['member_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lifetime_members';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly lifetime_member_contributions: {
               columns: {
                 readonly amount: {
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly collection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly created_at: {
@@ -2615,6 +2729,12 @@ type ContractBase = Omit<
               uniques: readonly [{ readonly columns: readonly ['member_id', 'month'] }];
               indexes: readonly [
                 {
+                  readonly name: 'lifetime_member_contributions_collection_id_idx_2151ded8';
+                  readonly prefix: 'lifetime_member_contributions_collection_id_idx';
+                  readonly columns: readonly ['collection_id'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'lifetime_member_contributions_member_id_idx_10d5a0e2';
                   readonly prefix: 'lifetime_member_contributions_member_id_idx';
                   readonly columns: readonly ['member_id'];
@@ -2631,6 +2751,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'lifetime_members';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lifetime_member_contributions';
+                    readonly columns: readonly ['collection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lifetime_member_collections';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4253,6 +4385,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'LibraryBook';
     };
+    readonly lifetime_member_collections: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LifetimeMemberCollection';
+    };
     readonly lifetime_member_contributions: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'LifetimeMemberContribution';
@@ -5676,6 +5812,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly collections: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LifetimeMemberCollection';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['memberId'];
+                };
+              };
               readonly contributions: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5713,15 +5860,102 @@ type ContractBase = Omit<
               };
             };
           };
-          readonly LifetimeMemberContribution: {
+          readonly LifetimeMemberCollection: {
             readonly fields: {
-              readonly amount: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly invoiceNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly memberId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly paymentMethod: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly receivedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly remarks: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly totalAmount: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric@1';
                   readonly typeParams: { readonly precision: 10; readonly scale: 2 };
                 };
+              };
+            };
+            readonly relations: {
+              readonly contributions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LifetimeMemberContribution';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['collectionId'];
+                };
+              };
+              readonly member: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LifetimeMember';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['memberId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'lifetime_member_collections';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly invoiceNumber: { readonly column: 'invoice_number' };
+                readonly memberId: { readonly column: 'member_id' };
+                readonly paymentMethod: { readonly column: 'payment_method' };
+                readonly receivedAt: { readonly column: 'received_at' };
+                readonly remarks: { readonly column: 'remarks' };
+                readonly totalAmount: { readonly column: 'total_amount' };
+              };
+            };
+          };
+          readonly LifetimeMemberContribution: {
+            readonly fields: {
+              readonly amount: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly collectionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -5757,6 +5991,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly collection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LifetimeMemberCollection';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['collectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly member: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5775,6 +6021,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly amount: { readonly column: 'amount' };
+                readonly collectionId: { readonly column: 'collection_id' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly id: { readonly column: 'id' };
                 readonly memberId: { readonly column: 'member_id' };
@@ -7700,6 +7947,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'library_books';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'lifetime_member_collections';
             readonly field: 'id';
             readonly namespace: 'public';
           };

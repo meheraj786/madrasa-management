@@ -60,30 +60,54 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const navigation = [
-  { title: "ড্যাশবোর্ড", href: "/dashboard", icon: LayoutDashboard },
-    { title: "রিপোর্ট", href: "/reports", icon: ChartNoAxesCombined },
-  { title: "ছাত্র ব্যবস্থাপনা", href: "/students", icon: GraduationCap },
-  { title: "শিক্ষক মণ্ডলী", href: "/teachers", icon: BookOpen },
-  { title: "স্টাফ ও কর্মচারী", href: "/staff", icon: UsersRound },
-  { title: "ক্লাস ও বিষয়", href: "/classes", icon: BookOpen },
-  { title: "বিষয় তালিকা", href: "/subjects", icon: BookOpen },
-  { title: "লাইব্রেরি", href: "/library", icon: Library },
-  { title: "হাজিরা ও উপস্থিতি", href: "/attendance", icon: ClipboardCheck },
-  { title: "আবাসিক / হোস্টেল", href: "/hostel", icon: House },
-  { title: "খাবার ব্যবস্থাপনা", href: "/meals", icon: Utensils },
-  { title: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
-  { title: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
-  { title: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
-  { title: "বেতন ব্যবস্থাপনা", href: "/salaries", icon: Banknote },
-  { title: "সম্পদ ব্যবস্থাপনা", href: "/assets", icon: Boxes },
-
-  { title: "পরীক্ষা ও ফলাফল", href: "/exams", icon: ClipboardCheck },
-  { title: "রুটিন / সময়সূচি", href: "/routines", icon: CalendarDays },
-  { title: "নোটিশ বোর্ড", href: "/notices", icon: Bell },
-  { title: "Agenda", href: "/agendas", icon: CalendarClock },
-  { title: "ইমদাদী তলাবা", href: "/imdad", icon: HandCoins },
-  { title: "আজীবন সদস্য", href: "/lifetime-members", icon: UsersRound },
+const navigationGroups = [
+  {
+    title: "Dashboard & Overview",
+    items: [
+      { title: "ড্যাশবোর্ড", href: "/dashboard", icon: LayoutDashboard },
+      { title: "রিপোর্ট", href: "/reports", icon: ChartNoAxesCombined },
+    ],
+  },
+  {
+    title: "Academic Management",
+    items: [
+      { title: "ছাত্র ব্যবস্থাপনা", href: "/students", icon: GraduationCap },
+      { title: "শিক্ষক মণ্ডলী", href: "/teachers", icon: BookOpen },
+      { title: "স্টাফ ও কর্মচারী", href: "/staff", icon: UsersRound },
+      { title: "ক্লাস ও বিষয়", href: "/classes", icon: BookOpen },
+      { title: "বিষয় তালিকা", href: "/subjects", icon: BookOpen },
+      { title: "রুটিন / সময়সূচি", href: "/routines", icon: CalendarDays },
+      { title: "পরীক্ষা ও ফলাফল", href: "/exams", icon: ClipboardCheck },
+      { title: "লাইব্রেরি", href: "/library", icon: Library },
+    ],
+  },
+  {
+    title: "Student Activities",
+    items: [
+      { title: "হাজিরা ও উপস্থিতি", href: "/attendance", icon: ClipboardCheck },
+      { title: "আবাসিক / হোস্টেল", href: "/hostel", icon: House },
+      { title: "খাবার ব্যবস্থাপনা", href: "/meals", icon: Utensils },
+    ],
+  },
+  {
+    title: "Financial Management",
+    items: [
+      { title: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
+      { title: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
+      { title: "বেতন ব্যবস্থাপনা", href: "/salaries", icon: Banknote },
+      { title: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
+      { title: "ইমদাদী তলাবা", href: "/imdad", icon: HandCoins },
+      { title: "আজীবন সদস্য", href: "/lifetime-members", icon: UsersRound },
+    ],
+  },
+  {
+    title: "Administration",
+    items: [
+      { title: "সম্পদ ব্যবস্থাপনা", href: "/assets", icon: Boxes },
+      { title: "নোটিশ বোর্ড", href: "/notices", icon: Bell },
+      { title: "Agenda", href: "/agendas", icon: CalendarClock },
+    ],
+  },
 ];
 
 const subscribe = () => () => {};
@@ -126,23 +150,32 @@ export function AdminNavigation({
 }) {
   return (
     <nav className="space-y-1" aria-label="প্রধান নেভিগেশন">
-      {navigation.map(({ title, href, icon: Icon }) => {
-        const active =
-          pathname === href ||
-          (href !== "/dashboard" && pathname.startsWith(`${href}/`));
-        return (
-          <Link
-            key={title}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors ${active ? "bg-primary font-semibold text-primary-foreground shadow-sm" : "text-emerald-950/75 hover:bg-white/70 hover:text-primary"}`}
-          >
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{title}</span>
-          </Link>
-        );
-      })}
+      {navigationGroups.map(({ title: groupTitle, items }, index) => (
+        <section key={groupTitle} className={index === 0 ? "" : "pt-3"}>
+          <h2 className="mb-1 px-2.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-900/50">
+            {groupTitle}
+          </h2>
+          <div className="space-y-1">
+            {items.map(({ title, href, icon: Icon }) => {
+              const active =
+                pathname === href ||
+                (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+              return (
+                <Link
+                  key={title}
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors ${active ? "bg-primary font-semibold text-primary-foreground shadow-sm" : "text-emerald-950/75 hover:bg-white/70 hover:text-primary"}`}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{title}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </nav>
   );
 }

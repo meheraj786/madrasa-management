@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createCrudService } from "../../common/crud.js";
 import { AppError } from "../../middlewares/errorHandler.js";
 import { db } from "../../prisma/db.js";
@@ -28,17 +29,6 @@ const dhakaDate = (date: Date) => {
     parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}`;
 };
-const parseMonth = (month: string) => {
-  const [year, value] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, value - 1, 1));
-};
-const centsForMonth = (annualMinimum: number, month: string) => {
-  const cents = Math.round(annualMinimum * 100);
-  const baseCents = Math.floor(cents / 12);
-  const remainderCents = cents % 12;
-  const monthIndex = parseMonth(month).getUTCMonth();
-  return (baseCents + (monthIndex < remainderCents ? 1 : 0)) / 100;
-};
 const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
 const dateValue = (value: Date | string) =>
   value instanceof Date ? dateOnly(value) : value.slice(0, 10);
@@ -63,6 +53,17 @@ export const lifetimeMemberService = {
         contributions.orderBy((record) => record.month.asc()),
       )
       .orderBy((member) => member.memberNumber.asc())
+      .all();
+  },
+  async listCollections() {
+    return db.orm.public.LifetimeMemberCollection
+      .include("member", (member) =>
+        member.select("id", "memberNumber", "name", "mobile"),
+      )
+      .include("contributions", (contributions) =>
+        contributions.orderBy((record) => record.month.asc()),
+      )
+      .orderBy((collection) => collection.receivedAt.desc())
       .all();
   },
   async update(id: string, rawInput: Record<string, unknown>) {
@@ -122,7 +123,7 @@ const createContributions = async (
   if (dateOnly(input.receivedAt) > today) {
     throw new AppError(400, "Contribution date cannot be in the future");
   }
-  const todayMonth = today.slice(0, 7);
+  const maximumContributionMonth = `${Number(today.slice(0, 4)) + 1}-12`;
   const startMonth = getMemberStartMonth(member);
   const duplicateMonths = new Set(
     (
@@ -134,7 +135,7 @@ const createContributions = async (
   const invalidMonth = input.months.find(
     (month) =>
       month < startMonth ||
-      month > todayMonth ||
+      month > maximumContributionMonth ||
       duplicateMonths.has(month),
   );
   if (invalidMonth) {
@@ -144,15 +145,22 @@ const createContributions = async (
     );
   }
 
+  const collection = await tx.orm.public.LifetimeMemberCollection.create({
+    invoiceNumber: `LM-${dateOnly(input.receivedAt).replaceAll("-", "")}-${randomUUID().toUpperCase()}`,
+    memberId: input.memberId,
+    totalAmount: paymentAmount(input.totalAmount),
+    receivedAt: dateOnly(input.receivedAt),
+    paymentMethod: input.paymentMethod,
+    remarks: input.remarks ?? null,
+  });
   const contributions = [];
   for (const month of input.months) {
     contributions.push(
       await tx.orm.public.LifetimeMemberContribution.create({
         memberId: input.memberId,
+        collectionId: collection.id,
         month,
-        amount: paymentAmount(
-          centsForMonth(Number(member.annualMinimum), month),
-        ),
+        amount: null,
         receivedAt: dateOnly(input.receivedAt),
         paymentMethod: input.paymentMethod,
         remarks: input.remarks ?? null,
@@ -160,13 +168,8 @@ const createContributions = async (
     );
   }
   return {
-    memberId: input.memberId,
+    collection,
     contributions,
-    totalReceived: paymentAmount(
-      contributions.reduce(
-        (sum, contribution) => sum + Number(contribution.amount),
-        0,
-      ),
-    ),
+    totalReceived: paymentAmount(input.totalAmount),
   };
 };
