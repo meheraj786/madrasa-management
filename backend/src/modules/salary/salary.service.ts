@@ -101,7 +101,7 @@ export const createSalary = (input: SalaryCreate) =>
       totalPaid: amount(totals.totalPaid),
       balance: amount(totals.balance),
       paymentMethod: input.paymentMethod,
-      voucherNumber: input.voucherNumber,
+      voucherNumber: input.voucherNumber?.trim() || null,
       remarks: input.remarks ?? null,
     });
   });
@@ -168,7 +168,7 @@ export const updateSalary = (id: string, input: SalaryUpdate) =>
       totalPaid: amount(totals.totalPaid),
       balance: amount(totals.balance),
       paymentMethod: merged.paymentMethod,
-      voucherNumber: merged.voucherNumber,
+      voucherNumber: merged.voucherNumber?.trim() || null,
       remarks: merged.remarks ?? null,
     });
     return getSalary(id);

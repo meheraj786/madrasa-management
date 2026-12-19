@@ -48,8 +48,22 @@ export const classDetailSchema = z.object({
       subject: z.object({
         id: uuidSchema,
         name: z.string(),
-        code: z.string(),
-        type: z.enum(["general", "islamic", "hifz"]),
+        code: z.string().nullable(),
+        type: z.enum([
+          "general",
+          "islamic",
+          "hifz",
+          "quran",
+          "akaid",
+          "masayel",
+          "sirat",
+          "ferake_batila",
+          "dua",
+          "bishoy_vittik_taleem",
+          "tajbid_mashk",
+          "darse_quran",
+          "bishoy_vittik_muhajra",
+        ]),
       }),
       teacher: z.object({
         id: uuidSchema,
@@ -81,7 +95,7 @@ export const classDetailSchema = z.object({
       subject: z.object({
         id: uuidSchema,
         name: z.string(),
-        code: z.string(),
+        code: z.string().nullable(),
       }),
       teacher: z.object({
         id: uuidSchema,
@@ -121,7 +135,7 @@ export const classDetailSchema = z.object({
           subject: z.object({
             id: uuidSchema,
             name: z.string(),
-            code: z.string(),
+            code: z.string().nullable(),
           }),
         }),
       ),
@@ -140,7 +154,7 @@ export const classDetailSchema = z.object({
       subject: z.object({
         id: uuidSchema,
         name: z.string(),
-        code: z.string(),
+        code: z.string().nullable(),
       }),
     }),
   ),
@@ -148,8 +162,26 @@ export const classDetailSchema = z.object({
 
 export const subjectCreateSchema = z.object({
   name: z.string().trim().min(1),
-  code: z.string().trim().min(1),
-  type: z.enum(["general", "islamic", "hifz"]),
+  code: z.preprocess(
+    (value) =>
+      typeof value === "string" && value.trim() === "" ? null : value,
+    z.string().trim().min(1).nullable().optional(),
+  ),
+  type: z.enum([
+    "general",
+    "islamic",
+    "hifz",
+    "quran",
+    "akaid",
+    "masayel",
+    "sirat",
+    "ferake_batila",
+    "dua",
+    "bishoy_vittik_taleem",
+    "tajbid_mashk",
+    "darse_quran",
+    "bishoy_vittik_muhajra",
+  ]),
 });
 export const subjectUpdateSchema = subjectCreateSchema
   .partial()

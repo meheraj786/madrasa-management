@@ -28,6 +28,10 @@ import {
   imdadMonthlyRecordSchema,
   imdadRosterItemSchema,
   imdadStudentCreateSchema,
+  lifetimeMemberCollectionSchema,
+  lifetimeMemberContributionSchema,
+  lifetimeMemberCreateSchema,
+  lifetimeMemberRecordSchema,
   libraryBookCreateSchema,
   dailyMealAttendanceResultSchema,
   dailyMealAttendanceSaveSchema,
@@ -221,6 +225,46 @@ export const donationsApi = resource<
   CreateOf<typeof donationCreateSchema>,
   UpdateOf<typeof import("@/validators").donationUpdateSchema>
 >("/donations");
+export const lifetimeMembersApi = {
+  async list() {
+    const { data } =
+      await apiClient.get<ApiEnvelope<unknown[]>>("/lifetime-members");
+    return z.array(lifetimeMemberRecordSchema).parse(data.data);
+  },
+  async create(input: CreateOf<typeof lifetimeMemberCreateSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/lifetime-members",
+      input,
+    );
+    return data.data;
+  },
+  async update(
+    id: string,
+    input: UpdateOf<typeof import("@/validators").lifetimeMemberUpdateSchema>,
+  ) {
+    const { data } = await apiClient.patch<ApiEnvelope<unknown>>(
+      `/lifetime-members/${id}`,
+      input,
+    );
+    return data.data;
+  },
+  async remove(id: string) {
+    await apiClient.delete(`/lifetime-members/${id}`);
+  },
+  async collect(input: CreateOf<typeof lifetimeMemberCollectionSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/lifetime-members/collect",
+      input,
+    );
+    return z
+      .object({
+        memberId: uuidSchema,
+        contributions: z.array(lifetimeMemberContributionSchema),
+        totalReceived: z.coerce.number(),
+      })
+      .parse(data.data);
+  },
+};
 export const assetsApi = resource<
   CreateOf<typeof assetCreateSchema>,
   UpdateOf<typeof import("@/validators").assetUpdateSchema>

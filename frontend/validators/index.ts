@@ -11,6 +11,7 @@ export * from "./health";
 export * from "./hostel";
 export * from "./imdad";
 export * from "./library";
+export * from "./lifetime-member";
 export * from "./meal";
 export * from "./notice";
 export * from "./routine";

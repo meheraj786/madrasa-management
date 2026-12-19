@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'9b9ddff7e4bcd04546204cc060004993d746d9de74816c1f87ae3dd3eaac2961'>;
+  StorageHashBase<'0ef880da7feeea4924fbfba050a8e5fa7ffc764d48e07a974c2d7e87286bd9ce'>;
 export type ExecutionHash =
-  ExecutionHashBase<'24a15adcfc129c77bfe73a1a2254dd6e327eff64ec9a03ccb6774dd964eb458e'>;
+  ExecutionHashBase<'635db115b41e28c4155860026592388d1e94eff3775ac290615af8d6e299c4b2'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -299,8 +299,36 @@ type FieldTypeOverrides = {
       };
       readonly Expense: {
         readonly category: {
-          readonly output: 'salary' | 'food' | 'utility' | 'maintenance' | 'office' | 'other';
-          readonly input: 'salary' | 'food' | 'utility' | 'maintenance' | 'office' | 'other';
+          readonly output:
+            | 'salary'
+            | 'food'
+            | 'utility'
+            | 'maintenance'
+            | 'office'
+            | 'other'
+            | 'matbakh'
+            | 'abashon'
+            | 'owajifa'
+            | 'shikkha_unnoyon'
+            | 'onushthan'
+            | 'procharona'
+            | 'appayon'
+            | 'jatayat';
+          readonly input:
+            | 'salary'
+            | 'food'
+            | 'utility'
+            | 'maintenance'
+            | 'office'
+            | 'other'
+            | 'matbakh'
+            | 'abashon'
+            | 'owajifa'
+            | 'shikkha_unnoyon'
+            | 'onushthan'
+            | 'procharona'
+            | 'appayon'
+            | 'jatayat';
         };
       };
       readonly FeePayment: {
@@ -313,6 +341,22 @@ type FieldTypeOverrides = {
         readonly feeType: {
           readonly output: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
           readonly input: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
+        };
+      };
+      readonly LifetimeMember: {
+        readonly memberType: {
+          readonly output: 'ansari' | 'badri';
+          readonly input: 'ansari' | 'badri';
+        };
+        readonly paymentFrequency: {
+          readonly output: 'monthly' | 'yearly';
+          readonly input: 'monthly' | 'yearly';
+        };
+      };
+      readonly LifetimeMemberContribution: {
+        readonly paymentMethod: {
+          readonly output: 'cash' | 'bkash' | 'nagad' | 'bank';
+          readonly input: 'cash' | 'bkash' | 'nagad' | 'bank';
         };
       };
       readonly MealAttendance: {
@@ -376,8 +420,34 @@ type FieldTypeOverrides = {
       };
       readonly Subject: {
         readonly type: {
-          readonly output: 'general' | 'islamic' | 'hifz';
-          readonly input: 'general' | 'islamic' | 'hifz';
+          readonly output:
+            | 'general'
+            | 'islamic'
+            | 'hifz'
+            | 'quran'
+            | 'akaid'
+            | 'masayel'
+            | 'sirat'
+            | 'ferake_batila'
+            | 'dua'
+            | 'bishoy_vittik_taleem'
+            | 'tajbid_mashk'
+            | 'darse_quran'
+            | 'bishoy_vittik_muhajra';
+          readonly input:
+            | 'general'
+            | 'islamic'
+            | 'hifz'
+            | 'quran'
+            | 'akaid'
+            | 'masayel'
+            | 'sirat'
+            | 'ferake_batila'
+            | 'dua'
+            | 'bishoy_vittik_taleem'
+            | 'tajbid_mashk'
+            | 'darse_quran'
+            | 'bishoy_vittik_muhajra';
         };
       };
       readonly TeacherAttendance: {
@@ -439,8 +509,36 @@ type ColumnTypeOverrides = {
     };
     readonly expenses: {
       readonly category: {
-        readonly output: 'salary' | 'food' | 'utility' | 'maintenance' | 'office' | 'other';
-        readonly input: 'salary' | 'food' | 'utility' | 'maintenance' | 'office' | 'other';
+        readonly output:
+          | 'salary'
+          | 'food'
+          | 'utility'
+          | 'maintenance'
+          | 'office'
+          | 'other'
+          | 'matbakh'
+          | 'abashon'
+          | 'owajifa'
+          | 'shikkha_unnoyon'
+          | 'onushthan'
+          | 'procharona'
+          | 'appayon'
+          | 'jatayat';
+        readonly input:
+          | 'salary'
+          | 'food'
+          | 'utility'
+          | 'maintenance'
+          | 'office'
+          | 'other'
+          | 'matbakh'
+          | 'abashon'
+          | 'owajifa'
+          | 'shikkha_unnoyon'
+          | 'onushthan'
+          | 'procharona'
+          | 'appayon'
+          | 'jatayat';
       };
     };
     readonly fee_payments: {
@@ -453,6 +551,22 @@ type ColumnTypeOverrides = {
       readonly fee_type: {
         readonly output: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
         readonly input: 'admission' | 'monthly' | 'hostel' | 'exam' | 'other';
+      };
+    };
+    readonly lifetime_member_contributions: {
+      readonly payment_method: {
+        readonly output: 'cash' | 'bkash' | 'nagad' | 'bank';
+        readonly input: 'cash' | 'bkash' | 'nagad' | 'bank';
+      };
+    };
+    readonly lifetime_members: {
+      readonly member_type: {
+        readonly output: 'ansari' | 'badri';
+        readonly input: 'ansari' | 'badri';
+      };
+      readonly payment_frequency: {
+        readonly output: 'monthly' | 'yearly';
+        readonly input: 'monthly' | 'yearly';
       };
     };
     readonly meal_attendance: {
@@ -516,8 +630,34 @@ type ColumnTypeOverrides = {
     };
     readonly subjects: {
       readonly type: {
-        readonly output: 'general' | 'islamic' | 'hifz';
-        readonly input: 'general' | 'islamic' | 'hifz';
+        readonly output:
+          | 'general'
+          | 'islamic'
+          | 'hifz'
+          | 'quran'
+          | 'akaid'
+          | 'masayel'
+          | 'sirat'
+          | 'ferake_batila'
+          | 'dua'
+          | 'bishoy_vittik_taleem'
+          | 'tajbid_mashk'
+          | 'darse_quran'
+          | 'bishoy_vittik_muhajra';
+        readonly input:
+          | 'general'
+          | 'islamic'
+          | 'hifz'
+          | 'quran'
+          | 'akaid'
+          | 'masayel'
+          | 'sirat'
+          | 'ferake_batila'
+          | 'dua'
+          | 'bishoy_vittik_taleem'
+          | 'tajbid_mashk'
+          | 'darse_quran'
+          | 'bishoy_vittik_muhajra';
       };
     };
     readonly teacher_attendance: {
@@ -640,6 +780,7 @@ export namespace Models {
     donorPhone: FieldOutputTypes['public']['Donation']['donorPhone'];
     id: FieldOutputTypes['public']['Donation']['id'];
     paymentMethod: FieldOutputTypes['public']['Donation']['paymentMethod'];
+    receiptBookNumber: FieldOutputTypes['public']['Donation']['receiptBookNumber'];
     receivedAt: FieldOutputTypes['public']['Donation']['receivedAt'];
     remarks: FieldOutputTypes['public']['Donation']['remarks'];
     readonly [RelationKeys]?: never;
@@ -691,6 +832,8 @@ export namespace Models {
     expenseDate: FieldOutputTypes['public']['Expense']['expenseDate'];
     id: FieldOutputTypes['public']['Expense']['id'];
     paymentMethod: FieldOutputTypes['public']['Expense']['paymentMethod'];
+    quantity: FieldOutputTypes['public']['Expense']['quantity'];
+    rate: FieldOutputTypes['public']['Expense']['rate'];
     remarks: FieldOutputTypes['public']['Expense']['remarks'];
     salaryMonth: FieldOutputTypes['public']['Expense']['salaryMonth'];
     teacherId: FieldOutputTypes['public']['Expense']['teacherId'];
@@ -765,6 +908,40 @@ export namespace Models {
     purchaseDate: FieldOutputTypes['public']['LibraryBook']['purchaseDate'];
     title: FieldOutputTypes['public']['LibraryBook']['title'];
     readonly [RelationKeys]?: never;
+  };
+  export type public_LifetimeMember = {
+    age: FieldOutputTypes['public']['LifetimeMember']['age'];
+    annualMinimum: FieldOutputTypes['public']['LifetimeMember']['annualMinimum'];
+    countFromJanuary: FieldOutputTypes['public']['LifetimeMember']['countFromJanuary'];
+    createdAt: FieldOutputTypes['public']['LifetimeMember']['createdAt'];
+    email: FieldOutputTypes['public']['LifetimeMember']['email'];
+    fatherOrHusband: FieldOutputTypes['public']['LifetimeMember']['fatherOrHusband'];
+    id: FieldOutputTypes['public']['LifetimeMember']['id'];
+    joiningDate: FieldOutputTypes['public']['LifetimeMember']['joiningDate'];
+    memberNumber: FieldOutputTypes['public']['LifetimeMember']['memberNumber'];
+    memberType: FieldOutputTypes['public']['LifetimeMember']['memberType'];
+    mobile: FieldOutputTypes['public']['LifetimeMember']['mobile'];
+    name: FieldOutputTypes['public']['LifetimeMember']['name'];
+    occupation: FieldOutputTypes['public']['LifetimeMember']['occupation'];
+    paymentFrequency: FieldOutputTypes['public']['LifetimeMember']['paymentFrequency'];
+    permanentAddress: FieldOutputTypes['public']['LifetimeMember']['permanentAddress'];
+    presentAddress: FieldOutputTypes['public']['LifetimeMember']['presentAddress'];
+    referrerName: FieldOutputTypes['public']['LifetimeMember']['referrerName'];
+    referrerPhone: FieldOutputTypes['public']['LifetimeMember']['referrerPhone'];
+    contributions: public_LifetimeMemberContribution[];
+    readonly [RelationKeys]?: 'contributions';
+  };
+  export type public_LifetimeMemberContribution = {
+    amount: FieldOutputTypes['public']['LifetimeMemberContribution']['amount'];
+    createdAt: FieldOutputTypes['public']['LifetimeMemberContribution']['createdAt'];
+    id: FieldOutputTypes['public']['LifetimeMemberContribution']['id'];
+    memberId: FieldOutputTypes['public']['LifetimeMemberContribution']['memberId'];
+    month: FieldOutputTypes['public']['LifetimeMemberContribution']['month'];
+    paymentMethod: FieldOutputTypes['public']['LifetimeMemberContribution']['paymentMethod'];
+    receivedAt: FieldOutputTypes['public']['LifetimeMemberContribution']['receivedAt'];
+    remarks: FieldOutputTypes['public']['LifetimeMemberContribution']['remarks'];
+    member: public_LifetimeMember;
+    readonly [RelationKeys]?: 'member';
   };
   export type public_MealAttendance = {
     createdAt: FieldOutputTypes['public']['MealAttendance']['createdAt'];
@@ -1003,6 +1180,8 @@ export declare const models: {
     ImdadMonthlyRecord: Models.public_ImdadMonthlyRecord;
     ImdadStudent: Models.public_ImdadStudent;
     LibraryBook: Models.public_LibraryBook;
+    LifetimeMember: Models.public_LifetimeMember;
+    LifetimeMemberContribution: Models.public_LifetimeMemberContribution;
     MealAttendance: Models.public_MealAttendance;
     MealPlan: Models.public_MealPlan;
     Notice: Models.public_Notice;
@@ -1517,6 +1696,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly receipt_book_number: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly received_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1874,6 +2059,20 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly quantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly rate: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 4 };
+                  readonly many: false;
+                };
                 readonly remarks: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1895,7 +2094,7 @@ type ContractBase = Omit<
                 readonly title: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -2358,6 +2557,208 @@ type ContractBase = Omit<
               ];
               foreignKeys: readonly [];
             };
+            readonly lifetime_member_contributions: {
+              columns: {
+                readonly amount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly member_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly month: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly payment_method: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly received_at: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly remarks: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['member_id', 'month'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'lifetime_member_contributions_member_id_idx_10d5a0e2';
+                  readonly prefix: 'lifetime_member_contributions_member_id_idx';
+                  readonly columns: readonly ['member_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lifetime_member_contributions';
+                    readonly columns: readonly ['member_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'lifetime_members';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly lifetime_members: {
+              columns: {
+                readonly age: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly annual_minimum: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly count_from_january: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly email: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly father_or_husband: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly joining_date: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly member_number: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly member_type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly mobile: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly occupation: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly payment_frequency: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly permanent_address: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly present_address: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly referrer_name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly referrer_phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['member_number'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly meal_attendance: {
               columns: {
                 readonly created_at: {
@@ -2687,7 +3088,7 @@ type ContractBase = Omit<
                 readonly voucher_number: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -3369,7 +3770,7 @@ type ContractBase = Omit<
                 readonly code: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly created_at: {
@@ -3682,6 +4083,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['present', 'absent', 'leave'];
             };
+            readonly ContributionFrequency: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['monthly', 'yearly'];
+            };
             readonly DayOfWeek: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -3714,6 +4119,14 @@ type ContractBase = Omit<
                 'maintenance',
                 'office',
                 'other',
+                'matbakh',
+                'abashon',
+                'owajifa',
+                'shikkha_unnoyon',
+                'onushthan',
+                'procharona',
+                'appayon',
+                'jatayat',
               ];
             };
             readonly FeeStatus: {
@@ -3727,6 +4140,10 @@ type ContractBase = Omit<
             readonly Gender: {
               readonly kind: 'valueSet';
               readonly values: readonly ['male', 'female'];
+            };
+            readonly LifetimeMemberType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ansari', 'badri'];
             };
             readonly MealAttendanceStatus: {
               readonly kind: 'valueSet';
@@ -3758,7 +4175,21 @@ type ContractBase = Omit<
             };
             readonly SubjectType: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['general', 'islamic', 'hifz'];
+              readonly values: readonly [
+                'general',
+                'islamic',
+                'hifz',
+                'quran',
+                'akaid',
+                'masayel',
+                'sirat',
+                'ferake_batila',
+                'dua',
+                'bishoy_vittik_taleem',
+                'tajbid_mashk',
+                'darse_quran',
+                'bishoy_vittik_muhajra',
+              ];
             };
             readonly TargetAudience: {
               readonly kind: 'valueSet';
@@ -3821,6 +4252,14 @@ type ContractBase = Omit<
     readonly library_books: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'LibraryBook';
+    };
+    readonly lifetime_member_contributions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LifetimeMemberContribution';
+    };
+    readonly lifetime_members: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LifetimeMember';
     };
     readonly meal_attendance: {
       readonly namespace: 'public' & NamespaceId;
@@ -4360,6 +4799,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly receiptBookNumber: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly receivedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4384,6 +4827,7 @@ type ContractBase = Omit<
                 readonly donorPhone: { readonly column: 'donor_phone' };
                 readonly id: { readonly column: 'id' };
                 readonly paymentMethod: { readonly column: 'payment_method' };
+                readonly receiptBookNumber: { readonly column: 'receipt_book_number' };
                 readonly receivedAt: { readonly column: 'received_at' };
                 readonly remarks: { readonly column: 'remarks' };
               };
@@ -4673,6 +5117,22 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly quantity: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly rate: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 4 };
+                };
+              };
               readonly remarks: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4686,7 +5146,7 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly title: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
@@ -4714,6 +5174,8 @@ type ContractBase = Omit<
                 readonly expenseDate: { readonly column: 'expense_date' };
                 readonly id: { readonly column: 'id' };
                 readonly paymentMethod: { readonly column: 'payment_method' };
+                readonly quantity: { readonly column: 'quantity' };
+                readonly rate: { readonly column: 'rate' };
                 readonly remarks: { readonly column: 'remarks' };
                 readonly salaryMonth: { readonly column: 'salary_month' };
                 readonly teacherId: { readonly column: 'teacher_id' };
@@ -5130,6 +5592,199 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly LifetimeMember: {
+            readonly fields: {
+              readonly age: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly annualMinimum: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly countFromJanuary: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly email: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fatherOrHusband: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly joiningDate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly memberNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly memberType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly mobile: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly occupation: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentFrequency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly permanentAddress: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly presentAddress: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly referrerName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly referrerPhone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly contributions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LifetimeMemberContribution';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['memberId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'lifetime_members';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly age: { readonly column: 'age' };
+                readonly annualMinimum: { readonly column: 'annual_minimum' };
+                readonly countFromJanuary: { readonly column: 'count_from_january' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly email: { readonly column: 'email' };
+                readonly fatherOrHusband: { readonly column: 'father_or_husband' };
+                readonly id: { readonly column: 'id' };
+                readonly joiningDate: { readonly column: 'joining_date' };
+                readonly memberNumber: { readonly column: 'member_number' };
+                readonly memberType: { readonly column: 'member_type' };
+                readonly mobile: { readonly column: 'mobile' };
+                readonly name: { readonly column: 'name' };
+                readonly occupation: { readonly column: 'occupation' };
+                readonly paymentFrequency: { readonly column: 'payment_frequency' };
+                readonly permanentAddress: { readonly column: 'permanent_address' };
+                readonly presentAddress: { readonly column: 'present_address' };
+                readonly referrerName: { readonly column: 'referrer_name' };
+                readonly referrerPhone: { readonly column: 'referrer_phone' };
+              };
+            };
+          };
+          readonly LifetimeMemberContribution: {
+            readonly fields: {
+              readonly amount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly memberId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly month: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentMethod: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly receivedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly remarks: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly member: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LifetimeMember';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['memberId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'lifetime_member_contributions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amount: { readonly column: 'amount' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly memberId: { readonly column: 'member_id' };
+                readonly month: { readonly column: 'month' };
+                readonly paymentMethod: { readonly column: 'payment_method' };
+                readonly receivedAt: { readonly column: 'received_at' };
+                readonly remarks: { readonly column: 'remarks' };
+              };
+            };
+          };
           readonly MealAttendance: {
             readonly fields: {
               readonly createdAt: {
@@ -5425,7 +6080,7 @@ type ContractBase = Omit<
                 };
               };
               readonly voucherNumber: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
@@ -6105,7 +6760,7 @@ type ContractBase = Omit<
           readonly Subject: {
             readonly fields: {
               readonly code: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly createdAt: {
@@ -6497,6 +7152,13 @@ type ContractBase = Omit<
               { readonly name: 'LEAVE'; readonly value: 'leave' },
             ];
           };
+          readonly ContributionFrequency: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'MONTHLY'; readonly value: 'monthly' },
+              { readonly name: 'YEARLY'; readonly value: 'yearly' },
+            ];
+          };
           readonly DayOfWeek: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -6529,6 +7191,14 @@ type ContractBase = Omit<
               { readonly name: 'MAINTENANCE'; readonly value: 'maintenance' },
               { readonly name: 'OFFICE'; readonly value: 'office' },
               { readonly name: 'OTHER'; readonly value: 'other' },
+              { readonly name: 'MATBAKH'; readonly value: 'matbakh' },
+              { readonly name: 'ABASHON'; readonly value: 'abashon' },
+              { readonly name: 'OWAJIFA'; readonly value: 'owajifa' },
+              { readonly name: 'SHIKKHA_UNNOYON'; readonly value: 'shikkha_unnoyon' },
+              { readonly name: 'ONUSHTHAN'; readonly value: 'onushthan' },
+              { readonly name: 'PROCHARONA'; readonly value: 'procharona' },
+              { readonly name: 'APPAYON'; readonly value: 'appayon' },
+              { readonly name: 'JATAYAT'; readonly value: 'jatayat' },
             ];
           };
           readonly FeeStatus: {
@@ -6555,6 +7225,13 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'MALE'; readonly value: 'male' },
               { readonly name: 'FEMALE'; readonly value: 'female' },
+            ];
+          };
+          readonly LifetimeMemberType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ANSARI'; readonly value: 'ansari' },
+              { readonly name: 'BADRI'; readonly value: 'badri' },
             ];
           };
           readonly MealAttendanceStatus: {
@@ -6619,6 +7296,16 @@ type ContractBase = Omit<
               { readonly name: 'GENERAL'; readonly value: 'general' },
               { readonly name: 'ISLAMIC'; readonly value: 'islamic' },
               { readonly name: 'HIFZ'; readonly value: 'hifz' },
+              { readonly name: 'QURAN'; readonly value: 'quran' },
+              { readonly name: 'AKAID'; readonly value: 'akaid' },
+              { readonly name: 'MASAYEL'; readonly value: 'masayel' },
+              { readonly name: 'SIRAT'; readonly value: 'sirat' },
+              { readonly name: 'FERAKE_BATILA'; readonly value: 'ferake_batila' },
+              { readonly name: 'DUA'; readonly value: 'dua' },
+              { readonly name: 'BISHOY_VITTIK_TALEEM'; readonly value: 'bishoy_vittik_taleem' },
+              { readonly name: 'TAJBID_MASHK'; readonly value: 'tajbid_mashk' },
+              { readonly name: 'DARSE_QURAN'; readonly value: 'darse_quran' },
+              { readonly name: 'BISHOY_VITTIK_MUHAJRA'; readonly value: 'bishoy_vittik_muhajra' },
             ];
           };
           readonly TargetAudience: {
@@ -6658,6 +7345,10 @@ type ContractBase = Omit<
             { readonly name: 'ABSENT'; readonly value: 'absent' },
             { readonly name: 'LEAVE'; readonly value: 'leave' },
           ];
+          readonly ContributionFrequency: readonly [
+            { readonly name: 'MONTHLY'; readonly value: 'monthly' },
+            { readonly name: 'YEARLY'; readonly value: 'yearly' },
+          ];
           readonly DayOfWeek: readonly [
             { readonly name: 'SATURDAY'; readonly value: 'saturday' },
             { readonly name: 'SUNDAY'; readonly value: 'sunday' },
@@ -6682,6 +7373,14 @@ type ContractBase = Omit<
             { readonly name: 'MAINTENANCE'; readonly value: 'maintenance' },
             { readonly name: 'OFFICE'; readonly value: 'office' },
             { readonly name: 'OTHER'; readonly value: 'other' },
+            { readonly name: 'MATBAKH'; readonly value: 'matbakh' },
+            { readonly name: 'ABASHON'; readonly value: 'abashon' },
+            { readonly name: 'OWAJIFA'; readonly value: 'owajifa' },
+            { readonly name: 'SHIKKHA_UNNOYON'; readonly value: 'shikkha_unnoyon' },
+            { readonly name: 'ONUSHTHAN'; readonly value: 'onushthan' },
+            { readonly name: 'PROCHARONA'; readonly value: 'procharona' },
+            { readonly name: 'APPAYON'; readonly value: 'appayon' },
+            { readonly name: 'JATAYAT'; readonly value: 'jatayat' },
           ];
           readonly FeeStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'pending' },
@@ -6699,6 +7398,10 @@ type ContractBase = Omit<
           readonly Gender: readonly [
             { readonly name: 'MALE'; readonly value: 'male' },
             { readonly name: 'FEMALE'; readonly value: 'female' },
+          ];
+          readonly LifetimeMemberType: readonly [
+            { readonly name: 'ANSARI'; readonly value: 'ansari' },
+            { readonly name: 'BADRI'; readonly value: 'badri' },
           ];
           readonly MealAttendanceStatus: readonly [
             { readonly name: 'EATEN'; readonly value: 'eaten' },
@@ -6739,6 +7442,16 @@ type ContractBase = Omit<
             { readonly name: 'GENERAL'; readonly value: 'general' },
             { readonly name: 'ISLAMIC'; readonly value: 'islamic' },
             { readonly name: 'HIFZ'; readonly value: 'hifz' },
+            { readonly name: 'QURAN'; readonly value: 'quran' },
+            { readonly name: 'AKAID'; readonly value: 'akaid' },
+            { readonly name: 'MASAYEL'; readonly value: 'masayel' },
+            { readonly name: 'SIRAT'; readonly value: 'sirat' },
+            { readonly name: 'FERAKE_BATILA'; readonly value: 'ferake_batila' },
+            { readonly name: 'DUA'; readonly value: 'dua' },
+            { readonly name: 'BISHOY_VITTIK_TALEEM'; readonly value: 'bishoy_vittik_taleem' },
+            { readonly name: 'TAJBID_MASHK'; readonly value: 'tajbid_mashk' },
+            { readonly name: 'DARSE_QURAN'; readonly value: 'darse_quran' },
+            { readonly name: 'BISHOY_VITTIK_MUHAJRA'; readonly value: 'bishoy_vittik_muhajra' },
           ];
           readonly TargetAudience: readonly [
             { readonly name: 'ALL'; readonly value: 'all' },
@@ -6987,6 +7700,22 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'library_books';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'lifetime_member_contributions';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'lifetime_members';
             readonly field: 'id';
             readonly namespace: 'public';
           };

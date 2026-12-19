@@ -974,7 +974,11 @@ export function ExamsPage() {
                     {scheduleSubjects.filter((subject) =>
                       !scheduleDrafts.some((row) => row.subjectId === subject.id),
                     ).map((subject) => (
-                      <SelectItem key={subject.id} value={subject.id}>{subject.name} · {subject.code}</SelectItem>
+                      <SelectItem key={subject.id} value={subject.id}>
+                        {subject.code
+                          ? `${subject.name} · ${subject.code}`
+                          : subject.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

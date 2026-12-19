@@ -8,7 +8,20 @@ export type SubjectListQuery = {
   page: number;
   limit: number;
   q?: string;
-  type?: "general" | "islamic" | "hifz";
+  type?:
+    | "general"
+    | "islamic"
+    | "hifz"
+    | "quran"
+    | "akaid"
+    | "masayel"
+    | "sirat"
+    | "ferake_batila"
+    | "dua"
+    | "bishoy_vittik_taleem"
+    | "tajbid_mashk"
+    | "darse_quran"
+    | "bishoy_vittik_muhajra";
 };
 
 const subjectCollection = (

@@ -1,0 +1,266 @@
+[
+  {
+    "id": "dropCheckConstraint.expenses.expenses_category_check_f2df6fbc",
+    "label": "Drop check constraint \"expenses_category_check_f2df6fbc\" on \"expenses\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "expenses_category_check_f2df6fbc",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"expenses_category_check_f2df6fbc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "expenses_category_check_f2df6fbc",
+          "public",
+          "\"public\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"expenses_category_check_f2df6fbc\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"expenses_category_check_f2df6fbc\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\" DROP CONSTRAINT \"expenses_category_check_f2df6fbc\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"expenses_category_check_f2df6fbc\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "expenses_category_check_f2df6fbc",
+          "public",
+          "\"public\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"expenses_category_check_f2df6fbc\" on \"expenses\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.expenses.quantity",
+    "label": "Add column \"quantity\" to \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "quantity",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"quantity\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "quantity"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"quantity\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"quantity\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\" ADD COLUMN \"quantity\" numeric(10,2)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"quantity\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "quantity"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"quantity\" on \"expenses\""
+        }
+      },
+      {
+        "description": "verify column \"quantity\" has type \"numeric(10,2)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "quantity",
+          "numeric(10,2)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.expenses.rate",
+    "label": "Add column \"rate\" to \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "rate",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"rate\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "rate"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"rate\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"rate\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\" ADD COLUMN \"rate\" numeric(10,4)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"rate\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "rate"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"rate\" on \"expenses\""
+        }
+      },
+      {
+        "description": "verify column \"rate\" has type \"numeric(10,4)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "rate",
+          "numeric(10,4)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.expenses.title",
+    "label": "Drop NOT NULL on \"expenses\".\"title\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "title",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"title\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "title"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"title\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"title\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\" ALTER COLUMN \"title\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"title\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "expenses",
+          "title",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.expenses.expenses_category_check_0af188df",
+    "label": "Add check constraint \"expenses_category_check_0af188df\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "expenses_category_check_0af188df",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"expenses_category_check_0af188df\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "expenses_category_check_0af188df",
+          "public",
+          "\"public\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"expenses_category_check_0af188df\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"expenses_category_check_0af188df\"",
+        "sql": "ALTER TABLE \"public\".\"expenses\" ADD CONSTRAINT \"expenses_category_check_0af188df\" CHECK (\"category\" IN ('salary', 'food', 'utility', 'maintenance', 'office', 'other', 'matbakh', 'abashon', 'owajifa', 'shikkha_unnoyon', 'onushthan', 'procharona', 'appayon', 'jatayat'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"expenses_category_check_0af188df\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "expenses_category_check_0af188df",
+          "public",
+          "\"public\".\"expenses\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

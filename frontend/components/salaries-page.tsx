@@ -90,6 +90,7 @@ export function SalariesPage() {
   const [bonus, setBonus] = useState("0");
   const [previousDue, setPreviousDue] = useState("0");
   const [totalPaidInput, setTotalPaidInput] = useState("");
+  const [paymentAmountInput, setPaymentAmountInput] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [voucherNumber, setVoucherNumber] = useState("");
   const [remarks, setRemarks] = useState("");
@@ -137,6 +138,69 @@ export function SalariesPage() {
     (sum, record) => sum + Number(record.balance),
     0,
   );
+  const selectedRecipientId = type === "teacher" ? teacherId : staffId;
+  const matchingRecord =
+    !editing && selectedRecipientId
+      ? records.find(
+          (record) =>
+            record.recipientType === type &&
+            record.salaryMonth === salaryMonth &&
+            (type === "teacher"
+              ? record.teacherId === selectedRecipientId
+              : record.staffId === selectedRecipientId),
+        )
+      : undefined;
+
+  const loadExistingPayment = (record: SalaryRecord) => {
+    setBaseSalary(String(record.baseSalary));
+    setPaymentDate(localDate());
+    setDailySalaryRate(
+      record.dailySalaryRate == null ? "" : String(record.dailySalaryRate),
+    );
+    setDeductions(String(record.deductions ?? 0));
+    setExtraDutyAllowance(String(record.extraDutyAllowance ?? 0));
+    setBonus(String(record.bonus ?? 0));
+    setPreviousDue(String(record.previousDue ?? 0));
+    setPaymentAmountInput("");
+    setPaymentMethod(record.paymentMethod);
+    setVoucherNumber("");
+    setRemarks(record.remarks ?? "");
+  };
+  const loadRecipientDefaults = (
+    recipientType: "teacher" | "staff",
+    recipientId: string,
+    month: string,
+  ) => {
+    const existing = records.find(
+      (record) =>
+        record.recipientType === recipientType &&
+        record.salaryMonth === month &&
+        (recipientType === "teacher"
+          ? record.teacherId
+          : record.staffId) === recipientId,
+    );
+    if (existing) {
+      loadExistingPayment(existing);
+      return;
+    }
+
+    const recipient =
+      recipientType === "teacher"
+        ? teachers.find((item) => item.id === recipientId)
+        : staff.find((item) => item.id === recipientId);
+    setBaseSalary(recipient ? String(recipient.salary) : "");
+    setPaymentDate(localDate());
+    setDailySalaryRate("");
+    setDeductions("0");
+    setExtraDutyAllowance("0");
+    setBonus("0");
+    setPreviousDue("0");
+    setTotalPaidInput("");
+    setPaymentAmountInput("");
+    setPaymentMethod("cash");
+    setVoucherNumber("");
+    setRemarks("");
+  };
 
   const resetForm = () => {
     setType("teacher");
@@ -151,6 +215,7 @@ export function SalariesPage() {
     setBonus("0");
     setPreviousDue("0");
     setTotalPaidInput("");
+    setPaymentAmountInput("");
     setPaymentMethod("cash");
     setVoucherNumber("");
     setRemarks("");
@@ -173,8 +238,9 @@ export function SalariesPage() {
       setBonus(String(record.bonus ?? 0));
       setPreviousDue(String(record.previousDue ?? 0));
       setTotalPaidInput(String(record.totalPaid));
+      setPaymentAmountInput("");
       setPaymentMethod(record.paymentMethod);
-      setVoucherNumber(record.voucherNumber);
+      setVoucherNumber(record.voucherNumber ?? "");
       setRemarks(record.remarks ?? "");
     } else {
       resetForm();
@@ -182,14 +248,11 @@ export function SalariesPage() {
     setOpen(true);
   };
   const selectRecipient = (value: string) => {
+    loadRecipientDefaults(type, value, salaryMonth);
     if (type === "teacher") {
       setTeacherId(value);
-      const selected = teachers.find((item) => item.id === value);
-      if (selected) setBaseSalary(String(selected.salary));
     } else {
       setStaffId(value);
-      const selected = staff.find((item) => item.id === value);
-      if (selected) setBaseSalary(String(selected.salary));
     }
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -206,7 +269,11 @@ export function SalariesPage() {
       extraDutyAllowance: type === "teacher" ? extraDutyAllowance : 0,
       bonus: type === "teacher" ? bonus : 0,
       previousDue,
-      totalPaid: totalPaidInput,
+      totalPaid: editing
+        ? totalPaidInput
+        : matchingRecord
+          ? Number(matchingRecord.totalPaid) + Number(paymentAmountInput || 0)
+          : totalPaidInput,
       paymentMethod,
       voucherNumber,
       remarks: remarks.trim() || null,
@@ -216,9 +283,18 @@ export function SalariesPage() {
       return;
     }
     const onSuccess = () => setOpen(false);
+    if (matchingRecord && !editing && Number(paymentAmountInput) <= 0) {
+      setFormError("এই মাসের অতিরিক্ত পরিশোধের পরিমাণ লিখুন।");
+      return;
+    }
     if (editing) {
       updateSalary.mutate(
         { id: editing.id, data: parsed.data },
+        { onSuccess },
+      );
+    } else if (matchingRecord) {
+      updateSalary.mutate(
+        { id: matchingRecord.id, data: parsed.data },
         { onSuccess },
       );
     } else {
@@ -234,6 +310,11 @@ export function SalariesPage() {
         Number(bonus || 0) +
         Number(previousDue || 0)
       : Number(baseSalary || 0) + Number(previousDue || 0);
+  const totalPaidPreview = editing
+    ? Number(totalPaidInput || 0)
+    : matchingRecord
+      ? Number(matchingRecord.totalPaid) + Number(paymentAmountInput || 0)
+      : Number(totalPaidInput || 0);
 
   const printReceipt = (record: SalaryRecord) => {
     const personName =
@@ -274,7 +355,7 @@ export function SalariesPage() {
               <tr><th>মোট পরিশোধ</th><td>${money.format(Number(record.totalPaid))}</td></tr>
               <tr><th>বাকি</th><td>${money.format(Number(record.balance))}</td></tr>
               <tr><th>পরিশোধের মাধ্যম</th><td>${escape(methodLabels[record.paymentMethod] ?? record.paymentMethod)}</td></tr>
-              <tr><th>ভাউচার নম্বর</th><td>${escape(record.voucherNumber)}</td></tr>
+              <tr><th>ভাউচার নম্বর</th><td>${escape(record.voucherNumber || "—")}</td></tr>
               <tr><th>পরিশোধের তারিখ</th><td>${escape(formatDate(record.paymentDate))}</td></tr>
               <tr><th>মন্তব্য</th><td>${escape(record.remarks || "—")}</td></tr>
             </table>
@@ -407,7 +488,7 @@ export function SalariesPage() {
                       <TableCell className="whitespace-nowrap text-xs font-semibold">{money.format(Number(record.totalPayable))}</TableCell>
                       <TableCell className="whitespace-nowrap text-xs">{money.format(Number(record.totalPaid))}</TableCell>
                       <TableCell className="whitespace-nowrap text-xs text-amber-700">{money.format(Number(record.balance))}</TableCell>
-                      <TableCell className="text-xs">{record.voucherNumber}</TableCell>
+                      <TableCell className="text-xs">{record.voucherNumber || "—"}</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
                           <Button
@@ -444,7 +525,13 @@ export function SalariesPage() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-lg">
           <SheetHeader>
-            <SheetTitle>{editing ? "বেতন সম্পাদনা" : "নতুন বেতন নথি"}</SheetTitle>
+            <SheetTitle>
+              {editing
+                ? "বেতন সম্পাদনা"
+                : matchingRecord
+                  ? "এই মাসের বকেয়া বেতন পরিশোধ"
+                  : "নতুন বেতন নথি"}
+            </SheetTitle>
             <SheetDescription>বেতনভুক, মাস ও পরিশোধের বিস্তারিত দিন।</SheetDescription>
           </SheetHeader>
           <form key={editing?.id ?? "new"} onSubmit={submit} className="space-y-3 px-4 pb-5">
@@ -458,6 +545,13 @@ export function SalariesPage() {
                   setTeacherId("");
                   setStaffId("");
                   setBaseSalary("");
+                  setDailySalaryRate("");
+                  setDeductions("0");
+                  setExtraDutyAllowance("0");
+                  setBonus("0");
+                  setPreviousDue("0");
+                  setTotalPaidInput("");
+                  setPaymentAmountInput("");
                 }}
                 className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
               >
@@ -505,7 +599,17 @@ export function SalariesPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-xs">
                 বেতনের মাস
-                <Input type="month" required value={salaryMonth} onChange={(event) => setSalaryMonth(event.target.value)} className="bg-white" />
+                <Input
+                  type="month"
+                  required
+                  value={salaryMonth}
+                  onChange={(event) => {
+                    const nextMonth = event.target.value;
+                    setSalaryMonth(nextMonth);
+                    loadRecipientDefaults(type, selectedRecipientId, nextMonth);
+                  }}
+                  className="bg-white"
+                />
               </label>
               <label className="block space-y-1 text-xs">
                 পরিশোধের তারিখ
@@ -546,16 +650,55 @@ export function SalariesPage() {
                 <Input type="number" min="0" step="0.01" value={previousDue} onChange={(event) => setPreviousDue(event.target.value)} className="bg-white" />
               </label>
               <label className="block space-y-1 text-xs">
-                মোট পরিশোধ
-                <Input type="number" min="0" step="0.01" required value={totalPaidInput} onChange={(event) => setTotalPaidInput(event.target.value)} className="bg-white" />
+                {matchingRecord && !editing
+                  ? "এই মাসে আগে পরিশোধিত"
+                  : editing
+                    ? "মোট পরিশোধ"
+                    : "এই মাসে পরিশোধিত"}
+                {matchingRecord && !editing ? (
+                  <Input
+                    type="number"
+                    value={Number(matchingRecord.totalPaid)}
+                    disabled
+                    className="bg-muted"
+                  />
+                ) : (
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    value={totalPaidInput}
+                    onChange={(event) => setTotalPaidInput(event.target.value)}
+                    className="bg-white"
+                  />
+                )}
               </label>
             </div>
+            {matchingRecord && !editing && (
+              <label className="block space-y-1 text-xs">
+                এবার অতিরিক্ত পরিশোধ
+                <Input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  value={paymentAmountInput}
+                  onChange={(event) =>
+                    setPaymentAmountInput(event.target.value)
+                  }
+                  className="bg-white"
+                />
+              </label>
+            )}
             <div className="rounded-md bg-emerald-50 p-3 grid grid-cols-2 gap-2 text-xs">
               <span className="text-muted-foreground">মোট প্রাপ্য</span>
               <strong className="text-right">{money.format(calculatedPreview)}</strong>
+              <span className="text-muted-foreground">মোট পরিশোধ</span>
+              <strong className="text-right">{money.format(totalPaidPreview)}</strong>
               <span className="text-muted-foreground">মোট বাকি</span>
               <strong className="text-right text-amber-700">
-                {money.format(Math.max(calculatedPreview - Number(totalPaidInput || 0), 0))}
+                {money.format(Math.max(calculatedPreview - totalPaidPreview, 0))}
               </strong>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -568,8 +711,8 @@ export function SalariesPage() {
                 </select>
               </label>
               <label className="block space-y-1 text-xs">
-                ভাউচার নম্বর
-                <Input required value={voucherNumber} onChange={(event) => setVoucherNumber(event.target.value)} className="bg-white" />
+                ভাউচার নম্বর (ঐচ্ছিক)
+                <Input value={voucherNumber} onChange={(event) => setVoucherNumber(event.target.value)} className="bg-white" />
               </label>
             </div>
             <label className="block space-y-1 text-xs">
@@ -583,7 +726,11 @@ export function SalariesPage() {
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
               <Button type="submit" disabled={createSalary.isPending || updateSalary.isPending}>
-                {editing ? "হালনাগাদ" : "সংরক্ষণ"}
+                {editing
+                  ? "হালনাগাদ"
+                  : matchingRecord
+                    ? "পরিশোধ যোগ করুন"
+                    : "সংরক্ষণ"}
               </Button>
             </div>
           </form>

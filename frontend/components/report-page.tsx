@@ -90,6 +90,14 @@ const expenseLabels: Record<ExpenseCreate["category"], string> = {
   utility: "ইউটিলিটি",
   maintenance: "রক্ষণাবেক্ষণ",
   office: "অফিস",
+  matbakh: "মাতবাখ",
+  abashon: "আবাসন",
+  owajifa: "ওয়াজিফা",
+  shikkha_unnoyon: "শিক্ষা উন্নয়ন",
+  onushthan: "অনুষ্ঠান",
+  procharona: "প্রচারণা",
+  appayon: "আপ্যায়ন",
+  jatayat: "যাতায়াত",
   other: "অন্যান্য",
 };
 

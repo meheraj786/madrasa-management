@@ -112,7 +112,12 @@ export function DonationsPage() {
         const query = search.trim().toLocaleLowerCase();
         const matchesSearch =
           !query ||
-          [row.donorName, row.donorPhone ?? "", row.remarks ?? ""]
+          [
+            row.donorName,
+            row.donorPhone ?? "",
+            row.receiptBookNumber ?? "",
+            row.remarks ?? "",
+          ]
             .join(" ")
             .toLocaleLowerCase()
             .includes(query);
@@ -154,6 +159,8 @@ export function DonationsPage() {
     const input = {
       donorName: String(formData.get("donorName") ?? ""),
       donorPhone: String(formData.get("donorPhone") ?? "").trim() || null,
+      receiptBookNumber:
+        String(formData.get("receiptBookNumber") ?? "").trim() || null,
       amount: formData.get("amount"),
       donationType: formData.get("donationType"),
       paymentMethod: formData.get("paymentMethod"),
@@ -236,14 +243,15 @@ export function DonationsPage() {
         <div className="overflow-x-auto">
           <Table>
             <TableHeader><TableRow>
-              <TableHead>তারিখ</TableHead><TableHead>দাতা</TableHead><TableHead>ধরন</TableHead><TableHead>মাধ্যম</TableHead><TableHead className="text-right">পরিমাণ</TableHead><TableHead>মন্তব্য</TableHead><TableHead className="text-right">অ্যাকশন</TableHead>
+              <TableHead>তারিখ</TableHead><TableHead>দাতা</TableHead><TableHead>রশিদ বই নং</TableHead><TableHead>ধরন</TableHead><TableHead>মাধ্যম</TableHead><TableHead className="text-right">পরিমাণ</TableHead><TableHead>মন্তব্য</TableHead><TableHead className="text-right">অ্যাকশন</TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {donations.isPending ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>অনুদানের তথ্য লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
-                pageRows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো অনুদানের রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
+              {donations.isPending ? <TableRow><TableCell colSpan={8}><EmptyFinanceRows>অনুদানের তথ্য লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
+                pageRows.length === 0 ? <TableRow><TableCell colSpan={8}><EmptyFinanceRows>কোনো অনুদানের রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
                 pageRows.map((row) => <TableRow key={row.id}>
                   <TableCell className="whitespace-nowrap text-xs">{formatDonationDate(row.receivedAt ?? row.createdAt)}</TableCell>
                   <TableCell className="min-w-36"><span className="block text-xs font-semibold">{row.donorName}</span><span className="text-[10px] text-muted-foreground">{row.donorPhone || "ফোন দেওয়া হয়নি"}</span></TableCell>
+                  <TableCell className="text-xs">{row.receiptBookNumber || "—"}</TableCell>
                   <TableCell><span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px]">{donationLabels[row.donationType]}</span></TableCell>
                   <TableCell className="text-xs">{paymentLabels[row.paymentMethod] ?? row.paymentMethod}</TableCell>
                   <TableCell className="whitespace-nowrap text-right text-xs font-bold">{formatTaka(Number(row.amount))}</TableCell>
@@ -303,6 +311,7 @@ export function DonationsPage() {
           <form key={editing?.id ?? "new"} onSubmit={submit} className="space-y-3 px-4 pb-5">
             <label className="block space-y-1 text-xs">দাতার নাম<Input name="donorName" required defaultValue={editing?.donorName} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">ফোন নম্বর<Input name="donorPhone" type="tel" defaultValue={editing?.donorPhone ?? ""} className="bg-white" /></label>
+            <label className="block space-y-1 text-xs">রশিদ বই নম্বর (ঐচ্ছিক)<Input name="receiptBookNumber" defaultValue={editing?.receiptBookNumber ?? ""} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">পরিমাণ (টাকা)<Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={editing?.amount} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">অনুদানের ধরন
               <select name="donationType" required defaultValue={editing?.donationType ?? "general"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">

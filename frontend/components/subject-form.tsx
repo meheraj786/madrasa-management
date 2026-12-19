@@ -1,5 +1,6 @@
 "use client";
 
+import type { z } from "zod";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,38 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const types = { general: "সাধারণ", islamic: "ইসলামি", hifz: "হিফজ" } as const;
+const types: Record<SubjectCreate["type"], string> = {
+  quran: "কুরআন",
+  akaid: "আকাইদ",
+  masayel: "মাসায়েল",
+  sirat: "সীরাত",
+  ferake_batila: "ফেরাকে বাতিলা",
+  dua: "দুআ",
+  bishoy_vittik_taleem: "বিষয়ভিত্তিক তা'লীম",
+  tajbid_mashk: "তাজবিদ মাশক",
+  darse_quran: "দরসে কুরআন",
+  bishoy_vittik_muhajra: "বিষয়ভিত্তিক মুহাজারা",
+  general: "সাধারণ (পুরোনো)",
+  islamic: "ইসলামি (পুরোনো)",
+  hifz: "হিফজ (পুরোনো)",
+};
+const newSubjectTypes: SubjectCreate["type"][] = [
+  "quran",
+  "akaid",
+  "masayel",
+  "sirat",
+  "ferake_batila",
+  "dua",
+  "bishoy_vittik_taleem",
+  "tajbid_mashk",
+  "darse_quran",
+  "bishoy_vittik_muhajra",
+];
+const legacySubjectTypes: SubjectCreate["type"][] = [
+  "general",
+  "islamic",
+  "hifz",
+];
 
 export function SubjectForm({
   initialSubject,
@@ -32,11 +64,15 @@ export function SubjectForm({
   const defaultValues: SubjectCreate = initialSubject
     ? {
         name: initialSubject.name,
-        code: initialSubject.code,
+        code: initialSubject.code ?? "",
         type: initialSubject.type,
       }
-    : { name: "", code: "", type: "general" };
-  const form = useForm<SubjectCreate>({
+    : { name: "", code: "", type: "quran" };
+  const form = useForm<
+    z.input<typeof subjectCreateSchema>,
+    unknown,
+    SubjectCreate
+  >({
     resolver: zodResolver(subjectCreateSchema),
     defaultValues,
   });
@@ -61,7 +97,7 @@ export function SubjectForm({
         <CardHeader className="border-b border-emerald-900/5 px-4 py-3">
           <CardTitle className="text-sm font-bold">বিষয়ের তথ্য</CardTitle>
           <p className="text-[10px] text-muted-foreground">
-            বিষয়ের নাম, কোড এবং ধরন দিন
+            বিষয়ের নাম, ঐচ্ছিক কোড এবং ক্যাটাগরি দিন
           </p>
         </CardHeader>
         <CardContent className="grid gap-4 p-4 sm:grid-cols-2">
@@ -84,7 +120,7 @@ export function SubjectForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="code">
-              বিষয় কোড <span className="text-destructive">*</span>
+              বিষয় কোড (ঐচ্ছিক)
             </Label>
             <Input
               id="code"
@@ -101,7 +137,7 @@ export function SubjectForm({
           </div>
           <div className="space-y-1.5">
             <Label>
-              বিষয়ের ধরন <span className="text-destructive">*</span>
+              বিষয় ক্যাটাগরি <span className="text-destructive">*</span>
             </Label>
             <Select
               value={selectedType}
@@ -116,9 +152,17 @@ export function SubjectForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="general">{types.general}</SelectItem>
-                <SelectItem value="islamic">{types.islamic}</SelectItem>
-                <SelectItem value="hifz">{types.hifz}</SelectItem>
+                {[
+                  ...newSubjectTypes,
+                  ...(initialSubject &&
+                  legacySubjectTypes.includes(initialSubject.type)
+                    ? [initialSubject.type]
+                    : []),
+                ].map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {types[type]}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {form.formState.errors.type && (

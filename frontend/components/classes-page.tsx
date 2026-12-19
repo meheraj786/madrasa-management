@@ -454,7 +454,9 @@ export function ClassesPage() {
                   (record) => record.id === value,
                 );
                 return item
-                  ? `${item.name} · ${item.code}`
+                  ? item.code
+                    ? `${item.name} · ${item.code}`
+                    : item.name
                   : "বিষয় নির্বাচন করুন";
               }}
               onValueChange={(value) => {

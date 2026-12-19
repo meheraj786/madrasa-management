@@ -57,13 +57,39 @@ import {
 
 type Expense = ExpenseCreate & { id: string; createdAt?: string };
 const categories: Record<ExpenseCreate["category"], string> = {
+  matbakh: "মাতবাখ",
+  abashon: "আবাসন",
+  owajifa: "ওয়াজিফা",
+  shikkha_unnoyon: "শিক্ষা উন্নয়ন",
+  onushthan: "অনুষ্ঠান",
+  procharona: "প্রচারণা",
+  appayon: "আপ্যায়ন",
+  jatayat: "যাতায়াত",
+  other: "অন্যান্য",
   salary: "বেতন",
   food: "খাবার",
   utility: "ইউটিলিটি",
   maintenance: "রক্ষণাবেক্ষণ",
   office: "অফিস",
-  other: "অন্যান্য",
 };
+const newCategories: ExpenseCreate["category"][] = [
+  "matbakh",
+  "abashon",
+  "owajifa",
+  "shikkha_unnoyon",
+  "onushthan",
+  "procharona",
+  "appayon",
+  "jatayat",
+  "other",
+];
+const legacyCategories: ExpenseCreate["category"][] = [
+  "salary",
+  "food",
+  "utility",
+  "maintenance",
+  "office",
+];
 const methods = [
   ["cash", "নগদ"],
   ["bkash", "বিকাশ"],
@@ -88,9 +114,12 @@ export function ExpensesPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
   const [selectedCategory, setSelectedCategory] =
-    useState<ExpenseCreate["category"]>("other");
+    useState<ExpenseCreate["category"]>("matbakh");
   const [selectedTeacherId, setSelectedTeacherId] = useState("");
   const [salaryMonth, setSalaryMonth] = useState("");
+  const [quantityValue, setQuantityValue] = useState("");
+  const [rateValue, setRateValue] = useState("");
+  const [amountValue, setAmountValue] = useState("");
 
   const records = expenses.data?.data as Expense[] | undefined;
   const teacherRows = teachersQuery.data?.data;
@@ -119,9 +148,12 @@ export function ExpensesPage() {
 
   const openForm = (record?: Expense) => {
     setEditing(record ?? null);
-    setSelectedCategory(record?.category ?? "other");
+    setSelectedCategory(record?.category ?? "matbakh");
     setSelectedTeacherId(record?.teacherId ?? "");
     setSalaryMonth(record?.salaryMonth ?? localDate().slice(0, 7));
+    setQuantityValue(record?.quantity == null ? "" : String(record.quantity));
+    setRateValue(record?.rate == null ? "" : String(record.rate));
+    setAmountValue(record ? String(record.amount) : "");
     setFormError("");
     setOpen(true);
   };
@@ -130,8 +162,10 @@ export function ExpensesPage() {
     const data = new FormData(event.currentTarget);
     const result = expenseCreateSchema.safeParse({
       category: data.get("category"),
-      title: data.get("title"),
-      amount: data.get("amount"),
+      title: String(data.get("title") ?? "").trim() || null,
+      amount: amountValue,
+      quantity: quantityValue || null,
+      rate: rateValue || null,
       expenseDate: data.get("expenseDate"),
       paymentMethod: data.get("paymentMethod"),
       teacherId:
@@ -146,6 +180,47 @@ export function ExpensesPage() {
     const onSuccess = () => setOpen(false);
     if (editing) updateExpense.mutate({ id: editing.id, data: result.data }, { onSuccess });
     else createExpense.mutate(result.data, { onSuccess });
+  };
+  const updateQuantity = (value: string) => {
+    setQuantityValue(value);
+    const quantity = Number(value);
+    if (!value || !Number.isFinite(quantity) || quantity <= 0) return;
+    const rate = Number(rateValue);
+    const amount = Number(amountValue);
+    if (rateValue && Number.isFinite(rate)) {
+      setAmountValue((quantity * rate).toFixed(2));
+    } else if (amountValue && Number.isFinite(amount) && amount > 0) {
+      setRateValue((amount / quantity).toFixed(4));
+    }
+  };
+  const updateRate = (value: string) => {
+    setRateValue(value);
+    const quantity = Number(quantityValue);
+    const rate = Number(value);
+    if (
+      quantityValue &&
+      Number.isFinite(quantity) &&
+      quantity > 0 &&
+      value &&
+      Number.isFinite(rate)
+    ) {
+      setAmountValue((quantity * rate).toFixed(2));
+    }
+  };
+  const updateAmount = (value: string) => {
+    setAmountValue(value);
+    const quantity = Number(quantityValue);
+    const amount = Number(value);
+    if (
+      quantityValue &&
+      Number.isFinite(quantity) &&
+      quantity > 0 &&
+      value &&
+      Number.isFinite(amount) &&
+      amount > 0
+    ) {
+      setRateValue((amount / quantity).toFixed(4));
+    }
   };
 
   return (
@@ -199,15 +274,17 @@ export function ExpensesPage() {
             onClick={() =>
               exportCsv(
                 "expenses.csv",
-                ["তারিখ", "খাত", "বিবরণ", "শিক্ষক", "বেতনের মাস", "মাধ্যম", "পরিমাণ", "মন্তব্য"],
+                ["তারিখ", "খাত", "বিবরণ", "পরিমাণ", "দর", "মোট মূল্য", "শিক্ষক", "বেতনের মাস", "মাধ্যম", "মন্তব্য"],
                 rows.map((row) => [
                   row.expenseDate.slice(0, 10),
                   categories[row.category],
-                  row.title,
+                  row.title ?? "",
+                  row.quantity == null ? "" : Number(row.quantity),
+                  row.rate == null ? "" : Number(row.rate),
+                  Number(row.amount),
                   row.teacherId ? teacherMap.get(row.teacherId)?.nameBn ?? teacherMap.get(row.teacherId)?.name ?? "—" : "—",
                   row.salaryMonth ?? "—",
                   methodLabels[row.paymentMethod] ?? row.paymentMethod,
-                  Number(row.amount),
                   row.remarks ?? "",
                 ]),
               )
@@ -221,15 +298,17 @@ export function ExpensesPage() {
             onClick={() =>
               printReport(
                 "ব্যয়ের খতিয়ান",
-                ["তারিখ", "খাত", "বিবরণ", "শিক্ষক", "বেতনের মাস", "মাধ্যম", "পরিমাণ", "মন্তব্য"],
+                ["তারিখ", "খাত", "বিবরণ", "পরিমাণ", "দর", "মোট মূল্য", "শিক্ষক", "বেতনের মাস", "মাধ্যম", "মন্তব্য"],
                 rows.map((row) => [
                   row.expenseDate.slice(0, 10),
                   categories[row.category],
-                  row.title,
+                  row.title ?? "—",
+                  row.quantity == null ? "—" : Number(row.quantity),
+                  row.rate == null ? "—" : formatTaka(Number(row.rate)),
+                  formatTaka(Number(row.amount)),
                   row.teacherId ? teacherMap.get(row.teacherId)?.nameBn ?? teacherMap.get(row.teacherId)?.name ?? "—" : "—",
                   row.salaryMonth ?? "—",
                   methodLabels[row.paymentMethod] ?? row.paymentMethod,
-                  formatTaka(Number(row.amount)),
                   row.remarks ?? "—",
                 ]),
               )
@@ -252,7 +331,7 @@ export function ExpensesPage() {
       <FinanceTableFrame title="ব্যয়ের খতিয়ান" description="প্রতিষ্ঠানের খরচ, খাত এবং পরিশোধের মাধ্যম" count={rows.length}>
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>তারিখ</TableHead><TableHead>খাত</TableHead><TableHead>ব্যয়ের বিবরণ</TableHead><TableHead>পরিশোধের মাধ্যম</TableHead><TableHead className="text-right">পরিমাণ</TableHead><TableHead>মন্তব্য</TableHead><TableHead className="text-right">অ্যাকশন</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>তারিখ</TableHead><TableHead>খাত</TableHead><TableHead>ব্যয়ের বিবরণ</TableHead><TableHead>পরিশোধের মাধ্যম</TableHead><TableHead className="text-right">পরিমাণ / দর / মোট</TableHead><TableHead>মন্তব্য</TableHead><TableHead className="text-right">অ্যাকশন</TableHead></TableRow></TableHeader>
             <TableBody>
               {expenses.isPending ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>ব্যয়ের তথ্য লোড হচ্ছে…</EmptyFinanceRows></TableCell></TableRow> :
                 pageRows.length === 0 ? <TableRow><TableCell colSpan={7}><EmptyFinanceRows>কোনো ব্যয়ের রেকর্ড পাওয়া যায়নি।</EmptyFinanceRows></TableCell></TableRow> :
@@ -260,7 +339,7 @@ export function ExpensesPage() {
                   <TableCell className="whitespace-nowrap text-xs">{new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${row.expenseDate.slice(0, 10)}T00:00:00`))}</TableCell>
                   <TableCell><span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px]">{categories[row.category]}</span></TableCell>
                   <TableCell className="min-w-44 text-xs font-semibold">
-                    {row.title}
+                    {row.title || "বিবরণ নেই"}
                     {row.category === "salary" && (
                       <span className="mt-1 block text-[9px] font-normal text-muted-foreground">
                         {row.teacherId
@@ -273,7 +352,14 @@ export function ExpensesPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-xs">{methodLabels[row.paymentMethod] ?? row.paymentMethod}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right text-xs font-bold">{formatTaka(Number(row.amount))}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-xs font-bold">
+                    {row.quantity != null && (
+                      <span className="mb-1 block text-[10px] font-normal text-muted-foreground">
+                        {Number(row.quantity)} × {row.rate == null ? "—" : formatTaka(Number(row.rate))}
+                      </span>
+                    )}
+                    {formatTaka(Number(row.amount))}
+                  </TableCell>
                   <TableCell className="max-w-44 truncate text-xs text-muted-foreground">{row.remarks || "—"}</TableCell>
                   <TableCell><RecordActions title="ব্যয়" onEdit={() => openForm(row)} onDelete={() => setDeletingId(row.id)} deleteOpen={deletingId === row.id} onDeleteOpenChange={(value) => !value && setDeletingId(null)} deleting={removeExpense.isPending} onConfirmDelete={() => removeExpense.mutate(row.id, { onSuccess: () => setDeletingId(null) })} /></TableCell>
                 </TableRow>)}
@@ -292,7 +378,7 @@ export function ExpensesPage() {
         <SheetContent className="overflow-y-auto sm:max-w-lg">
           <SheetHeader><SheetTitle>{editing ? "ব্যয় সম্পাদনা" : "নতুন ব্যয় নথিভুক্ত"}</SheetTitle><SheetDescription>ব্যয়ের বিবরণ ও পরিশোধের তথ্য দিন।</SheetDescription></SheetHeader>
           <form key={editing?.id ?? "new"} onSubmit={submit} className="space-y-3 px-4 pb-5">
-            <label className="block space-y-1 text-xs">ব্যয়ের বিবরণ<Input name="title" required defaultValue={editing?.title} className="bg-white" /></label>
+            <label className="block space-y-1 text-xs">ব্যয়ের বিবরণ (ঐচ্ছিক)<Input name="title" defaultValue={editing?.title ?? ""} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">খাত<select name="category" required value={selectedCategory} onChange={(event) => {
               const nextCategory = event.target.value as ExpenseCreate["category"];
               setSelectedCategory(nextCategory);
@@ -302,7 +388,10 @@ export function ExpensesPage() {
               } else if (!salaryMonth) {
                 setSalaryMonth(localDate().slice(0, 7));
               }
-            }} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+            }} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{[
+              ...newCategories,
+              ...(editing && legacyCategories.includes(editing.category) ? [editing.category] : []),
+            ].map((key) => <option key={key} value={key}>{categories[key]}</option>)}</select></label>
             {selectedCategory === "salary" && (
               <>
                 <label className="block space-y-1 text-xs">
@@ -356,7 +445,11 @@ export function ExpensesPage() {
                 </label>
               </>
             )}
-            <label className="block space-y-1 text-xs">পরিমাণ (টাকা)<Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={editing?.amount} className="bg-white" /></label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="block space-y-1 text-xs">পরিমাণ (ঐচ্ছিক)<Input name="quantity" type="number" min="0.01" step="0.01" value={quantityValue} onChange={(event) => updateQuantity(event.target.value)} className="bg-white" /></label>
+              <label className="block space-y-1 text-xs">দর (ঐচ্ছিক)<Input name="rate" type="number" min="0" step="0.0001" value={rateValue} onChange={(event) => updateRate(event.target.value)} className="bg-white" /></label>
+              <label className="block space-y-1 text-xs">মোট মূল্য<Input name="amount" type="number" min="0.01" step="0.01" required value={amountValue} onChange={(event) => updateAmount(event.target.value)} className="bg-white" /></label>
+            </div>
             <label className="block space-y-1 text-xs">ব্যয়ের তারিখ<Input name="expenseDate" type="date" required defaultValue={editing?.expenseDate.slice(0, 10) ?? localDate()} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">পরিশোধের মাধ্যম<select name="paymentMethod" required defaultValue={editing?.paymentMethod ?? "cash"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">{methods.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
             <label className="block space-y-1 text-xs">মন্তব্য<textarea name="remarks" rows={3} defaultValue={editing?.remarks ?? ""} className="w-full rounded-md border border-input bg-white px-2 py-2 text-xs" /></label>

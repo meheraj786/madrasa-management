@@ -1,0 +1,99 @@
+[
+  {
+    "id": "dropCheckConstraint.subjects.subjects_type_check_0a13de9f",
+    "label": "Drop check constraint \"subjects_type_check_0a13de9f\" on \"subjects\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "subjects_type_check_0a13de9f",
+        "table": "subjects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"subjects_type_check_0a13de9f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "subjects_type_check_0a13de9f",
+          "public",
+          "\"public\".\"subjects\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"subjects_type_check_0a13de9f\" on \"subjects\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"subjects_type_check_0a13de9f\"",
+        "sql": "ALTER TABLE \"public\".\"subjects\" DROP CONSTRAINT \"subjects_type_check_0a13de9f\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"subjects_type_check_0a13de9f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "subjects_type_check_0a13de9f",
+          "public",
+          "\"public\".\"subjects\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"subjects_type_check_0a13de9f\" on \"subjects\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.subjects.subjects_type_check_95bb380d",
+    "label": "Add check constraint \"subjects_type_check_95bb380d\" on \"subjects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "subjects_type_check_95bb380d",
+        "table": "subjects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"subjects_type_check_95bb380d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "subjects_type_check_95bb380d",
+          "public",
+          "\"public\".\"subjects\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"subjects_type_check_95bb380d\" on \"subjects\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"subjects_type_check_95bb380d\"",
+        "sql": "ALTER TABLE \"public\".\"subjects\" ADD CONSTRAINT \"subjects_type_check_95bb380d\" CHECK (\"type\" IN ('general', 'islamic', 'hifz', 'quran', 'akaid', 'masayel', 'sirat', 'ferake_batila', 'dua', 'bishoy_vittik_taleem', 'tajbid_mashk', 'darse_quran', 'bishoy_vittik_muhajra'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"subjects_type_check_95bb380d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "subjects_type_check_95bb380d",
+          "public",
+          "\"public\".\"subjects\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

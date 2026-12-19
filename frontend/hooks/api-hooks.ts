@@ -33,6 +33,7 @@ import {
   dashboardApi,
   imdadMonthlyRecordsApi,
   imdadRosterApi,
+  lifetimeMembersApi,
   donationsApi,
   examResultsApi,
   examSchedulesApi,
@@ -350,6 +351,46 @@ export const useTeacherAttendanceForDate = (query: PaginationQuery) =>
 export const donationHooks = createCrudHooks("donations", donationsApi);
 export const useAllDonations = () =>
   useAllCrudRecords("donations", donationsApi);
+export const useLifetimeMembers = () =>
+  useQuery({
+    queryKey: ["api", "lifetime-members"],
+    queryFn: lifetimeMembersApi.list,
+  });
+export const lifetimeMemberHooks = {
+  useCreate: () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: lifetimeMembersApi.create,
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+    });
+  },
+  useUpdate: () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ id, data }: { id: string; data: Parameters<typeof lifetimeMembersApi.update>[1] }) =>
+        lifetimeMembersApi.update(id, data),
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+    });
+  },
+  useDelete: () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: lifetimeMembersApi.remove,
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+    });
+  },
+  useCollect: () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: lifetimeMembersApi.collect,
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: ["api", "lifetime-members"] }),
+    });
+  },
+};
 export const assetHooks = createCrudHooks("assets", assetsApi);
 export const useAllAssets = () => useAllCrudRecords("assets", assetsApi);
 export const libraryBookHooks = createCrudHooks(

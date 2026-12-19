@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.donations.receipt_book_number",
+    "label": "Add column \"receipt_book_number\" to \"donations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "receipt_book_number",
+        "table": "donations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"receipt_book_number\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "donations",
+          "receipt_book_number"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"receipt_book_number\" on \"donations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"receipt_book_number\"",
+        "sql": "ALTER TABLE \"public\".\"donations\" ADD COLUMN \"receipt_book_number\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"receipt_book_number\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "donations",
+          "receipt_book_number"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"receipt_book_number\" on \"donations\""
+        }
+      },
+      {
+        "description": "verify column \"receipt_book_number\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "donations",
+          "receipt_book_number",
+          "text"
+        ]
+      }
+    ]
+  }
+]

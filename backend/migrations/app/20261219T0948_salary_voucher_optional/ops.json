@@ -1,0 +1,49 @@
+[
+  {
+    "id": "alterNullability.dropNotNull.salary_payments.voucher_number",
+    "label": "Drop NOT NULL on \"salary_payments\".\"voucher_number\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "voucher_number",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"voucher_number\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "salary_payments",
+          "voucher_number"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"voucher_number\" on \"salary_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"voucher_number\"",
+        "sql": "ALTER TABLE \"public\".\"salary_payments\" ALTER COLUMN \"voucher_number\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"voucher_number\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "salary_payments",
+          "voucher_number",
+          "YES"
+        ]
+      }
+    ]
+  }
+]

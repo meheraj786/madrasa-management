@@ -72,6 +72,14 @@
       "model": "LibraryBook",
       "namespace": "public"
     },
+    "lifetime_member_contributions": {
+      "model": "LifetimeMemberContribution",
+      "namespace": "public"
+    },
+    "lifetime_members": {
+      "model": "LifetimeMember",
+      "namespace": "public"
+    },
     "meal_attendance": {
       "model": "MealAttendance",
       "namespace": "public"
@@ -221,6 +229,19 @@
               }
             ]
           },
+          "ContributionFrequency": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "MONTHLY",
+                "value": "monthly"
+              },
+              {
+                "name": "YEARLY",
+                "value": "yearly"
+              }
+            ]
+          },
           "DayOfWeek": {
             "codecId": "pg/text@1",
             "members": [
@@ -309,6 +330,38 @@
               {
                 "name": "OTHER",
                 "value": "other"
+              },
+              {
+                "name": "MATBAKH",
+                "value": "matbakh"
+              },
+              {
+                "name": "ABASHON",
+                "value": "abashon"
+              },
+              {
+                "name": "OWAJIFA",
+                "value": "owajifa"
+              },
+              {
+                "name": "SHIKKHA_UNNOYON",
+                "value": "shikkha_unnoyon"
+              },
+              {
+                "name": "ONUSHTHAN",
+                "value": "onushthan"
+              },
+              {
+                "name": "PROCHARONA",
+                "value": "procharona"
+              },
+              {
+                "name": "APPAYON",
+                "value": "appayon"
+              },
+              {
+                "name": "JATAYAT",
+                "value": "jatayat"
               }
             ]
           },
@@ -368,6 +421,19 @@
               {
                 "name": "FEMALE",
                 "value": "female"
+              }
+            ]
+          },
+          "LifetimeMemberType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ANSARI",
+                "value": "ansari"
+              },
+              {
+                "name": "BADRI",
+                "value": "badri"
               }
             ]
           },
@@ -504,6 +570,46 @@
               {
                 "name": "HIFZ",
                 "value": "hifz"
+              },
+              {
+                "name": "QURAN",
+                "value": "quran"
+              },
+              {
+                "name": "AKAID",
+                "value": "akaid"
+              },
+              {
+                "name": "MASAYEL",
+                "value": "masayel"
+              },
+              {
+                "name": "SIRAT",
+                "value": "sirat"
+              },
+              {
+                "name": "FERAKE_BATILA",
+                "value": "ferake_batila"
+              },
+              {
+                "name": "DUA",
+                "value": "dua"
+              },
+              {
+                "name": "BISHOY_VITTIK_TALEEM",
+                "value": "bishoy_vittik_taleem"
+              },
+              {
+                "name": "TAJBID_MASHK",
+                "value": "tajbid_mashk"
+              },
+              {
+                "name": "DARSE_QURAN",
+                "value": "darse_quran"
+              },
+              {
+                "name": "BISHOY_VITTIK_MUHAJRA",
+                "value": "bishoy_vittik_muhajra"
               }
             ]
           },
@@ -1333,6 +1439,13 @@
                   "kind": "scalar"
                 }
               },
+              "receiptBookNumber": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "receivedAt": {
                 "nullable": false,
                 "type": {
@@ -1371,6 +1484,9 @@
                 },
                 "paymentMethod": {
                   "column": "payment_method"
+                },
+                "receiptBookNumber": {
+                  "column": "receipt_book_number"
                 },
                 "receivedAt": {
                   "column": "received_at"
@@ -1840,6 +1956,28 @@
                   "kind": "scalar"
                 }
               },
+              "quantity": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "rate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 4
+                  }
+                }
+              },
               "remarks": {
                 "nullable": true,
                 "type": {
@@ -1862,7 +2000,7 @@
                 }
               },
               "title": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -1906,6 +2044,12 @@
                 },
                 "paymentMethod": {
                   "column": "payment_method"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "rate": {
+                  "column": "rate"
                 },
                 "remarks": {
                   "column": "remarks"
@@ -2583,6 +2727,353 @@
               "table": "library_books"
             }
           },
+          "LifetimeMember": {
+            "fields": {
+              "age": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "annualMinimum": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "countFromJanuary": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "email": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fatherOrHusband": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "joiningDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "memberNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "memberType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "LifetimeMemberType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "mobile": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "occupation": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentFrequency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ContributionFrequency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "permanentAddress": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "presentAddress": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "referrerName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "referrerPhone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "contributions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "memberId"
+                  ]
+                },
+                "to": {
+                  "model": "LifetimeMemberContribution",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "age": {
+                  "column": "age"
+                },
+                "annualMinimum": {
+                  "column": "annual_minimum"
+                },
+                "countFromJanuary": {
+                  "column": "count_from_january"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "email": {
+                  "column": "email"
+                },
+                "fatherOrHusband": {
+                  "column": "father_or_husband"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "joiningDate": {
+                  "column": "joining_date"
+                },
+                "memberNumber": {
+                  "column": "member_number"
+                },
+                "memberType": {
+                  "column": "member_type"
+                },
+                "mobile": {
+                  "column": "mobile"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "occupation": {
+                  "column": "occupation"
+                },
+                "paymentFrequency": {
+                  "column": "payment_frequency"
+                },
+                "permanentAddress": {
+                  "column": "permanent_address"
+                },
+                "presentAddress": {
+                  "column": "present_address"
+                },
+                "referrerName": {
+                  "column": "referrer_name"
+                },
+                "referrerPhone": {
+                  "column": "referrer_phone"
+                }
+              },
+              "namespaceId": "public",
+              "table": "lifetime_members"
+            }
+          },
+          "LifetimeMemberContribution": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "memberId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "month": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentMethod": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMethod",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "receivedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "remarks": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "member": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "memberId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "LifetimeMember",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "memberId": {
+                  "column": "member_id"
+                },
+                "month": {
+                  "column": "month"
+                },
+                "paymentMethod": {
+                  "column": "payment_method"
+                },
+                "receivedAt": {
+                  "column": "received_at"
+                },
+                "remarks": {
+                  "column": "remarks"
+                }
+              },
+              "namespaceId": "public",
+              "table": "lifetime_member_contributions"
+            }
+          },
           "MealAttendance": {
             "fields": {
               "createdAt": {
@@ -3062,7 +3553,7 @@
                 }
               },
               "voucherNumber": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -4209,7 +4700,7 @@
           "Subject": {
             "fields": {
               "code": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -5382,6 +5873,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "receipt_book_number": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "received_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -5777,8 +6273,8 @@
             "expenses": {
               "checks": [
                 {
-                  "expression": "\"category\" IN ('salary', 'food', 'utility', 'maintenance', 'office', 'other')",
-                  "name": "expenses_category_check_f2df6fbc",
+                  "expression": "\"category\" IN ('salary', 'food', 'utility', 'maintenance', 'office', 'other', 'matbakh', 'abashon', 'owajifa', 'shikkha_unnoyon', 'onushthan', 'procharona', 'appayon', 'jatayat')",
+                  "name": "expenses_category_check_0af188df",
                   "prefix": "expenses_category_check"
                 }
               ],
@@ -5830,6 +6326,24 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "quantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "rate": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 4
+                  }
+                },
                 "remarks": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5848,7 +6362,7 @@
                 "title": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -6429,6 +6943,266 @@
               },
               "uniques": []
             },
+            "lifetime_member_contributions": {
+              "checks": [
+                {
+                  "expression": "\"payment_method\" IN ('cash', 'bkash', 'nagad', 'bank')",
+                  "name": "lifetime_member_contributions_payment_method_check_614ba848",
+                  "prefix": "lifetime_member_contributions_payment_method_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "member_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "month": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "payment_method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMethod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "received_at": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "remarks": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "lifetime_member_contributions_member_id_idx_10d5a0e2"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "member_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lifetime_member_contributions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "lifetime_members"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "member_id"
+                  ],
+                  "name": "lifetime_member_contributions_member_id_idx_10d5a0e2",
+                  "prefix": "lifetime_member_contributions_member_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "member_id",
+                    "month"
+                  ]
+                }
+              ]
+            },
+            "lifetime_members": {
+              "checks": [
+                {
+                  "expression": "\"member_type\" IN ('ansari', 'badri')",
+                  "name": "lifetime_members_member_type_check_76471b61",
+                  "prefix": "lifetime_members_member_type_check"
+                },
+                {
+                  "expression": "\"payment_frequency\" IN ('monthly', 'yearly')",
+                  "name": "lifetime_members_payment_frequency_check_e64aef1f",
+                  "prefix": "lifetime_members_payment_frequency_check"
+                }
+              ],
+              "columns": {
+                "age": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "annual_minimum": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "count_from_january": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "father_or_husband": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "joining_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "member_number": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "member_type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "LifetimeMemberType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "mobile": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "occupation": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "payment_frequency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ContributionFrequency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "permanent_address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "present_address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "referrer_name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "referrer_phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "member_number"
+                  ]
+                }
+              ]
+            },
             "meal_attendance": {
               "checks": [
                 {
@@ -6870,7 +7644,7 @@
                 "voucher_number": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -7777,8 +8551,8 @@
             "subjects": {
               "checks": [
                 {
-                  "expression": "\"type\" IN ('general', 'islamic', 'hifz')",
-                  "name": "subjects_type_check_0a13de9f",
+                  "expression": "\"type\" IN ('general', 'islamic', 'hifz', 'quran', 'akaid', 'masayel', 'sirat', 'ferake_batila', 'dua', 'bishoy_vittik_taleem', 'tajbid_mashk', 'darse_quran', 'bishoy_vittik_muhajra')",
+                  "name": "subjects_type_check_95bb380d",
                   "prefix": "subjects_type_check"
                 }
               ],
@@ -7786,7 +8560,7 @@
                 "code": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -8200,6 +8974,13 @@
                 "leave"
               ]
             },
+            "ContributionFrequency": {
+              "kind": "valueSet",
+              "values": [
+                "monthly",
+                "yearly"
+              ]
+            },
             "DayOfWeek": {
               "kind": "valueSet",
               "values": [
@@ -8231,7 +9012,15 @@
                 "utility",
                 "maintenance",
                 "office",
-                "other"
+                "other",
+                "matbakh",
+                "abashon",
+                "owajifa",
+                "shikkha_unnoyon",
+                "onushthan",
+                "procharona",
+                "appayon",
+                "jatayat"
               ]
             },
             "FeeStatus": {
@@ -8258,6 +9047,13 @@
               "values": [
                 "male",
                 "female"
+              ]
+            },
+            "LifetimeMemberType": {
+              "kind": "valueSet",
+              "values": [
+                "ansari",
+                "badri"
               ]
             },
             "MealAttendanceStatus": {
@@ -8321,7 +9117,17 @@
               "values": [
                 "general",
                 "islamic",
-                "hifz"
+                "hifz",
+                "quran",
+                "akaid",
+                "masayel",
+                "sirat",
+                "ferake_batila",
+                "dua",
+                "bishoy_vittik_taleem",
+                "tajbid_mashk",
+                "darse_quran",
+                "bishoy_vittik_muhajra"
               ]
             },
             "TargetAudience": {
@@ -8340,10 +9146,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9b9ddff7e4bcd04546204cc060004993d746d9de74816c1f87ae3dd3eaac2961"
+    "storageHash": "0ef880da7feeea4924fbfba050a8e5fa7ffc764d48e07a974c2d7e87286bd9ce"
   },
   "execution": {
-    "executionHash": "24a15adcfc129c77bfe73a1a2254dd6e327eff64ec9a03ccb6774dd964eb458e",
+    "executionHash": "635db115b41e28c4155860026592388d1e94eff3775ac290615af8d6e299c4b2",
     "mutations": {
       "defaults": [
         {
@@ -8613,6 +9419,28 @@
           },
           "ref": {
             "entry": "library_books",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "lifetime_member_contributions",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "lifetime_members",
             "field": "id",
             "namespace": "public"
           }

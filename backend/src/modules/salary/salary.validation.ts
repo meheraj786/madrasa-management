@@ -19,7 +19,7 @@ const salaryFields = {
   previousDue: nonnegative.default(0),
   totalPaid: nonnegative,
   paymentMethod: z.string().trim().min(1),
-  voucherNumber: z.string().trim().min(1),
+  voucherNumber: z.string().trim().nullable().optional(),
   remarks: z.string().trim().nullable().optional(),
 };
 
@@ -57,7 +57,7 @@ export const salaryUpdateSchema = z
     previousDue: nonnegative.optional(),
     totalPaid: nonnegative.optional(),
     paymentMethod: z.string().trim().min(1).optional(),
-    voucherNumber: z.string().trim().min(1).optional(),
+    voucherNumber: z.string().trim().nullable().optional(),
     remarks: z.string().trim().nullable().optional(),
   })
   .refine((value) => Object.keys(value).length > 0);

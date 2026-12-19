@@ -22,15 +22,16 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/teachers`   | Teachers                                                                              |
 | `/api/staff`      | Staff                                                                                 |
 | `/api/classes`    | Classes; class details at `/:id/detail`; enroll an existing student with `POST /:id/enrollments`; edit or remove only that class enrollment with `PATCH /:id/enrollments/:studentId` or `DELETE /:id/enrollments/:studentId`. Assignments at `/subjects` (batch create at `/subjects/batch`; list filters: `classId`, `subjectId`, `teacherId`). Students can have one enrollment per class, with a class-specific roll and admission date. Deleting a class removes its enrollments and class-owned academic records but keeps student profiles and their attendance, fees, and hostel/meal history. |
-| `/api/subjects`   | Subjects                                                                              |
+| `/api/subjects`   | Subjects (Quran, akaid, masayel, sirat, ferake batila, dua, bishoy-vittik taleem, tajbid mashk, darse Quran, and bishoy-vittik muhajra categories; subject code is optional) |
 | `/api/attendance` | Student attendance at `/students`; teacher attendance at `/teachers`                  |
 | `/api/hostel`     | Rooms at `/rooms`; student allocations at `/allocations`. Active allocations require residential students, prevent duplicate active allocations per student, and enforce room capacity. |
 | `/api/meals`      | Daily residential meal attendance at `/attendance/daily` (filter by date and class)   |
 | `/api/fees`       | Unified fee collection at `/collect`; fee records at `/student-fees`; payment history at `/payments`; legacy structures at `/structures` |
 | `/api/exams`      | Exams; results at `/results`                                                          |
 | `/api/routines`   | Timetable entries                                                                     |
-| `/api/donations`  | Donations                                                                             |
-| `/api/expenses`   | Expenses                                                                              |
+| `/api/donations`  | Donations (optional receipt-book number is stored for records and excluded from printed receipts) |
+| `/api/lifetime-members` | Lifetime members with monthly contribution due tracking; `POST /collect` records selected unpaid months |
+| `/api/expenses`  | Expenses (categories include matbakh, abashon, owajifa, shikkha_unnoyon, onushthan, procharona, appayon, jatayat, and other; quantity and rate are optional, amount is total) |
 | `/api/library`    | Library books (title, author, category, purchase date, active/inactive copies, comments) |
 | `/api/assets`     | Madrasa assets (category, quantities by status, purchase date, storage location, comments) |
 | `/api/agendas`    | Agenda records; detail with comments at `/:id/detail`; add comments at `/:id/comments`; edit/delete a comment at `/:id/comments/:commentId` |

@@ -28,6 +28,7 @@ import {
   LogOut,
   Menu,
   Utensils,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 import Image from "next/image";
@@ -64,7 +65,7 @@ const navigation = [
     { title: "রিপোর্ট", href: "/reports", icon: ChartNoAxesCombined },
   { title: "ছাত্র ব্যবস্থাপনা", href: "/students", icon: GraduationCap },
   { title: "শিক্ষক মণ্ডলী", href: "/teachers", icon: BookOpen },
-  // { title: "স্টাফ ও কর্মচারী", href: "/dashboard", icon: Building2 },
+  { title: "স্টাফ ও কর্মচারী", href: "/staff", icon: UsersRound },
   { title: "ক্লাস ও বিষয়", href: "/classes", icon: BookOpen },
   { title: "বিষয় তালিকা", href: "/subjects", icon: BookOpen },
   { title: "লাইব্রেরি", href: "/library", icon: Library },
@@ -82,6 +83,7 @@ const navigation = [
   { title: "নোটিশ বোর্ড", href: "/notices", icon: Bell },
   { title: "Agenda", href: "/agendas", icon: CalendarClock },
   { title: "ইমদাদী তলাবা", href: "/imdad", icon: HandCoins },
+  { title: "আজীবন সদস্য", href: "/lifetime-members", icon: UsersRound },
 ];
 
 const subscribe = () => () => {};

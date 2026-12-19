@@ -18,7 +18,7 @@ export const salaryCreateSchema = z
     previousDue: z.coerce.number().nonnegative().optional(),
     totalPaid: z.coerce.number().nonnegative(),
     paymentMethod: z.string().trim().min(1),
-    voucherNumber: z.string().trim().min(1),
+    voucherNumber: z.string().trim().nullable().optional(),
     remarks: z.string().trim().nullable().optional(),
   })
   .superRefine((value, context) => {
@@ -55,7 +55,7 @@ export const salaryUpdateSchema = z.object({
   previousDue: z.coerce.number().nonnegative().optional(),
   totalPaid: z.coerce.number().nonnegative().optional(),
   paymentMethod: z.string().trim().min(1).optional(),
-  voucherNumber: z.string().trim().min(1).optional(),
+  voucherNumber: z.string().trim().nullable().optional(),
   remarks: z.string().trim().nullable().optional(),
 }).refine((value) => Object.keys(value).length > 0);
 
@@ -74,7 +74,7 @@ export const salaryRecordSchema = salaryCreateSchema.extend({
       designation: z.string(),
       salary: z.coerce.number().nonnegative(),
     })
-    .nullable(),
+    .nullish(),
   staff: z
     .object({
       id: uuidSchema,
@@ -82,7 +82,7 @@ export const salaryRecordSchema = salaryCreateSchema.extend({
       designation: z.string(),
       salary: z.coerce.number().nonnegative(),
     })
-    .nullable(),
+    .nullish(),
 });
 
 export type SalaryCreate = z.output<typeof salaryCreateSchema>;

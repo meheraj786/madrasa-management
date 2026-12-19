@@ -731,7 +731,9 @@ export function RoutinesPage() {
                           const subject = subjectMap.get(item.subjectId);
                           return subject ? (
                             <option key={subject.id} value={subject.id}>
-                              {subject.name} · {subject.code}
+                              {subject.code
+                                ? `${subject.name} · ${subject.code}`
+                                : subject.name}
                             </option>
                           ) : null;
                         })}

@@ -43,7 +43,21 @@ import {
 } from "@/components/ui/table";
 
 const numberFormat = new Intl.NumberFormat("bn-BD");
-const types = { general: "সাধারণ", islamic: "ইসলামি", hifz: "হিফজ" } as const;
+const types = {
+  general: "সাধারণ (পুরোনো)",
+  islamic: "ইসলামি (পুরোনো)",
+  hifz: "হিফজ (পুরোনো)",
+  quran: "কুরআন",
+  akaid: "আকাইদ",
+  masayel: "মাসায়েল",
+  sirat: "সীরাত",
+  ferake_batila: "ফেরাকে বাতিলা",
+  dua: "দুআ",
+  bishoy_vittik_taleem: "বিষয়ভিত্তিক তা'লীম",
+  tajbid_mashk: "তাজবিদ মাশক",
+  darse_quran: "দরসে কুরআন",
+  bishoy_vittik_muhajra: "বিষয়ভিত্তিক মুহাজারা",
+} as const;
 
 function Summary({
   label,
@@ -100,16 +114,16 @@ export function SubjectsPage() {
       <section className="mb-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
         <Summary label="মোট বিষয়" value={stats.data?.total} icon={BookOpen} />
         <Summary
-          label="সাধারণ বিষয়"
+          label="পুরোনো সাধারণ বিষয়"
           value={stats.data?.general}
           icon={BookOpen}
         />
         <Summary
-          label="ইসলামি বিষয়"
+          label="পুরোনো ইসলামি বিষয়"
           value={stats.data?.islamic}
           icon={GraduationCap}
         />
-        <Summary label="হিফজ বিষয়" value={stats.data?.hifz} icon={BookOpen} />
+        <Summary label="পুরোনো হিফজ বিষয়" value={stats.data?.hifz} icon={BookOpen} />
       </section>
       <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="space-y-3 p-3 sm:p-4">
@@ -139,9 +153,11 @@ export function SubjectsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">সকল বিষয়</SelectItem>
-                <SelectItem value="general">সাধারণ</SelectItem>
-                <SelectItem value="islamic">ইসলামি</SelectItem>
-                <SelectItem value="hifz">হিফজ</SelectItem>
+                {Object.entries(types).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -218,7 +234,7 @@ export function SubjectsPage() {
                       className="odd:bg-white even:bg-[#f8fdf9]"
                     >
                       <TableCell className="font-mono text-primary">
-                        {subject.code}
+                        {subject.code || "—"}
                       </TableCell>
                       <TableCell className="font-semibold">
                         {subject.name}
