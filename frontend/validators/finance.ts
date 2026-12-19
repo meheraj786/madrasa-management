@@ -1,25 +1,36 @@
 import { z } from "zod";
 import { dateSchema, dateTimeSchema, uuidSchema } from "./common";
 
-export const donationCreateSchema = z.object({
+export const donationTypeSchema = z.enum([
+  "zakat",
+  "sadaqah",
+  "lillah",
+  "construction",
+  "general",
+  "member_fee",
+]);
+export const donationCreateTypeSchema = z.enum([
+  "zakat",
+  "sadaqah",
+  "lillah",
+  "construction",
+  "general",
+]);
+const donationFieldsSchema = z.object({
   donorName: z.string().trim().min(1),
   donorPhone: z.string().trim().nullable().optional(),
   receiptBookNumber: z.string().trim().nullable().optional(),
   amount: z.coerce.number().positive(),
-  donationType: z.enum([
-    "zakat",
-    "sadaqah",
-    "lillah",
-    "construction",
-    "general",
-    "member_fee",
-  ]),
   paymentMethod: z.string().trim().min(1),
   receivedAt: dateTimeSchema.optional(),
   remarks: z.string().trim().nullable().optional(),
 });
-export const donationUpdateSchema = donationCreateSchema
+export const donationCreateSchema = donationFieldsSchema.extend({
+  donationType: donationCreateTypeSchema,
+});
+export const donationUpdateSchema = donationFieldsSchema
   .partial()
+  .extend({ donationType: donationTypeSchema.optional() })
   .refine((value) => Object.keys(value).length > 0);
 
 const expenseFieldsSchema = z.object({
@@ -230,6 +241,7 @@ export const feeCollectionCreateSchema = z.discriminatedUnion("mode", [
 ]);
 
 export type DonationCreate = z.output<typeof donationCreateSchema>;
+export type DonationType = z.output<typeof donationTypeSchema>;
 export type DonationUpdate = z.output<typeof donationUpdateSchema>;
 export type ExpenseCreate = z.output<typeof expenseCreateSchema>;
 export type ExpenseUpdate = z.output<typeof expenseUpdateSchema>;

@@ -21,6 +21,7 @@ import {
 import { getApiErrorMessage } from "@/server/api-client";
 import type {
   DonationCreate,
+  DonationType,
   ExpenseCreate,
   FeePaymentCreate,
   FeeStructureCreate,
@@ -69,7 +70,7 @@ const emptyPayments: FeePayment[] = [];
 const emptyStudentFees: StudentFee[] = [];
 const emptyFeeStructures: FeeStructure[] = [];
 
-const donationLabels: Record<DonationCreate["donationType"], string> = {
+const donationLabels: Record<DonationType, string> = {
   zakat: "যাকাত",
   sadaqah: "সদকা",
   lillah: "লিল্লাহ",

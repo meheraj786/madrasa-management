@@ -13,7 +13,12 @@ import {
 import { donationHooks, useAllDonations } from "@/hooks/api-hooks";
 import { MonthFilter } from "@/components/month-filter";
 import { getApiErrorMessage } from "@/server/api-client";
-import { donationCreateSchema, type DonationCreate } from "@/validators/finance";
+import {
+  donationCreateSchema,
+  donationUpdateSchema,
+  type DonationCreate,
+  type DonationType,
+} from "@/validators/finance";
 import {
   exportCsv,
   matchesDatePeriod,
@@ -56,12 +61,13 @@ import {
   RecordActions,
 } from "@/components/finance-ui";
 
-type Donation = DonationCreate & {
+type Donation = Omit<DonationCreate, "donationType"> & {
+  donationType: DonationType;
   id: string;
   createdAt?: string;
 };
 
-const donationLabels: Record<DonationCreate["donationType"], string> = {
+const donationLabels: Record<DonationType, string> = {
   zakat: "যাকাত",
   sadaqah: "সদকা",
   lillah: "লিল্লাহ",
@@ -69,6 +75,13 @@ const donationLabels: Record<DonationCreate["donationType"], string> = {
   general: "সাধারণ",
   member_fee: "সদস্য ফি",
 };
+const donationInputTypes: DonationCreate["donationType"][] = [
+  "zakat",
+  "sadaqah",
+  "lillah",
+  "construction",
+  "general",
+];
 const paymentLabels: Record<string, string> = {
   cash: "নগদ",
   bkash: "বিকাশ",
@@ -167,18 +180,23 @@ export function DonationsPage() {
       receivedAt: receivedAt ? new Date(receivedAt).toISOString() : undefined,
       remarks: String(formData.get("remarks") ?? "").trim() || null,
     };
-    const result = donationCreateSchema.safeParse(input);
-    if (!result.success) {
-      setFormError(result.error.issues[0]?.message ?? "তথ্য যাচাই করুন।");
-      return;
-    }
     const onSuccess = () => setOpen(false);
     if (editing) {
+      const result = donationUpdateSchema.safeParse(input);
+      if (!result.success) {
+        setFormError(result.error.issues[0]?.message ?? "তথ্য যাচাই করুন।");
+        return;
+      }
       updateDonation.mutate(
         { id: editing.id, data: result.data },
         { onSuccess },
       );
     } else {
+      const result = donationCreateSchema.safeParse(input);
+      if (!result.success) {
+        setFormError(result.error.issues[0]?.message ?? "তথ্য যাচাই করুন।");
+        return;
+      }
       createDonation.mutate(result.data, { onSuccess });
     }
   };
@@ -315,7 +333,16 @@ export function DonationsPage() {
             <label className="block space-y-1 text-xs">পরিমাণ (টাকা)<Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={editing?.amount} className="bg-white" /></label>
             <label className="block space-y-1 text-xs">অনুদানের ধরন
               <select name="donationType" required defaultValue={editing?.donationType ?? "general"} className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs">
-                {Object.entries(donationLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                {[
+                  ...donationInputTypes,
+                  ...(editing?.donationType === "member_fee" ? ["member_fee" as const] : []),
+                ].map((key) => (
+                  <option key={key} value={key}>
+                    {key === "member_fee"
+                      ? "সদস্য ফি (পুরোনো রেকর্ড)"
+                      : donationLabels[key]}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="block space-y-1 text-xs">প্রদানের মাধ্যম

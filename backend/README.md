@@ -29,7 +29,7 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/fees`       | Unified fee collection at `/collect`; fee records at `/student-fees`; payment history at `/payments`; legacy structures at `/structures` |
 | `/api/exams`      | Exams; results at `/results`                                                          |
 | `/api/routines`   | Timetable entries                                                                     |
-| `/api/donations`  | Donations (optional receipt-book number is stored for records and excluded from printed receipts) |
+| `/api/donations`  | Regular donations (optional receipt-book number is stored for records and excluded from printed receipts; member fees are handled by `/api/lifetime-members`) |
 | `/api/lifetime-members` | Lifetime members with monthly contribution due tracking; `POST /collect` records selected unpaid months |
 | `/api/expenses`  | Expenses (categories include matbakh, abashon, owajifa, shikkha_unnoyon, onushthan, procharona, appayon, jatayat, and other; quantity and rate are optional, amount is total) |
 | `/api/library`    | Library books (title, author, category, purchase date, active/inactive copies, comments) |
