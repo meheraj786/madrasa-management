@@ -35,6 +35,7 @@ Every CRUD resource supports `GET /resource?page=1&limit=20`, `GET /resource/:id
 | `/api/assets`     | Madrasa assets (category, quantities by status, purchase date, storage location, comments) |
 | `/api/agendas`    | Agenda records; detail with comments at `/:id/detail`; add comments at `/:id/comments`; edit/delete a comment at `/:id/comments/:commentId` |
 | `/api/imdad`      | Imdad roster at `/students` (synchronized with student Imdad admission fields); monthly budget, received amount, receipt date, and extra-cost records at `/records` |
+| `/api/salaries`   | Teacher and staff salary payments with monthly payroll details, voucher, paid amount, balance, and printable receipt data |
 | `/api/notices`    | Notices                                                                               |
 | `/api/dashboard`  | Aggregate counts for key management records                                           |
 

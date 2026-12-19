@@ -84,6 +84,10 @@
       "model": "Notice",
       "namespace": "public"
     },
+    "salary_payments": {
+      "model": "SalaryPayment",
+      "namespace": "public"
+    },
     "staff": {
       "model": "Staff",
       "namespace": "public"
@@ -449,6 +453,19 @@
               {
                 "name": "NON_RESIDENTIAL",
                 "value": "non_residential"
+              }
+            ]
+          },
+          "SalaryRecipientType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "TEACHER",
+                "value": "teacher"
+              },
+              {
+                "name": "STAFF",
+                "value": "staff"
               }
             ]
           },
@@ -2861,6 +2878,298 @@
               "table": "notices"
             }
           },
+          "SalaryPayment": {
+            "fields": {
+              "balance": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "baseSalary": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "bonus": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "dailySalaryRate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "deductions": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "extraDutyAllowance": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentDate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentMethod": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "previousDue": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "recipientType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "SalaryRecipientType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "remarks": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "salaryMonth": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "staffId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "teacherId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "totalPaid": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "totalPayable": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "voucherNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "staff": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "staffId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Staff",
+                  "namespace": "public"
+                }
+              },
+              "teacher": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "teacherId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Teacher",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "balance": {
+                  "column": "balance"
+                },
+                "baseSalary": {
+                  "column": "base_salary"
+                },
+                "bonus": {
+                  "column": "bonus"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "dailySalaryRate": {
+                  "column": "daily_salary_rate"
+                },
+                "deductions": {
+                  "column": "deductions"
+                },
+                "extraDutyAllowance": {
+                  "column": "extra_duty_allowance"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "paymentDate": {
+                  "column": "payment_date"
+                },
+                "paymentMethod": {
+                  "column": "payment_method"
+                },
+                "previousDue": {
+                  "column": "previous_due"
+                },
+                "recipientType": {
+                  "column": "recipient_type"
+                },
+                "remarks": {
+                  "column": "remarks"
+                },
+                "salaryMonth": {
+                  "column": "salary_month"
+                },
+                "staffId": {
+                  "column": "staff_id"
+                },
+                "teacherId": {
+                  "column": "teacher_id"
+                },
+                "totalPaid": {
+                  "column": "total_paid"
+                },
+                "totalPayable": {
+                  "column": "total_payable"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                },
+                "voucherNumber": {
+                  "column": "voucher_number"
+                }
+              },
+              "namespaceId": "public",
+              "table": "salary_payments"
+            }
+          },
           "Staff": {
             "fields": {
               "designation": {
@@ -2917,7 +3226,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "salaryPayments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "staffId"
+                  ]
+                },
+                "to": {
+                  "model": "SalaryPayment",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "designation": {
@@ -4142,6 +4467,21 @@
                 },
                 "to": {
                   "model": "Expense",
+                  "namespace": "public"
+                }
+              },
+              "salaryPayments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "teacherId"
+                  ]
+                },
+                "to": {
+                  "model": "SalaryPayment",
                   "namespace": "public"
                 }
               },
@@ -6355,6 +6695,282 @@
               },
               "uniques": []
             },
+            "salary_payments": {
+              "checks": [
+                {
+                  "expression": "\"recipient_type\" IN ('teacher', 'staff')",
+                  "name": "salary_payments_recipient_type_check_dd77eb20",
+                  "prefix": "salary_payments_recipient_type_check"
+                }
+              ],
+              "columns": {
+                "balance": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "base_salary": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "bonus": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.00"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "daily_salary_rate": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "deductions": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.00"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "extra_duty_allowance": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.00"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "payment_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "payment_method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "previous_due": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.00"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "recipient_type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "SalaryRecipientType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "remarks": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "salary_month": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "staff_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "teacher_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "total_paid": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "total_payable": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "voucher_number": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "salary_payments_teacher_id_idx_ae9f106d"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "teacher_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "salary_payments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "teachers"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "salary_payments_staff_id_idx_416d53f4"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "staff_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "salary_payments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "staff"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "recipient_type"
+                  ],
+                  "name": "salary_payments_recipient_type_idx_edf47da2",
+                  "prefix": "salary_payments_recipient_type_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "salary_month"
+                  ],
+                  "name": "salary_payments_salary_month_idx_0e0fd89b",
+                  "prefix": "salary_payments_salary_month_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "staff_id"
+                  ],
+                  "name": "salary_payments_staff_id_idx_416d53f4",
+                  "prefix": "salary_payments_staff_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "teacher_id"
+                  ],
+                  "name": "salary_payments_teacher_id_idx_ae9f106d",
+                  "prefix": "salary_payments_teacher_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "recipient_type",
+                    "salary_month",
+                    "teacher_id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "recipient_type",
+                    "salary_month",
+                    "staff_id"
+                  ]
+                }
+              ]
+            },
             "staff": {
               "columns": {
                 "designation": {
@@ -7684,6 +8300,13 @@
                 "non_residential"
               ]
             },
+            "SalaryRecipientType": {
+              "kind": "valueSet",
+              "values": [
+                "teacher",
+                "staff"
+              ]
+            },
             "Shift": {
               "kind": "valueSet",
               "values": [
@@ -7717,10 +8340,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b8a37fb7e65dc87422049c6b5de5cd1d4c537e934de78f8f7b5d9bf9d6c1a963"
+    "storageHash": "9b9ddff7e4bcd04546204cc060004993d746d9de74816c1f87ae3dd3eaac2961"
   },
   "execution": {
-    "executionHash": "6eedc780b513a64eb6b70030fece5cc7926c21e690319d3abb59ba6de8aec434",
+    "executionHash": "24a15adcfc129c77bfe73a1a2254dd6e327eff64ec9a03ccb6774dd964eb458e",
     "mutations": {
       "defaults": [
         {
@@ -8024,6 +8647,38 @@
           "ref": {
             "entry": "notices",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "salary_payments",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "salary_payments",
+            "field": "updated_at",
             "namespace": "public"
           }
         },

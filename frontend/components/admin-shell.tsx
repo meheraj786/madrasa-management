@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Banknote,
   Bell,
   Boxes,
   BookOpen,
@@ -73,6 +74,7 @@ const navigation = [
   { title: "ফি ও পেমেন্ট", href: "/fees", icon: CreditCard },
   { title: "অনুদান ও দানপত্র", href: "/donations", icon: HandCoins },
   { title: "ব্যয় ও হিসাব", href: "/expenses", icon: Wallet },
+  { title: "বেতন ব্যবস্থাপনা", href: "/salaries", icon: Banknote },
   { title: "সম্পদ ব্যবস্থাপনা", href: "/assets", icon: Boxes },
 
   { title: "পরীক্ষা ও ফলাফল", href: "/exams", icon: ClipboardCheck },

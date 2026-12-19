@@ -33,6 +33,9 @@ import {
   dailyMealAttendanceSaveSchema,
   dailyMealAttendanceSchema,
   noticeCreateSchema,
+  salaryCreateSchema,
+  salaryRecordSchema,
+  salaryUpdateSchema,
   staffCreateSchema,
   studentAttendanceCreateSchema,
   studentAttendanceListItemSchema,
@@ -305,6 +308,41 @@ export const noticesApi = resource<
   CreateOf<typeof noticeCreateSchema>,
   UpdateOf<typeof import("@/validators").noticeUpdateSchema>
 >("/notices");
+export const salariesApi = {
+  async list(type?: "teacher" | "staff") {
+    const { data } = await apiClient.get<ApiEnvelope<unknown[]>>(
+      "/salaries",
+      { params: type ? { type } : undefined },
+    );
+    return z.array(salaryRecordSchema).parse(data.data);
+  },
+  async get(id: string) {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>(
+      `/salaries/${id}`,
+    );
+    return salaryRecordSchema.parse(data.data);
+  },
+  async create(input: CreateOf<typeof salaryCreateSchema>) {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>(
+      "/salaries",
+      input,
+    );
+    return salaryRecordSchema.parse(data.data);
+  },
+  async update(
+    id: string,
+    input: CreateOf<typeof salaryUpdateSchema>,
+  ) {
+    const { data } = await apiClient.patch<ApiEnvelope<unknown>>(
+      `/salaries/${id}`,
+      input,
+    );
+    return salaryRecordSchema.parse(data.data);
+  },
+  async remove(id: string) {
+    await apiClient.delete(`/salaries/${id}`);
+  },
+};
 export const imdadRosterApi = {
   async list() {
     const { data } = await apiClient.get<ApiEnvelope<unknown>>(

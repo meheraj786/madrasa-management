@@ -49,6 +49,7 @@ import {
   libraryBooksApi,
   dailyMealAttendanceApi,
   noticesApi,
+  salariesApi,
   staffApi,
   studentAttendanceApi,
   studentAttendanceListApi,
@@ -203,6 +204,7 @@ export const useTeacherStats = (enabled = true) =>
     enabled,
   });
 export const staffHooks = createCrudHooks("staff", staffApi);
+export const useAllStaff = () => useAllCrudRecords("staff", staffApi);
 export const classHooks = createCrudHooks("classes", classesApi, [
   ["api", "class-subjects"],
   ["api", "classes", "stats"],
@@ -449,6 +451,37 @@ export const feePaymentHooks = createCrudHooks(
 );
 export const noticeHooks = createCrudHooks("notices", noticesApi);
 export const useAllNotices = () => useAllCrudRecords("notices", noticesApi);
+export const useSalaries = (type?: "teacher" | "staff", enabled = true) =>
+  useQuery({
+    queryKey: ["api", "salaries", type ?? "all"],
+    queryFn: () => salariesApi.list(type),
+    enabled,
+  });
+export const useCreateSalary = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: salariesApi.create,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["api", "salaries"] }),
+  });
+};
+export const useUpdateSalary = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Parameters<typeof salariesApi.update>[1] }) =>
+      salariesApi.update(id, data),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["api", "salaries"] }),
+  });
+};
+export const useDeleteSalary = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: salariesApi.remove,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["api", "salaries"] }),
+  });
+};
 export const agendaHooks = createCrudHooks("agendas", agendasApi, [
   ["api", "agenda-detail"],
 ]);

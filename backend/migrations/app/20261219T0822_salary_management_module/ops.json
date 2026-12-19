@@ -1,0 +1,443 @@
+[
+  {
+    "id": "table.salary_payments",
+    "label": "Create table \"salary_payments\"",
+    "summary": "Creates table \"salary_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"salary_payments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"salary_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"salary_payments\"",
+        "sql": "CREATE TABLE \"public\".\"salary_payments\" (\n  \"balance\" numeric(10,2) NOT NULL,\n  \"base_salary\" numeric(10,2) NOT NULL,\n  \"bonus\" numeric(10,2) DEFAULT '0.00'::numeric(10,2) NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"daily_salary_rate\" numeric(10,2),\n  \"deductions\" numeric(10,2) DEFAULT '0.00'::numeric(10,2) NOT NULL,\n  \"extra_duty_allowance\" numeric(10,2) DEFAULT '0.00'::numeric(10,2) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"payment_date\" date NOT NULL,\n  \"payment_method\" text NOT NULL,\n  \"previous_due\" numeric(10,2) DEFAULT '0.00'::numeric(10,2) NOT NULL,\n  \"recipient_type\" text NOT NULL,\n  \"remarks\" text,\n  \"salary_month\" text NOT NULL,\n  \"staff_id\" uuid,\n  \"teacher_id\" uuid,\n  \"total_paid\" numeric(10,2) NOT NULL,\n  \"total_payable\" numeric(10,2) NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  \"voucher_number\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"salary_payments_recipient_type_check_dd77eb20\" CHECK (\"recipient_type\" IN ('teacher', 'staff'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"salary_payments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"salary_payments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.salary_payments.salary_payments_recipient_type_salary_month_teacher_id_key",
+    "label": "Add unique constraint on \"salary_payments\" (recipient_type, salary_month, teacher_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "salary_payments_recipient_type_salary_month_teacher_id_key",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"salary_payments_recipient_type_salary_month_teacher_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "salary_payments_recipient_type_salary_month_teacher_id_key",
+          "public",
+          "\"public\".\"salary_payments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"salary_payments_recipient_type_salary_month_teacher_id_key\" on \"salary_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"salary_payments_recipient_type_salary_month_teacher_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"salary_payments\" ADD CONSTRAINT \"salary_payments_recipient_type_salary_month_teacher_id_key\" UNIQUE (\"recipient_type\", \"salary_month\", \"teacher_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"salary_payments_recipient_type_salary_month_teacher_id_key\" exists on (recipient_type, salary_month, teacher_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "salary_payments_recipient_type_salary_month_teacher_id_key",
+          "public",
+          "\"public\".\"salary_payments\"",
+          "u",
+          "[\"recipient_type\",\"salary_month\",\"teacher_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.salary_payments.salary_payments_recipient_type_salary_month_staff_id_key",
+    "label": "Add unique constraint on \"salary_payments\" (recipient_type, salary_month, staff_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "salary_payments_recipient_type_salary_month_staff_id_key",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"salary_payments_recipient_type_salary_month_staff_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "salary_payments_recipient_type_salary_month_staff_id_key",
+          "public",
+          "\"public\".\"salary_payments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"salary_payments_recipient_type_salary_month_staff_id_key\" on \"salary_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"salary_payments_recipient_type_salary_month_staff_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"salary_payments\" ADD CONSTRAINT \"salary_payments_recipient_type_salary_month_staff_id_key\" UNIQUE (\"recipient_type\", \"salary_month\", \"staff_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"salary_payments_recipient_type_salary_month_staff_id_key\" exists on (recipient_type, salary_month, staff_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "salary_payments_recipient_type_salary_month_staff_id_key",
+          "public",
+          "\"public\".\"salary_payments\"",
+          "u",
+          "[\"recipient_type\",\"salary_month\",\"staff_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_payments.salary_payments_recipient_type_idx_edf47da2",
+    "label": "Create index \"salary_payments_recipient_type_idx_edf47da2\" on \"salary_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_payments_recipient_type_idx_edf47da2",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_payments_recipient_type_idx_edf47da2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_recipient_type_idx_edf47da2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_payments_recipient_type_idx_edf47da2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_payments_recipient_type_idx_edf47da2\"",
+        "sql": "CREATE INDEX \"salary_payments_recipient_type_idx_edf47da2\" ON \"public\".\"salary_payments\" (\"recipient_type\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_payments_recipient_type_idx_edf47da2\" exists on \"salary_payments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_recipient_type_idx_edf47da2\"",
+          "i",
+          "I",
+          "\"public\".\"salary_payments\"",
+          "btree",
+          "[\"recipient_type\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_payments.salary_payments_salary_month_idx_0e0fd89b",
+    "label": "Create index \"salary_payments_salary_month_idx_0e0fd89b\" on \"salary_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_payments_salary_month_idx_0e0fd89b",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_payments_salary_month_idx_0e0fd89b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_salary_month_idx_0e0fd89b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_payments_salary_month_idx_0e0fd89b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_payments_salary_month_idx_0e0fd89b\"",
+        "sql": "CREATE INDEX \"salary_payments_salary_month_idx_0e0fd89b\" ON \"public\".\"salary_payments\" (\"salary_month\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_payments_salary_month_idx_0e0fd89b\" exists on \"salary_payments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_salary_month_idx_0e0fd89b\"",
+          "i",
+          "I",
+          "\"public\".\"salary_payments\"",
+          "btree",
+          "[\"salary_month\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_payments.salary_payments_staff_id_idx_416d53f4",
+    "label": "Create index \"salary_payments_staff_id_idx_416d53f4\" on \"salary_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_payments_staff_id_idx_416d53f4",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_payments_staff_id_idx_416d53f4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_staff_id_idx_416d53f4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_payments_staff_id_idx_416d53f4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_payments_staff_id_idx_416d53f4\"",
+        "sql": "CREATE INDEX \"salary_payments_staff_id_idx_416d53f4\" ON \"public\".\"salary_payments\" (\"staff_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_payments_staff_id_idx_416d53f4\" exists on \"salary_payments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_staff_id_idx_416d53f4\"",
+          "i",
+          "I",
+          "\"public\".\"salary_payments\"",
+          "btree",
+          "[\"staff_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.salary_payments.salary_payments_teacher_id_idx_ae9f106d",
+    "label": "Create index \"salary_payments_teacher_id_idx_ae9f106d\" on \"salary_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "salary_payments_teacher_id_idx_ae9f106d",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"salary_payments_teacher_id_idx_ae9f106d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_teacher_id_idx_ae9f106d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"salary_payments_teacher_id_idx_ae9f106d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"salary_payments_teacher_id_idx_ae9f106d\"",
+        "sql": "CREATE INDEX \"salary_payments_teacher_id_idx_ae9f106d\" ON \"public\".\"salary_payments\" (\"teacher_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"salary_payments_teacher_id_idx_ae9f106d\" exists on \"salary_payments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"salary_payments_teacher_id_idx_ae9f106d\"",
+          "i",
+          "I",
+          "\"public\".\"salary_payments\"",
+          "btree",
+          "[\"teacher_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.salary_payments.salary_payments_teacher_id_fkey",
+    "label": "Add foreign key \"salary_payments_teacher_id_fkey\" on \"salary_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "salary_payments_teacher_id_fkey",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"salary_payments_teacher_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "salary_payments_teacher_id_fkey",
+          "public",
+          "\"public\".\"salary_payments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"salary_payments_teacher_id_fkey\" on \"salary_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"salary_payments_teacher_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"salary_payments\"\nADD CONSTRAINT \"salary_payments_teacher_id_fkey\"\nFOREIGN KEY (\"teacher_id\")\nREFERENCES \"public\".\"teachers\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"salary_payments_teacher_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "salary_payments_teacher_id_fkey",
+          "public",
+          "\"public\".\"salary_payments\"",
+          "f",
+          "[\"teacher_id\"]",
+          "\"public\".\"teachers\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.salary_payments.salary_payments_staff_id_fkey",
+    "label": "Add foreign key \"salary_payments_staff_id_fkey\" on \"salary_payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "salary_payments_staff_id_fkey",
+        "table": "salary_payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"salary_payments_staff_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "salary_payments_staff_id_fkey",
+          "public",
+          "\"public\".\"salary_payments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"salary_payments_staff_id_fkey\" on \"salary_payments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"salary_payments_staff_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"salary_payments\"\nADD CONSTRAINT \"salary_payments_staff_id_fkey\"\nFOREIGN KEY (\"staff_id\")\nREFERENCES \"public\".\"staff\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"salary_payments_staff_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "salary_payments_staff_id_fkey",
+          "public",
+          "\"public\".\"salary_payments\"",
+          "f",
+          "[\"staff_id\"]",
+          "\"public\".\"staff\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

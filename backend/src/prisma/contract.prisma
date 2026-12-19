@@ -148,6 +148,12 @@ enum AgendaStatus {
   CANCELLED   = "cancelled"
 }
 
+enum SalaryRecipientType {
+  @@type("pg/text@1")
+  TEACHER = "teacher"
+  STAFF   = "staff"
+}
+
 // ====================== ADMIN ======================
 
 model Admin {
@@ -357,6 +363,7 @@ model Teacher {
   attendances   TeacherAttendance[]
   timetables    Timetable[]
   salaryExpenses Expense[]
+  salaryPayments SalaryPayment[]
 
   @@map("teachers")
 }
@@ -369,8 +376,43 @@ model Staff {
   salary      Decimal(precision: 10, scale: 2)
   joiningDate Date    @map("joining_date")
   isActive    Boolean @default(true) @map("is_active")
+  salaryPayments SalaryPayment[]
 
   @@map("staff")
+}
+
+model SalaryPayment {
+  id                 Uuid               @id @onCreate(uuid())
+  recipientType      SalaryRecipientType @map("recipient_type")
+  teacherId          Uuid?              @map("teacher_id")
+  staffId            Uuid?              @map("staff_id")
+  salaryMonth        String             @map("salary_month")
+  paymentDate        Date               @map("payment_date")
+  baseSalary         Decimal(precision: 10, scale: 2) @map("base_salary")
+  dailySalaryRate    Decimal(precision: 10, scale: 2)? @map("daily_salary_rate")
+  deductions         Decimal(precision: 10, scale: 2) @default(0)
+  extraDutyAllowance Decimal(precision: 10, scale: 2) @default(0) @map("extra_duty_allowance")
+  bonus              Decimal(precision: 10, scale: 2) @default(0)
+  previousDue        Decimal(precision: 10, scale: 2) @default(0) @map("previous_due")
+  totalPayable       Decimal(precision: 10, scale: 2) @map("total_payable")
+  totalPaid          Decimal(precision: 10, scale: 2) @map("total_paid")
+  balance            Decimal(precision: 10, scale: 2)
+  paymentMethod      String             @map("payment_method")
+  voucherNumber      String             @map("voucher_number")
+  remarks            String?
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  teacher Teacher? @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  staff   Staff?   @relation(fields: [staffId], references: [id], onDelete: Restrict)
+
+  @@unique([recipientType, salaryMonth, teacherId])
+  @@unique([recipientType, salaryMonth, staffId])
+  @@index([recipientType])
+  @@index([salaryMonth])
+  @@index([teacherId])
+  @@index([staffId])
+  @@map("salary_payments")
 }
 
 // ====================== ATTENDANCE ======================

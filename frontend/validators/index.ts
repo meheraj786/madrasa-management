@@ -14,3 +14,4 @@ export * from "./library";
 export * from "./meal";
 export * from "./notice";
 export * from "./routine";
+export * from "./salary";
