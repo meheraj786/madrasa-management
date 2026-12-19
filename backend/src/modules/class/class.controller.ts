@@ -10,10 +10,13 @@ import {
   getClassStats,
   listClassSubjects,
   listClasses,
+  removeStudentEnrollment,
+  updateStudentEnrollment,
 } from "./class.service.js";
 import {
   classCreateSchema,
   classEnrollmentCreateSchema,
+  classEnrollmentUpdateSchema,
   classListQuerySchema,
   classSubjectBatchCreateSchema,
   classSubjectCreateSchema,
@@ -92,4 +95,25 @@ export const classEnrollmentController = async (
   const input = classEnrollmentCreateSchema.parse(req.body);
   const data = await enrollStudentInClass(classId, input);
   res.status(201).json({ success: true, data });
+};
+
+export const classEnrollmentUpdateController = async (
+  req: Request,
+  res: Response,
+) => {
+  const classId = z.uuid().parse(req.params["id"]);
+  const studentId = z.uuid().parse(req.params["studentId"]);
+  const input = classEnrollmentUpdateSchema.parse(req.body);
+  const data = await updateStudentEnrollment(classId, studentId, input);
+  res.json({ success: true, data });
+};
+
+export const classEnrollmentDeleteController = async (
+  req: Request,
+  res: Response,
+) => {
+  const classId = z.uuid().parse(req.params["id"]);
+  const studentId = z.uuid().parse(req.params["studentId"]);
+  await removeStudentEnrollment(classId, studentId);
+  res.status(204).end();
 };

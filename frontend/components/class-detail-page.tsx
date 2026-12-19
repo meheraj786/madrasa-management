@@ -11,6 +11,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import {
+  AcademicRecordActions,
   formatClassLabel,
   localDate,
 } from "@/components/academic-ui";
@@ -18,6 +19,8 @@ import {
   useAllStudents,
   useClassDetail,
   useEnrollStudent,
+  useRemoveEnrollment,
+  useUpdateEnrollment,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import { Badge } from "@/components/ui/badge";
@@ -25,13 +28,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -59,12 +55,19 @@ const dateFormat = (value: string) =>
   }).format(new Date(`${value.slice(0, 10)}T00:00:00`));
 
 export function ClassDetailPage({ id }: { id: string }) {
-  const [studentId, setStudentId] = useState("");
+  const [studentCode, setStudentCode] = useState("");
   const [rollNumber, setRollNumber] = useState("");
   const [admissionDate, setAdmissionDate] = useState(localDate());
+  const [editingEnrollment, setEditingEnrollment] = useState<{
+    studentId: string;
+    rollNumber: string;
+    admissionDate: string;
+  } | null>(null);
   const detail = useClassDetail(id);
   const students = useAllStudents();
   const enrollStudent = useEnrollStudent(id);
+  const updateEnrollment = useUpdateEnrollment(id);
+  const removeEnrollment = useRemoveEnrollment(id);
 
   if (detail.isPending) {
     return (
@@ -98,20 +101,51 @@ export function ClassDetailPage({ id }: { id: string }) {
   const enrolledIds = new Set(
     enrolledStudents.map((enrollment) => enrollment.studentId),
   );
-  const availableStudents = (students.data?.data ?? []).filter(
-    (student) => !enrolledIds.has(student.id),
+  const matchingStudent = (students.data?.data ?? []).find(
+    (student) =>
+      student.studentId.trim().toLocaleLowerCase() ===
+      studentCode.trim().toLocaleLowerCase(),
   );
+  const alreadyEnrolled = matchingStudent
+    ? enrolledIds.has(matchingStudent.id)
+    : false;
   const handleEnroll = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!studentId || !rollNumber.trim() || !admissionDate) return;
+    if (
+      !matchingStudent ||
+      alreadyEnrolled ||
+      !rollNumber.trim() ||
+      !admissionDate
+    ) {
+      return;
+    }
     enrollStudent.mutate(
-      { studentId, rollNumber: rollNumber.trim(), admissionDate },
+      {
+        studentId: matchingStudent.id,
+        rollNumber: rollNumber.trim(),
+        admissionDate,
+      },
       {
         onSuccess: () => {
-          setStudentId("");
+          setStudentCode("");
           setRollNumber("");
         },
       },
+    );
+  };
+  const saveEnrollment = (
+    studentId: string,
+    nextRollNumber: string,
+    nextAdmissionDate: string,
+  ) => {
+    if (!nextRollNumber.trim() || !nextAdmissionDate) return;
+    updateEnrollment.mutate(
+      {
+        studentId,
+        rollNumber: nextRollNumber.trim(),
+        admissionDate: nextAdmissionDate,
+      },
+      { onSuccess: () => setEditingEnrollment(null) },
     );
   };
 
@@ -163,26 +197,31 @@ export function ClassDetailPage({ id }: { id: string }) {
             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_minmax(120px,0.5fr)_minmax(160px,0.65fr)_auto]"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="enrollmentStudent">শিক্ষার্থী</Label>
-              <Select
-                value={studentId || "empty"}
-                onValueChange={(value) => setStudentId(value === "empty" ? "" : value ?? "")}
-              >
-                <SelectTrigger
-                  id="enrollmentStudent"
-                  className="h-9 w-full rounded-md"
-                >
-                  <SelectValue placeholder="শিক্ষার্থী নির্বাচন করুন" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="empty">শিক্ষার্থী নির্বাচন করুন</SelectItem>
-                  {availableStudents.map((student) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.nameBn} · {student.studentId}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="enrollmentStudentCode">শিক্ষার্থী আইডি</Label>
+              <Input
+                id="enrollmentStudentCode"
+                value={studentCode}
+                onChange={(event) => setStudentCode(event.target.value)}
+                placeholder="যেমন: MTI-2025-001"
+                required
+                className="h-9 rounded-md"
+                autoComplete="off"
+              />
+              {studentCode.trim() && matchingStudent && !alreadyEnrolled && (
+                <p className="text-[10px] text-emerald-700">
+                  শিক্ষার্থী পাওয়া গেছে: {matchingStudent.nameBn}
+                </p>
+              )}
+              {studentCode.trim() && !students.isPending && !matchingStudent && (
+                <p className="text-[10px] text-destructive">
+                  এই Student ID-তে কোনো শিক্ষার্থী পাওয়া যায়নি।
+                </p>
+              )}
+              {alreadyEnrolled && (
+                <p className="text-[10px] text-destructive">
+                  এই শিক্ষার্থী ইতিমধ্যে এই শ্রেণিতে ভর্তি আছে।
+                </p>
+              )}
               {students.isError && (
                 <p className="text-[10px] text-destructive">
                   শিক্ষার্থীর তালিকা লোড করা যায়নি:{" "}
@@ -218,7 +257,8 @@ export function ClassDetailPage({ id }: { id: string }) {
                 disabled={
                   enrollStudent.isPending ||
                   students.isPending ||
-                  !studentId ||
+                  !matchingStudent ||
+                  alreadyEnrolled ||
                   !rollNumber.trim()
                 }
               >
@@ -231,6 +271,14 @@ export function ClassDetailPage({ id }: { id: string }) {
             <p role="alert" className="text-xs text-destructive">
               শিক্ষার্থী যুক্ত করা যায়নি:{" "}
               {getApiErrorMessage(enrollStudent.error)}
+            </p>
+          )}
+          {(updateEnrollment.isError || removeEnrollment.isError) && (
+            <p role="alert" className="text-xs text-destructive">
+              ভর্তি তথ্য পরিবর্তন করা যায়নি:{" "}
+              {getApiErrorMessage(
+                updateEnrollment.error ?? removeEnrollment.error,
+              )}
             </p>
           )}
         </CardContent>
@@ -251,13 +299,30 @@ export function ClassDetailPage({ id }: { id: string }) {
                 <TableHead>শিক্ষার্থী আইডি</TableHead>
                 <TableHead>ভর্তির তারিখ</TableHead>
                 <TableHead>অবস্থা</TableHead>
+                <TableHead className="text-right">কার্যক্রম</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {enrolledStudents.length ? (
                 enrolledStudents.map((enrollment) => (
                   <TableRow key={enrollment.id}>
-                    <TableCell>{enrollment.rollNumber}</TableCell>
+                    <TableCell>
+                      {editingEnrollment?.studentId === enrollment.studentId ? (
+                        <Input
+                          value={editingEnrollment.rollNumber}
+                          onChange={(event) =>
+                            setEditingEnrollment((current) =>
+                              current
+                                ? { ...current, rollNumber: event.target.value }
+                                : current,
+                            )
+                          }
+                          className="h-8 w-20 rounded-md"
+                        />
+                      ) : (
+                        enrollment.rollNumber
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Link
                         className="font-medium text-primary hover:underline"
@@ -267,7 +332,27 @@ export function ClassDetailPage({ id }: { id: string }) {
                       </Link>
                     </TableCell>
                     <TableCell>{enrollment.student.studentId}</TableCell>
-                    <TableCell>{dateFormat(enrollment.admissionDate)}</TableCell>
+                    <TableCell>
+                      {editingEnrollment?.studentId === enrollment.studentId ? (
+                        <Input
+                          type="date"
+                          value={editingEnrollment.admissionDate.slice(0, 10)}
+                          onChange={(event) =>
+                            setEditingEnrollment((current) =>
+                              current
+                                ? {
+                                    ...current,
+                                    admissionDate: event.target.value,
+                                  }
+                                : current,
+                            )
+                          }
+                          className="h-8 w-36 rounded-md"
+                        />
+                      ) : (
+                        dateFormat(enrollment.admissionDate)
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Badge
                         className={
@@ -279,11 +364,57 @@ export function ClassDetailPage({ id }: { id: string }) {
                         {enrollment.student.isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
                       </Badge>
                     </TableCell>
+                    <TableCell>
+                      {editingEnrollment?.studentId === enrollment.studentId ? (
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs"
+                            onClick={() => setEditingEnrollment(null)}
+                          >
+                            বাতিল
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="h-8 text-xs"
+                            disabled={
+                              updateEnrollment.isPending ||
+                              !editingEnrollment.rollNumber.trim()
+                            }
+                            onClick={() =>
+                              saveEnrollment(
+                                enrollment.studentId,
+                                editingEnrollment.rollNumber,
+                                editingEnrollment.admissionDate,
+                              )
+                            }
+                          >
+                            সংরক্ষণ
+                          </Button>
+                        </div>
+                      ) : (
+                        <AcademicRecordActions
+                          label="শ্রেণি ভর্তি"
+                          onEdit={() =>
+                            setEditingEnrollment({
+                              studentId: enrollment.studentId,
+                              rollNumber: enrollment.rollNumber,
+                              admissionDate: enrollment.admissionDate,
+                            })
+                          }
+                          onDelete={() =>
+                            removeEnrollment.mutate(enrollment.studentId)
+                          }
+                          deleting={removeEnrollment.isPending}
+                        />
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-20 text-center">
+                  <TableCell colSpan={6} className="h-20 text-center">
                     এই শ্রেণিতে এখনো কোনো শিক্ষার্থী যুক্ত হয়নি
                   </TableCell>
                 </TableRow>

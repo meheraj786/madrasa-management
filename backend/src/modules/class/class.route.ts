@@ -4,6 +4,8 @@ import {
   classController,
   classDetailController,
   classEnrollmentController,
+  classEnrollmentDeleteController,
+  classEnrollmentUpdateController,
   classListController,
   classStatsController,
   classSubjectBatchCreateController,
@@ -19,6 +21,14 @@ mountCrudRoutes(router, "/subjects", classSubjectController);
 router.get("/", classListController);
 router.get("/:id/detail", classDetailController);
 router.post("/:id/enrollments", classEnrollmentController);
+router.patch(
+  "/:id/enrollments/:studentId",
+  classEnrollmentUpdateController,
+);
+router.delete(
+  "/:id/enrollments/:studentId",
+  classEnrollmentDeleteController,
+);
 router.get("/:id", classController.get);
 router.post("/", classController.create);
 router.patch("/:id", classController.update);

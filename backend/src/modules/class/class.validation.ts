@@ -44,6 +44,10 @@ export const classEnrollmentCreateSchema = z.object({
   rollNumber: z.string().trim().min(1),
   admissionDate: z.coerce.date(),
 });
+export const classEnrollmentUpdateSchema = z.object({
+  rollNumber: z.string().trim().min(1),
+  admissionDate: z.coerce.date(),
+});
 export const classSubjectListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

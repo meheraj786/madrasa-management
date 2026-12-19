@@ -283,6 +283,91 @@ export const enrollStudentInClass = (
     return enrollment;
   });
 
+export const updateStudentEnrollment = (
+  classId: string,
+  studentId: string,
+  input: { rollNumber: string; admissionDate: Date },
+) =>
+  db.transaction(async (tx) => {
+    const [classRecord, student] = await Promise.all([
+      tx.orm.public.Class.first({ id: classId }),
+      tx.orm.public.Student.first({ id: studentId }),
+    ]);
+    if (!classRecord) throw new AppError(404, "Class not found");
+    if (!student) throw new AppError(404, "Student not found");
+
+    const [enrollmentWithRoll, legacyStudentWithRoll] = await Promise.all([
+      tx.orm.public.StudentEnrollment.where({
+        classId,
+        rollNumber: input.rollNumber,
+      }).first(),
+      tx.orm.public.Student.where({
+        classId,
+        rollNumber: input.rollNumber,
+      }).first(),
+    ]);
+    if (
+      (enrollmentWithRoll && enrollmentWithRoll.studentId !== studentId) ||
+      (legacyStudentWithRoll && legacyStudentWithRoll.id !== studentId)
+    ) {
+      throw new AppError(409, "This roll number is already used in this class");
+    }
+
+    const enrollment = await tx.orm.public.StudentEnrollment.where({
+      studentId,
+      classId,
+    }).first();
+    const admissionDate = input.admissionDate.toISOString().slice(0, 10);
+    if (enrollment) {
+      await tx.orm.public.StudentEnrollment.where({ id: enrollment.id }).update({
+        rollNumber: input.rollNumber,
+        admissionDate,
+      });
+    } else {
+      await tx.orm.public.StudentEnrollment.create({
+        studentId,
+        classId,
+        rollNumber: input.rollNumber,
+        admissionDate,
+      });
+    }
+
+    if (student.classId === classId) {
+      await tx.orm.public.Student.where({ id: studentId }).update({
+        rollNumber: input.rollNumber,
+        admissionDate,
+      });
+    }
+    return tx.orm.public.StudentEnrollment.where({
+      studentId,
+      classId,
+    }).first();
+  });
+
+export const removeStudentEnrollment = async (
+  classId: string,
+  studentId: string,
+) =>
+  db.transaction(async (tx) => {
+    const student = await tx.orm.public.Student.first({ id: studentId });
+    if (!student) throw new AppError(404, "Student not found");
+
+    const enrollment = await tx.orm.public.StudentEnrollment.where({
+      studentId,
+      classId,
+    }).first();
+    if (enrollment) {
+      await tx.orm.public.StudentEnrollment.where({ id: enrollment.id }).delete();
+    }
+
+    if (student.classId === classId) {
+      await tx.orm.public.Student.where({ id: studentId }).update({
+        classId: null,
+        rollNumber: null,
+      });
+    }
+  });
+
 export const getClassStats = async () => {
   const [
     classes,

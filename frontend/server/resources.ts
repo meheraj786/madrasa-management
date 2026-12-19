@@ -140,6 +140,22 @@ export const classEnrollmentApi = {
     );
     return data.data;
   },
+  async update(
+    classId: string,
+    studentId: string,
+    input: { rollNumber: string; admissionDate: string },
+  ) {
+    const { data } = await apiClient.patch<ApiEnvelope<unknown>>(
+      `/classes/${classId}/enrollments/${studentId}`,
+      input,
+    );
+    return data.data;
+  },
+  async remove(classId: string, studentId: string) {
+    await apiClient.delete(
+      `/classes/${classId}/enrollments/${studentId}`,
+    );
+  },
 };
 export const classStatsApi = {
   async get() {

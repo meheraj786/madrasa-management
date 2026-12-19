@@ -229,6 +229,45 @@ export const useEnrollStudent = (classId: string) => {
       ]),
   });
 };
+export const useUpdateEnrollment = (classId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      studentId,
+      rollNumber,
+      admissionDate,
+    }: {
+      studentId: string;
+      rollNumber: string;
+      admissionDate: string;
+    }) =>
+      classEnrollmentApi.update(classId, studentId, {
+        rollNumber,
+        admissionDate,
+      }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["api", "class-detail", classId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["api", "students"] }),
+      ]),
+  });
+};
+export const useRemoveEnrollment = (classId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (studentId: string) =>
+      classEnrollmentApi.remove(classId, studentId),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["api", "class-detail", classId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["api", "students"] }),
+      ]),
+  });
+};
 export const useClassStats = (enabled = true) =>
   useQuery({
     queryKey: ["api", "classes", "stats"],
