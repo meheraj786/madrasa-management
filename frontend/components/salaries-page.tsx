@@ -7,6 +7,7 @@ import {
   Search,
   Wallet,
 } from "lucide-react";
+import { matchesDatePeriod } from "@/lib/report-export";
 import {
   useAllStaff,
   useAllTeachers,
@@ -73,7 +74,8 @@ const emptySalaryRecords: SalaryRecord[] = [];
 export function SalariesPage() {
   const [recipientType, setRecipientType] = useState<"all" | "teacher" | "staff">("all");
   const [search, setSearch] = useState("");
-  const [monthFilter, setMonthFilter] = useState("");
+  const [period, setPeriod] = useState<"all" | "date" | "month" | "year">("all");
+  const [periodValue, setPeriodValue] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<SalaryRecord | null>(null);
@@ -117,13 +119,15 @@ export function SalariesPage() {
             : `${record.staff?.name ?? ""}`;
         return (
           (!query || name.toLocaleLowerCase().includes(query)) &&
-          (!monthFilter || record.salaryMonth === monthFilter)
+          (period === "date"
+            ? matchesDatePeriod(record.paymentDate, period, periodValue)
+            : matchesDatePeriod(record.salaryMonth, period, periodValue))
         );
       })
       .sort((a, b) =>
         b.salaryMonth.localeCompare(a.salaryMonth),
       );
-  }, [monthFilter, records, search]);
+  }, [period, periodValue, records, search]);
   const pageCount = Math.ceil(filtered.length / pageSize);
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
   const totalPayable = filtered.reduce(
@@ -406,7 +410,7 @@ export function SalariesPage() {
       </section>
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
-        <CardContent className="flex flex-wrap items-center gap-2 p-3 sm:p-4">
+        <CardContent className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_170px_150px_170px_auto] sm:p-4">
           <label className="relative">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -425,13 +429,42 @@ export function SalariesPage() {
             <option value="teacher">শিক্ষক বেতন</option>
             <option value="staff">কর্মচারী বেতন</option>
           </select>
-          <Input
-            type="month"
-            value={monthFilter}
-            onChange={(event) => { setMonthFilter(event.target.value); setPage(1); }}
-            aria-label="বেতনের মাস"
-            className="h-9 w-40 bg-white text-xs"
-          />
+          <select
+            value={period}
+            onChange={(event) => {
+              const nextPeriod = event.target.value as typeof period;
+              setPeriod(nextPeriod);
+              setPeriodValue(
+                nextPeriod === "month"
+                  ? localDate().slice(0, 7)
+                  : nextPeriod === "year"
+                    ? localDate().slice(0, 4)
+                    : "",
+              );
+              setPage(1);
+            }}
+            aria-label="বেতনের সময়সীমা"
+            className="h-9 rounded-md border border-input bg-white px-2 text-xs"
+          >
+            <option value="all">সব সময়</option>
+            <option value="date">পরিশোধের তারিখ</option>
+            <option value="month">বেতনের মাস</option>
+            <option value="year">বেতন বছর</option>
+          </select>
+          {period !== "all" ? (
+            <Input
+              type={period === "date" ? "date" : period === "month" ? "month" : "number"}
+              min={period === "year" ? "1900" : undefined}
+              max={period === "year" ? "2200" : undefined}
+              value={periodValue}
+              onChange={(event) => {
+                setPeriodValue(event.target.value);
+                setPage(1);
+              }}
+              aria-label={period === "date" ? "বেতন প্রদানের তারিখ" : period === "month" ? "বেতনের মাস" : "বেতনের বছর"}
+              className="h-9 bg-white text-xs"
+            />
+          ) : <div />}
           <Button className="h-9 text-xs" onClick={() => openForm()}>
             <Plus /> বেতন নথিভুক্ত
           </Button>

@@ -16,6 +16,10 @@ import {
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import {
+  AcademicYearFilter,
+  useAcademicYearFilter,
+} from "@/components/academic-year-filter";
+import {
   exportCsv,
   printReport,
 } from "@/lib/report-export";
@@ -81,11 +85,16 @@ const selectionFor = (
 export function MealsPage() {
   const [date, setDate] = useState(() => localDate());
   const [classId, setClassId] = useState("all");
+  const academicYear = useAcademicYearFilter();
   const [edits, setEdits] = useState<Record<string, MealSelection>>({});
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState("");
   const classesQuery = useAllClasses();
-  const classRows = (classesQuery.data?.data ?? emptyClasses) as ClassRecord[];
+  const classRows = ((classesQuery.data?.data ?? emptyClasses) as ClassRecord[]).filter(
+    (item) =>
+      academicYear.year === "all" ||
+      item.academicYear === academicYear.year,
+  );
   const classMap = useMemo(
     () => new Map(classRows.map((record) => [record.id, record])),
     [classRows],
@@ -98,13 +107,16 @@ export function MealsPage() {
   const rows = attendanceQuery.data ?? emptyRows;
   const visibleRows = useMemo(
     () =>
-      [...rows].sort((a, b) => {
+      rows
+        .filter((row) => classRows.some((item) => item.id === row.classId))
+        .slice()
+        .sort((a, b) => {
         const classOrder = (
           classMap.get(a.classId ?? "")?.name ?? ""
         ).localeCompare(classMap.get(b.classId ?? "")?.name ?? "", "bn");
         return classOrder || a.rollNumber.localeCompare(b.rollNumber, "bn");
       }),
-    [classMap, rows],
+    [classMap, classRows, rows],
   );
   const updateMeal = (
     row: DailyMealAttendanceRow,
@@ -224,7 +236,7 @@ export function MealsPage() {
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="flex flex-wrap items-end justify-between gap-3 p-3 sm:p-4">
-          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-3">
             <label className="space-y-1 text-[10px] text-muted-foreground">
               তারিখ
               <Input
@@ -238,6 +250,21 @@ export function MealsPage() {
                   setSaveError("");
                 }}
                 className="h-9 bg-white text-xs"
+              />
+            </label>
+            <label className="space-y-1 text-[10px] text-muted-foreground">
+              শিক্ষাবর্ষ
+              <AcademicYearFilter
+                value={academicYear.year}
+                years={academicYear.years}
+                onChange={(value) => {
+                  academicYear.setYear(value);
+                  setClassId("all");
+                  setEdits({});
+                  setSaveMessage("");
+                  setSaveError("");
+                }}
+                className="h-9 w-full bg-white text-xs text-foreground"
               />
             </label>
             <label className="space-y-1 text-[10px] text-muted-foreground">

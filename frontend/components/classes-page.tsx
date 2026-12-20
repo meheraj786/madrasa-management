@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -20,6 +20,8 @@ import {
   subjectHooks,
   teacherHooks,
   useClassStats,
+  useAcademicYearSettings,
+  useAllAcademicYears,
 } from "@/hooks/api-hooks";
 import {
   AlertDialog,
@@ -95,6 +97,8 @@ export function ClassesPage() {
   const [search, setSearch] = useState("");
   const [shift, setShift] = useState("all");
   const [academicYear, setAcademicYear] = useState("all");
+  const [academicYearInitialized, setAcademicYearInitialized] =
+    useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteAssignmentId, setDeleteAssignmentId] = useState<string | null>(
     null,
@@ -112,6 +116,8 @@ export function ClassesPage() {
     academicYear: academicYear === "all" ? undefined : academicYear,
   });
   const allClasses = classHooks.useList({ page: 1, limit: 100 });
+  const academicYears = useAllAcademicYears();
+  const academicYearSettings = useAcademicYearSettings();
   const stats = useClassStats();
   const assignments = classSubjectHooks.useList({
     page: assignmentPage,
@@ -128,9 +134,26 @@ export function ClassesPage() {
   const removeAssignment = classSubjectHooks.useDelete();
   const rows = classes.data?.data ?? [];
   const pagination = classes.data?.pagination;
-  const years = [
-    ...new Set((allClasses.data?.data ?? []).map((item) => item.academicYear)),
-  ];
+  const years = useMemo(
+    () => academicYears.data?.data ?? [],
+    [academicYears.data?.data],
+  );
+
+  useEffect(() => {
+    if (academicYearInitialized) return;
+    const currentId = academicYearSettings.data?.currentAcademicYearId;
+    if (!currentId) return;
+    const current = years.find((year) => year.id === currentId);
+    if (current) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAcademicYear(current.name);
+      setAcademicYearInitialized(true);
+    }
+  }, [
+    academicYearInitialized,
+    academicYearSettings.data?.currentAcademicYearId,
+    years,
+  ]);
   const subjectMap = new Map(
     (subjects.data?.data ?? []).map((item) => [item.id, item]),
   );
@@ -145,7 +168,9 @@ export function ClassesPage() {
     setPage(1);
     setSearch("");
     setShift("all");
-    setAcademicYear("all");
+    const currentId = academicYearSettings.data?.currentAcademicYearId;
+    const current = years.find((year) => year.id === currentId);
+    setAcademicYear(current?.name ?? "all");
   };
 
   return (
@@ -230,8 +255,11 @@ export function ClassesPage() {
               <SelectContent>
                 <SelectItem value="all">সকল শিক্ষাবর্ষ</SelectItem>
                 {years.map((year) => (
-                  <SelectItem key={year} value={year}>
-                    {year}
+                  <SelectItem key={year.id} value={year.name}>
+                    {year.name}
+                    {year.id === academicYearSettings.data?.currentAcademicYearId
+                      ? " (চলতি)"
+                      : ""}
                   </SelectItem>
                 ))}
               </SelectContent>

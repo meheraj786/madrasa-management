@@ -1,0 +1,408 @@
+[
+  {
+    "id": "table.academic_years",
+    "label": "Create table \"academic_years\"",
+    "summary": "Creates table \"academic_years\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "academic_years"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"academic_years\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"academic_years\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"academic_years\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"academic_years\"",
+        "sql": "CREATE TABLE \"public\".\"academic_years\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"end_date\" date,\n  \"id\" uuid NOT NULL,\n  \"is_active\" bool DEFAULT false NOT NULL,\n  \"name\" text NOT NULL,\n  \"start_date\" date,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"academic_years\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"academic_years\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"academic_years\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.institution_settings",
+    "label": "Create table \"institution_settings\"",
+    "summary": "Creates table \"institution_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "institution_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"institution_settings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"institution_settings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"institution_settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"institution_settings\"",
+        "sql": "CREATE TABLE \"public\".\"institution_settings\" (\n  \"current_academic_year_id\" uuid,\n  \"id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"institution_settings\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"institution_settings\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"institution_settings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.classes.academic_year_id",
+    "label": "Add column \"academic_year_id\" to \"classes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "academic_year_id",
+        "table": "classes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"academic_year_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "classes",
+          "academic_year_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"academic_year_id\" on \"classes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"academic_year_id\"",
+        "sql": "ALTER TABLE \"public\".\"classes\" ADD COLUMN \"academic_year_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"academic_year_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "classes",
+          "academic_year_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"academic_year_id\" on \"classes\""
+        }
+      },
+      {
+        "description": "verify column \"academic_year_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "classes",
+          "academic_year_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.academic_years.academic_years_name_key",
+    "label": "Add unique constraint on \"academic_years\" (name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "academic_years_name_key",
+        "table": "academic_years"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"academic_years_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "academic_years_name_key",
+          "public",
+          "\"public\".\"academic_years\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"academic_years_name_key\" on \"academic_years\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"academic_years_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"academic_years\" ADD CONSTRAINT \"academic_years_name_key\" UNIQUE (\"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"academic_years_name_key\" exists on (name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "academic_years_name_key",
+          "public",
+          "\"public\".\"academic_years\"",
+          "u",
+          "[\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.classes.classes_academic_year_id_idx_027890e9",
+    "label": "Create index \"classes_academic_year_id_idx_027890e9\" on \"classes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "classes_academic_year_id_idx_027890e9",
+        "table": "classes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"classes_academic_year_id_idx_027890e9\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"classes_academic_year_id_idx_027890e9\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"classes_academic_year_id_idx_027890e9\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"classes_academic_year_id_idx_027890e9\"",
+        "sql": "CREATE INDEX \"classes_academic_year_id_idx_027890e9\" ON \"public\".\"classes\" (\"academic_year_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"classes_academic_year_id_idx_027890e9\" exists on \"classes\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"classes_academic_year_id_idx_027890e9\"",
+          "i",
+          "I",
+          "\"public\".\"classes\"",
+          "btree",
+          "[\"academic_year_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.institution_settings.institution_settings_current_academic_year_id_idx_d20b0b26",
+    "label": "Create index \"institution_settings_current_academic_year_id_idx_d20b0b26\" on \"institution_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "institution_settings_current_academic_year_id_idx_d20b0b26",
+        "table": "institution_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"institution_settings_current_academic_year_id_idx_d20b0b26\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"institution_settings_current_academic_year_id_idx_d20b0b26\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"institution_settings_current_academic_year_id_idx_d20b0b26\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"institution_settings_current_academic_year_id_idx_d20b0b26\"",
+        "sql": "CREATE INDEX \"institution_settings_current_academic_year_id_idx_d20b0b26\" ON \"public\".\"institution_settings\" (\"current_academic_year_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"institution_settings_current_academic_year_id_idx_d20b0b26\" exists on \"institution_settings\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"institution_settings_current_academic_year_id_idx_d20b0b26\"",
+          "i",
+          "I",
+          "\"public\".\"institution_settings\"",
+          "btree",
+          "[\"current_academic_year_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.classes.classes_academic_year_id_fkey",
+    "label": "Add foreign key \"classes_academic_year_id_fkey\" on \"classes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "classes_academic_year_id_fkey",
+        "table": "classes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"classes_academic_year_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "classes_academic_year_id_fkey",
+          "public",
+          "\"public\".\"classes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"classes_academic_year_id_fkey\" on \"classes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"classes_academic_year_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"classes\"\nADD CONSTRAINT \"classes_academic_year_id_fkey\"\nFOREIGN KEY (\"academic_year_id\")\nREFERENCES \"public\".\"academic_years\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"classes_academic_year_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "classes_academic_year_id_fkey",
+          "public",
+          "\"public\".\"classes\"",
+          "f",
+          "[\"academic_year_id\"]",
+          "\"public\".\"academic_years\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.institution_settings.institution_settings_current_academic_year_id_fkey",
+    "label": "Add foreign key \"institution_settings_current_academic_year_id_fkey\" on \"institution_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "institution_settings_current_academic_year_id_fkey",
+        "table": "institution_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"institution_settings_current_academic_year_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "institution_settings_current_academic_year_id_fkey",
+          "public",
+          "\"public\".\"institution_settings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"institution_settings_current_academic_year_id_fkey\" on \"institution_settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"institution_settings_current_academic_year_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"institution_settings\"\nADD CONSTRAINT \"institution_settings_current_academic_year_id_fkey\"\nFOREIGN KEY (\"current_academic_year_id\")\nREFERENCES \"public\".\"academic_years\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"institution_settings_current_academic_year_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "institution_settings_current_academic_year_id_fkey",
+          "public",
+          "\"public\".\"institution_settings\"",
+          "f",
+          "[\"current_academic_year_id\"]",
+          "\"public\".\"academic_years\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

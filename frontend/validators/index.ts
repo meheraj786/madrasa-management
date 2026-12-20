@@ -1,4 +1,5 @@
 export * from "./academic";
+export * from "./academic-year";
 export * from "./agenda";
 export * from "./assets";
 export * from "./attendance";

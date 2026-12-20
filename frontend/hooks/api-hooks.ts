@@ -19,6 +19,7 @@ import type {
 } from "@/validators/auth";
 import type { CrudApi } from "@/server/crud-api";
 import {
+  academicYearsApi,
   assetsApi,
   agendasApi,
   agendaCommentsApi,
@@ -183,7 +184,44 @@ function useAllCrudRecords<
 export const studentHooks = createCrudHooks("students", studentsApi, [
   ["api", "class-detail"],
 ]);
-export const useAllStudents = () => useAllCrudRecords("students", studentsApi);
+export const useAllStudents = (
+  query: Partial<Pick<PaginationQuery, "classId" | "academicYear">> = {},
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: ["api", "students", "all", query],
+    queryFn: async () => {
+      const firstPage = await studentsApi.list({
+        ...query,
+        page: 1,
+        limit: 100,
+      });
+      if (firstPage.pagination.pageCount <= 1) return firstPage;
+      const remainingPages = [];
+      for (let page = 2; page <= firstPage.pagination.pageCount; page += 5) {
+        const batch = await Promise.all(
+          Array.from(
+            { length: Math.min(5, firstPage.pagination.pageCount - page + 1) },
+            (_, index) =>
+              studentsApi.list({
+                ...query,
+                page: page + index,
+                limit: 100,
+              }),
+          ),
+        );
+        remainingPages.push(...batch);
+      }
+      return {
+        data: [
+          ...firstPage.data,
+          ...remainingPages.flatMap((page) => page.data),
+        ],
+        pagination: firstPage.pagination,
+      };
+    },
+    enabled,
+  });
 export const teacherHooks = createCrudHooks("teachers", teachersApi);
 export const useAllTeachers = () => useAllCrudRecords("teachers", teachersApi);
 export const useStudentStats = (enabled = true) =>
@@ -212,6 +250,30 @@ export const classHooks = createCrudHooks("classes", classesApi, [
   ["api", "class-detail"],
 ]);
 export const useAllClasses = () => useAllCrudRecords("classes", classesApi);
+export const academicYearHooks = createCrudHooks(
+  "academic-years",
+  academicYearsApi.resource,
+);
+export const useAllAcademicYears = () =>
+  useAllCrudRecords("academic-years", academicYearsApi.resource);
+export const useAcademicYearSettings = () =>
+  useQuery({
+    queryKey: ["api", "academic-years", "settings"],
+    queryFn: academicYearsApi.settings,
+  });
+export const useUpdateAcademicYearSettings = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: academicYearsApi.updateSettings,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["api", "academic-years"],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["api", "classes"] }),
+      ]),
+  });
+};
 export const useClassDetail = (id: string, enabled = true) =>
   useQuery({
     queryKey: ["api", "class-detail", id],

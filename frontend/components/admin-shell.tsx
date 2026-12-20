@@ -32,7 +32,13 @@ import {
   Wallet,
 } from "lucide-react";
 import Image from "next/image";
-import { useCurrentAdmin, useLogout } from "@/hooks/api-hooks";
+import {
+  useAcademicYearSettings,
+  useAllAcademicYears,
+  useCurrentAdmin,
+  useLogout,
+  useUpdateAcademicYearSettings,
+} from "@/hooks/api-hooks";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +50,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { PasswordChangeDialog } from "@/components/password-change-dialog";
 import { PwaInstallButton } from "@/components/pwa-install-button";
@@ -103,6 +115,7 @@ const navigationGroups = [
   {
     title: "Administration",
     items: [
+      { title: "শিক্ষাবর্ষ", href: "/academic-years", icon: CalendarDays },
       { title: "সম্পদ ব্যবস্থাপনা", href: "/assets", icon: Boxes },
       { title: "নোটিশ বোর্ড", href: "/notices", icon: Bell },
       { title: "Agenda", href: "/agendas", icon: CalendarClock },
@@ -195,9 +208,14 @@ export function AdminShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [academicYearOpen, setAcademicYearOpen] = useState(false);
+  const [selectedAcademicYearId, setSelectedAcademicYearId] = useState("");
   const today = useSyncExternalStore(subscribe, getToday, () => "");
   const admin = useCurrentAdmin();
   const logout = useLogout();
+  const academicYearSettings = useAcademicYearSettings();
+  const academicYears = useAllAcademicYears();
+  const updateAcademicYearSettings = useUpdateAcademicYearSettings();
 
   useEffect(() => {
     if (admin.isError) router.replace("/");
@@ -323,6 +341,16 @@ export function AdminShell({
                   <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
                     <KeyRound /> পাসওয়ার্ড পরিবর্তন
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedAcademicYearId(
+                        academicYearSettings.data?.currentAcademicYearId ?? "",
+                      );
+                      setAcademicYearOpen(true);
+                    }}
+                  >
+                    <CalendarDays /> চলতি শিক্ষাবর্ষ
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
@@ -340,6 +368,58 @@ export function AdminShell({
           </header>
 
           <PasswordChangeDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+          <Dialog open={academicYearOpen} onOpenChange={setAcademicYearOpen}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>চলতি শিক্ষাবর্ষ নির্ধারণ</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-2 px-4 pb-2">
+                <label className="block space-y-1 text-xs">
+                  শিক্ষাবর্ষ
+                  <select
+                    value={selectedAcademicYearId}
+                    onChange={(event) =>
+                      setSelectedAcademicYearId(event.target.value)
+                    }
+                    className="h-9 w-full rounded-md border border-input bg-white px-2 text-xs"
+                  >
+                    <option value="">শিক্ষাবর্ষ নির্বাচন করুন</option>
+                    {(academicYears.data?.data ?? []).map((year) => (
+                      <option key={year.id} value={year.id}>
+                        {year.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {updateAcademicYearSettings.isSuccess && (
+                  <p className="text-[10px] text-emerald-700">
+                    চলতি শিক্ষাবর্ষ হালনাগাদ হয়েছে।
+                  </p>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 px-4 pb-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAcademicYearOpen(false)}
+                >
+                  বন্ধ করুন
+                </Button>
+                <Button
+                  type="button"
+                  disabled={
+                    !selectedAcademicYearId ||
+                    updateAcademicYearSettings.isPending
+                  }
+                  onClick={() =>
+                    updateAcademicYearSettings.mutate(selectedAcademicYearId)
+                  }
+                >
+                  বর্তমান হিসেবে সেট করুন
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           <main className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-5 lg:px-7 lg:py-5">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-lg bg-linear-to-r from-[#d6f5e5] to-[#e9fbf2] px-4 py-4 sm:px-5">

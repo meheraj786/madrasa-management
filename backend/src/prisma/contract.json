@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "academic_years": {
+      "model": "AcademicYear",
+      "namespace": "public"
+    },
     "admin": {
       "model": "Admin",
       "namespace": "public"
@@ -66,6 +70,10 @@
     },
     "imdad_students": {
       "model": "ImdadStudent",
+      "namespace": "public"
+    },
+    "institution_settings": {
+      "model": "InstitutionSettings",
       "namespace": "public"
     },
     "library_books": {
@@ -644,6 +652,111 @@
           }
         },
         "models": {
+          "AcademicYear": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "endDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "startDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "classes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "academicYearId"
+                  ]
+                },
+                "to": {
+                  "model": "Class",
+                  "namespace": "public"
+                }
+              },
+              "settings": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "currentAcademicYearId"
+                  ]
+                },
+                "to": {
+                  "model": "InstitutionSettings",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "endDate": {
+                  "column": "end_date"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "is_active"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "startDate": {
+                  "column": "start_date"
+                }
+              },
+              "namespaceId": "public",
+              "table": "academic_years"
+            }
+          },
           "Admin": {
             "fields": {
               "createdAt": {
@@ -1112,6 +1225,13 @@
                   "kind": "scalar"
                 }
               },
+              "academicYearId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1158,6 +1278,22 @@
               }
             },
             "relations": {
+              "academicYearRecord": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "academicYearId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "AcademicYear",
+                  "namespace": "public"
+                }
+              },
               "classSubjects": {
                 "cardinality": "1:N",
                 "on": {
@@ -1268,6 +1404,9 @@
               "fields": {
                 "academicYear": {
                   "column": "academic_year"
+                },
+                "academicYearId": {
+                  "column": "academic_year_id"
                 },
                 "createdAt": {
                   "column": "created_at"
@@ -2625,6 +2764,54 @@
               },
               "namespaceId": "public",
               "table": "imdad_students"
+            }
+          },
+          "InstitutionSettings": {
+            "fields": {
+              "currentAcademicYearId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "currentAcademicYear": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "currentAcademicYearId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "AcademicYear",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "currentAcademicYearId": {
+                  "column": "current_academic_year_id"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "institution_settings"
             }
           },
           "LibraryBook": {
@@ -5455,6 +5642,65 @@
       "public": {
         "entries": {
           "table": {
+            "academic_years": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "end_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "is_active": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "start_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "name"
+                  ]
+                }
+              ]
+            },
             "admin": {
               "columns": {
                 "created_at": {
@@ -5957,6 +6203,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "academic_year_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -5996,8 +6247,38 @@
                   }
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "classes_academic_year_id_idx_027890e9"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "academic_year_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "classes"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "academic_years"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "academic_year_id"
+                  ],
+                  "name": "classes_academic_year_id_idx_027890e9",
+                  "prefix": "classes_academic_year_id_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -7050,6 +7331,58 @@
                   ]
                 }
               ]
+            },
+            "institution_settings": {
+              "columns": {
+                "current_academic_year_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "institution_settings_current_academic_year_id_idx_d20b0b26"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "current_academic_year_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "institution_settings"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "academic_years"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "current_academic_year_id"
+                  ],
+                  "name": "institution_settings_current_academic_year_id_idx_d20b0b26",
+                  "prefix": "institution_settings_current_academic_year_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "library_books": {
               "columns": {
@@ -9472,12 +9805,23 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "616b488a2ab1d0148a9ad69f41d49203dd9f0460ec5d48d555681060e89c1795"
+    "storageHash": "e254e6e572db21f4b4deb4d6c6eae674377c49721d2ee4c7d1a2f57757cb12d1"
   },
   "execution": {
-    "executionHash": "a887573c4d9f5700a67008660b37c34a398cdcf57f57b656d45126cd37e9731b",
+    "executionHash": "2ecb4755d57f8a971605978d264bd74612396ad1d16a42b999c97f3d46baf483",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "academic_years",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv4",
@@ -9735,6 +10079,17 @@
           "ref": {
             "entry": "imdad_students",
             "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "institution_settings",
+            "field": "id",
             "namespace": "public"
           }
         },

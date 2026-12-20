@@ -187,6 +187,7 @@ export type StudentListQuery = {
   limit: number;
   q?: string;
   classId?: string;
+  academicYear?: string;
   gender?: "male" | "female";
   residentialType?: "residential" | "non_residential";
   isActive?: boolean;
@@ -224,15 +225,25 @@ export const listStudents = async ({
   ...filters
 }: StudentListQuery) => {
   let students = studentCollection(filters);
-  const enrollments = filters.classId
-    ? await db.orm.public.StudentEnrollment.where({
-        classId: filters.classId,
-      }).all()
-    : [];
-  const legacyStudents = filters.classId
-    ? await db.orm.public.Student.where({ classId: filters.classId })
+  const yearClassIds = filters.academicYear
+    ? (await db.orm.public.Class.where({ academicYear: filters.academicYear })
         .select("id")
-        .all()
+        .all()).map((record) => record.id)
+    : undefined;
+  const classIds = filters.classId ? [filters.classId] : yearClassIds;
+  const enrollments = classIds
+    ? (await Promise.all(
+        classIds.map((classId) =>
+          db.orm.public.StudentEnrollment.where({ classId }).all(),
+        ),
+      )).flat()
+    : [];
+  const legacyStudents = classIds
+    ? (await Promise.all(
+        classIds.map((classId) =>
+          db.orm.public.Student.where({ classId }).select("id").all(),
+        ),
+      )).flat()
     : [];
   const enrolledIds = [
     ...new Set([
@@ -240,10 +251,10 @@ export const listStudents = async ({
       ...legacyStudents.map((student) => student.id),
     ]),
   ];
-  if (filters.classId && enrolledIds.length === 0) {
+  if ((filters.classId || filters.academicYear) && enrolledIds.length === 0) {
     return { data: [], total: 0, page, limit };
   }
-  if (filters.classId) {
+  if (classIds) {
     students = students.where((student) => student.id.in(enrolledIds));
   }
   const [data, aggregate] = await Promise.all([

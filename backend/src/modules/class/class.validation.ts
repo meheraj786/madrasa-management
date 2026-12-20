@@ -5,7 +5,8 @@ export const classCreateSchema = z.object({
   name: z.string().trim().min(1),
   section: z.string().trim().nullable().optional(),
   shift: z.enum(["morning", "day", "evening", "night"]),
-  academicYear: z.string().trim().min(1),
+  academicYearId: z.uuid().nullable().optional(),
+  academicYear: z.string().trim().min(1).optional(),
 });
 export const classUpdateSchema = makeUpdateSchema(classCreateSchema);
 

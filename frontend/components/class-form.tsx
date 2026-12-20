@@ -1,10 +1,15 @@
 "use client";
 
+import { useEffect, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, LoaderCircle, Save } from "lucide-react";
-import { classHooks } from "@/hooks/api-hooks";
+import {
+  classHooks,
+  useAcademicYearSettings,
+  useAllAcademicYears,
+} from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
 import { classCreateSchema, type ClassCreate } from "@/validators/academic";
 import { Button } from "@/components/ui/button";
@@ -34,6 +39,16 @@ export function ClassForm({
   const router = useRouter();
   const createClass = classHooks.useCreate();
   const updateClass = classHooks.useUpdate();
+  const academicYears = useAllAcademicYears();
+  const academicYearSettings = useAcademicYearSettings();
+  const academicYearOptions = useMemo(
+    () => academicYears.data?.data ?? [],
+    [academicYears.data?.data],
+  );
+  const currentAcademicYearId =
+    academicYearSettings.data?.currentAcademicYearId ??
+    academicYearOptions.find((year) => year.isActive)?.id ??
+    "";
   const defaultValues: ClassCreate = initialClass
     ? {
         name: initialClass.name,
@@ -41,12 +56,40 @@ export function ClassForm({
         shift: initialClass.shift,
         academicYear: initialClass.academicYear,
       }
-    : { name: "", section: "", shift: "morning", academicYear: "" };
+    : {
+        name: "",
+        section: "",
+        shift: "morning",
+        academicYearId: currentAcademicYearId || undefined,
+        academicYear:
+          academicYearOptions.find((year) => year.id === currentAcademicYearId)
+            ?.name ?? "",
+      };
   const form = useForm<ClassCreate>({
     resolver: zodResolver(classCreateSchema),
     defaultValues,
   });
   const selectedShift = useWatch({ control: form.control, name: "shift" });
+  const selectedAcademicYearId = useWatch({
+    control: form.control,
+    name: "academicYearId",
+  });
+
+  useEffect(() => {
+    if (!initialClass && !selectedAcademicYearId && currentAcademicYearId) {
+      form.setValue("academicYearId", currentAcademicYearId);
+      const year = academicYearOptions.find(
+        (item) => item.id === currentAcademicYearId,
+      );
+      if (year) form.setValue("academicYear", year.name);
+    }
+  }, [
+    academicYearOptions,
+    currentAcademicYearId,
+    form,
+    initialClass,
+    selectedAcademicYearId,
+  ]);
 
   const onSubmit = (input: ClassCreate) => {
     if (initialClass) {
@@ -127,19 +170,37 @@ export function ClassForm({
             )}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="academicYear">
+            <Label>
               শিক্ষাবর্ষ <span className="text-destructive">*</span>
             </Label>
-            <Input
-              id="academicYear"
-              placeholder="২০২৫-২০২৬"
-              className="h-9 rounded-md"
-              aria-invalid={Boolean(form.formState.errors.academicYear)}
-              {...form.register("academicYear")}
-            />
-            {form.formState.errors.academicYear && (
+            <Select
+              value={selectedAcademicYearId ?? ""}
+              onValueChange={(value) => {
+                if (!value) return;
+                const year = academicYearOptions.find((item) => item.id === value);
+                form.setValue("academicYearId", value, {
+                  shouldValidate: true,
+                });
+                form.setValue("academicYear", year?.name ?? "", {
+                  shouldValidate: true,
+                });
+              }}
+            >
+              <SelectTrigger className="h-9 w-full rounded-md">
+                <SelectValue placeholder="শিক্ষাবর্ষ নির্বাচন করুন" />
+              </SelectTrigger>
+              <SelectContent>
+                {academicYearOptions.map((year) => (
+                  <SelectItem key={year.id} value={year.id}>
+                    {year.name}
+                    {year.id === currentAcademicYearId ? " (চলতি)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {form.formState.errors.academicYearId && (
               <p className="text-[10px] text-destructive">
-                {form.formState.errors.academicYear.message}
+                শিক্ষাবর্ষ নির্বাচন করুন
               </p>
             )}
           </div>

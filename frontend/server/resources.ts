@@ -28,6 +28,8 @@ import {
   imdadMonthlyRecordSchema,
   imdadRosterItemSchema,
   imdadStudentCreateSchema,
+  academicYearCreateSchema,
+  institutionSettingsSchema,
   lifetimeMemberCollectionSchema,
   lifetimeMemberCreateSchema,
   lifetimeMemberCollectionRecordSchema,
@@ -129,6 +131,25 @@ export const classesApi = resource<
   CreateOf<typeof classCreateSchema>,
   UpdateOf<typeof import("@/validators").classUpdateSchema>
 >("/classes");
+export const academicYearsApi = {
+  resource: resource<
+    CreateOf<typeof academicYearCreateSchema>,
+    UpdateOf<typeof import("@/validators").academicYearUpdateSchema>
+  >("/academic-years"),
+  async settings() {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>(
+      "/academic-years/settings",
+    );
+    return institutionSettingsSchema.parse(data.data);
+  },
+  async updateSettings(currentAcademicYearId: string) {
+    const { data } = await apiClient.put<ApiEnvelope<unknown>>(
+      "/academic-years/settings",
+      { currentAcademicYearId },
+    );
+    return institutionSettingsSchema.parse(data.data);
+  },
+};
 export const classDetailApi = {
   async get(id: string) {
     const { data } = await apiClient.get<ApiEnvelope<unknown>>(

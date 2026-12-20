@@ -17,6 +17,10 @@ import {
 } from "lucide-react";
 import { madrasaContent } from "@/content";
 import {
+  AcademicYearFilter,
+  useAcademicYearFilter,
+} from "@/components/academic-year-filter";
+import {
   examHooks,
   examResultHooks,
   examScheduleHooks,
@@ -135,6 +139,7 @@ const className = formatClassLabel;
 
 export function ExamsPage() {
   const [tab, setTab] = useState<Tab>("results");
+  const academicYear = useAcademicYearFilter();
   const [examPage, setExamPage] = useState(1);
   const [resultPage, setResultPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -178,7 +183,11 @@ export function ExamsPage() {
   const resultRows = (results.data?.data ?? emptyResults) as ExamResult[];
   const scheduleRows = (schedules.data?.data ?? emptySchedules) as ExamSchedule[];
   const studentRows = (students.data?.data ?? emptyStudents) as Student[];
-  const classRows = (classes.data?.data ?? emptyClasses) as ClassRecord[];
+  const classRows = ((classes.data?.data ?? emptyClasses) as ClassRecord[]).filter(
+    (item) =>
+      academicYear.year === "all" ||
+      item.academicYear === academicYear.year,
+  );
   const subjectRows = (subjects.data?.data ?? emptySubjects) as Subject[];
   const assignmentRows = (assignments.data?.data ?? emptyAssignments) as ClassSubject[];
   const examMap = useMemo(() => new Map(examRows.map((item) => [item.id, item])), [examRows]);
@@ -271,6 +280,10 @@ export function ExamsPage() {
   ]);
   const filteredExams = examRows.filter((exam) => {
     const classRecord = classMap.get(exam.classId);
+    if (
+      !classRecord ||
+      (academicYear.year !== "all" && exam.academicYear !== academicYear.year)
+    ) return false;
     return !resultSearch || `${exam.name} ${exam.academicYear} ${className(classRecord)}`.toLocaleLowerCase().includes(resultSearch);
   });
   const currentRows = tab === "results" ? scoreboardRows : filteredExams;
@@ -655,6 +668,20 @@ export function ExamsPage() {
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="space-y-3 p-3 sm:p-4">
+          <AcademicYearFilter
+            value={academicYear.year}
+            years={academicYear.years}
+            onChange={(value) => {
+              academicYear.setYear(value);
+              setScoreClassId("");
+              setScoreExamId("");
+              setScheduleClassId("");
+              setExamClassId("");
+              setExamPage(1);
+              setResultPage(1);
+            }}
+            className="h-9 w-full bg-white text-xs sm:max-w-56"
+          />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1">
               <Button variant={tab === "results" ? "default" : "outline"} size="sm" onClick={() => { setTab("results"); setSearch(""); }}>ফলাফল তালিকা</Button>
@@ -742,7 +769,7 @@ export function ExamsPage() {
                 <SelectValue placeholder="পরীক্ষা নির্বাচন করুন" />
               </SelectTrigger>
               <SelectContent>
-                {examRows.filter((exam) => exam.classId === scoreClassId).map((exam) => (
+                {filteredExams.filter((exam) => exam.classId === scoreClassId).map((exam) => (
                   <SelectItem key={exam.id} value={exam.id}>
                     {exam.name} · {exam.academicYear}
                   </SelectItem>

@@ -19,6 +19,10 @@ import { getApiErrorMessage } from "@/server/api-client";
 import { classHooks, studentHooks, useStudentStats } from "@/hooks/api-hooks";
 import { formatClassLabel } from "@/components/academic-ui";
 import {
+  AcademicYearFilter,
+  useAcademicYearFilter,
+} from "@/components/academic-year-filter";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -96,12 +100,14 @@ export function StudentsPage() {
   const [gender, setGender] = useState("");
   const [residentialType, setResidentialType] = useState("");
   const [activeFilter, setActiveFilter] = useState("");
+  const academicYear = useAcademicYearFilter();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const query = useDeferredValue(search.trim());
   const students = studentHooks.useList({
     page,
     limit: 10,
     q: query || undefined,
+    academicYear: academicYear.year === "all" ? undefined : academicYear.year,
     classId: classId || undefined,
     gender: gender || undefined,
     residentialType: residentialType || undefined,
@@ -109,6 +115,11 @@ export function StudentsPage() {
   });
   const stats = useStudentStats();
   const classes = classHooks.useList({ page: 1, limit: 100 });
+  const yearClasses = (classes.data?.data ?? []).filter(
+    (item) =>
+      academicYear.year === "all" ||
+      item.academicYear === academicYear.year,
+  );
   const removeStudent = studentHooks.useDelete();
   const rows = students.data?.data ?? [];
   const pagination = students.data?.pagination;
@@ -153,7 +164,7 @@ export function StudentsPage() {
 
       <Card className="rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
         <CardContent className="space-y-3 p-3 sm:p-4">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_repeat(4,minmax(130px,1fr))]">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_repeat(5,minmax(130px,1fr))]">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -167,11 +178,21 @@ export function StudentsPage() {
                 className="h-9 rounded-md bg-white pl-9 text-xs"
               />
             </div>
+            <AcademicYearFilter
+              value={academicYear.year}
+              years={academicYear.years}
+              onChange={(value) => {
+                academicYear.setYear(value);
+                setClassId("");
+                setPage(1);
+              }}
+              className="h-9 w-full rounded-md bg-white text-xs"
+            />
             <Select
               value={classId || "all"}
               itemToStringLabel={(value) => {
                 if (value === "all") return "সকল শ্রেণি";
-                const selectedClass = classes.data?.data.find(
+                const selectedClass = yearClasses.find(
                   (item) => item.id === value,
                 );
                 return selectedClass
@@ -188,7 +209,7 @@ export function StudentsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">সকল শ্রেণি</SelectItem>
-                {(classes.data?.data ?? []).map((item) => (
+                {yearClasses.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
                     {formatClassLabel(item)}
                   </SelectItem>

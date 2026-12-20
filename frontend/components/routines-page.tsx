@@ -25,6 +25,10 @@ import { getApiErrorMessage } from "@/server/api-client";
 import { exportCsv, printReport } from "@/lib/report-export";
 import { madrasaContent } from "@/content";
 import {
+  AcademicYearFilter,
+  useAcademicYearFilter,
+} from "@/components/academic-year-filter";
+import {
   timetableBatchCreateSchema,
   timetableCreateSchema,
   type TimetableCreate,
@@ -112,6 +116,7 @@ const classLabel = formatClassLabel;
 
 export function RoutinesPage() {
   const [classFilter, setClassFilter] = useState("all");
+  const academicYear = useAcademicYearFilter();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Timetable | null>(null);
@@ -135,6 +140,11 @@ export function RoutinesPage() {
   const assignments = (assignmentsQuery.data?.data ?? emptyAssignments) as ClassSubject[];
   const subjects = (subjectsQuery.data?.data ?? emptySubjects) as Subject[];
   const teachers = (teachersQuery.data?.data ?? emptyTeachers) as Teacher[];
+  const yearClasses = classes.filter(
+    (record) =>
+      academicYear.year === "all" ||
+      record.academicYear === academicYear.year,
+  );
   const classMap = useMemo(() => new Map(classes.map((item) => [item.id, item])), [classes]);
   const subjectMap = useMemo(() => new Map(subjects.map((item) => [item.id, item])), [subjects]);
   const teacherMap = useMemo(() => new Map(teachers.map((item) => [item.id, item])), [teachers]);
@@ -146,6 +156,7 @@ export function RoutinesPage() {
   );
   const query = search.trim().toLocaleLowerCase();
   const filtered = routines
+    .filter((record) => yearClasses.some((item) => item.id === record.classId))
     .filter((record) => classFilter === "all" || record.classId === classFilter)
     .filter((record) => {
       if (!query) return true;
@@ -406,7 +417,7 @@ export function RoutinesPage() {
       </section>
 
       <Card className="mb-3 rounded-lg border-0 shadow-none ring-1 ring-emerald-900/5">
-        <CardContent className="grid gap-2 p-3 sm:grid-cols-[minmax(220px,1fr)_230px_auto] sm:p-4">
+        <CardContent className="grid gap-2 p-3 sm:grid-cols-[minmax(220px,1fr)_190px_230px_auto] sm:p-4">
           <label className="relative">
             <span className="sr-only">রুটিন খুঁজুন</span>
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -417,6 +428,15 @@ export function RoutinesPage() {
               className="h-9 bg-white pl-9 text-xs"
             />
           </label>
+          <AcademicYearFilter
+            value={academicYear.year}
+            years={academicYear.years}
+            onChange={(value) => {
+              academicYear.setYear(value);
+              setClassFilter("all");
+            }}
+            className="h-9 bg-white text-xs"
+          />
           <Select
             value={classFilter}
             itemToStringLabel={(value) => {
@@ -430,7 +450,7 @@ export function RoutinesPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">সকল শ্রেণির রুটিন</SelectItem>
-              {classes.map((record) => (
+              {yearClasses.map((record) => (
                 <SelectItem key={record.id} value={record.id}>{classLabel(record)}</SelectItem>
               ))}
             </SelectContent>

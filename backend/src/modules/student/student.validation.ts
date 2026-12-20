@@ -37,6 +37,7 @@ export const studentListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   q: z.string().trim().max(120).optional(),
   classId: z.uuid().optional(),
+  academicYear: z.string().trim().max(100).optional(),
   gender: z.enum(["male", "female"]).optional(),
   residentialType: z.enum(["residential", "non_residential"]).optional(),
   isActive: z

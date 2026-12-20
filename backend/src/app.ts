@@ -30,6 +30,7 @@ import staffRouter from "./modules/staff/staff.route.js";
 import studentRouter from "./modules/student/student.route.js";
 import subjectRouter from "./modules/subject/subject.route.js";
 import teacherRouter from "./modules/teacher/teacher.route.js";
+import academicYearRouter from "./modules/academic-year/academic-year.route.js";
 
 const app: Application = express();
 
@@ -72,6 +73,7 @@ app.use("/api/staff", requireAuth, staffRouter);
 app.use("/api/students", requireAuth, studentRouter);
 app.use("/api/subjects", requireAuth, subjectRouter);
 app.use("/api/teachers", requireAuth, teacherRouter);
+app.use("/api/academic-years", requireAuth, academicYearRouter);
 
 app.use(notFoundHandler);
 app.use(globalErrorHandler);

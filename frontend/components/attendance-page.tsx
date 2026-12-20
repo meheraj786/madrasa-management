@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import {
   studentAttendanceHooks,
-  studentHooks,
   teacherAttendanceHooks,
   useAllClasses,
   useAllStudents,
@@ -22,6 +21,10 @@ import {
   useTeacherAttendanceForDate,
 } from "@/hooks/api-hooks";
 import { getApiErrorMessage } from "@/server/api-client";
+import {
+  AcademicYearFilter,
+  useAcademicYearFilter,
+} from "@/components/academic-year-filter";
 import type {
   StudentAttendanceListItem,
   TeacherAttendanceListItem,
@@ -117,6 +120,7 @@ export function AttendancePage() {
   const [type, setType] = useState<AttendanceType>("students");
   const [date, setDate] = useState(() => localDate());
   const [classId, setClassId] = useState("all");
+  const academicYear = useAcademicYearFilter();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [statuses, setStatuses] = useState<
@@ -126,12 +130,13 @@ export function AttendancePage() {
   const [saveError, setSaveError] = useState("");
   const pageSize = 20;
 
-  const studentList = useAllStudents();
-  const classStudentList = studentHooks.useList(
+  const studentList = useAllStudents({
+    academicYear: academicYear.year === "all" ? undefined : academicYear.year,
+  });
+  const classStudentList = useAllStudents(
     {
-      page: 1,
-      limit: 100,
       classId: classId === "all" ? undefined : classId,
+      academicYear: academicYear.year === "all" ? undefined : academicYear.year,
     },
     classId !== "all",
   );
@@ -153,7 +158,11 @@ export function AttendancePage() {
       : classStudentList.data?.data
   ) as Student[] | undefined ?? emptyStudents;
   const teachers = (teacherList.data?.data ?? emptyTeachers) as Teacher[];
-  const classes = (classList.data?.data ?? emptyClasses) as ClassRecord[];
+  const classes = ((classList.data?.data ?? emptyClasses) as ClassRecord[]).filter(
+    (item) =>
+      academicYear.year === "all" ||
+      item.academicYear === academicYear.year,
+  );
   const studentRecords = (studentAttendance.data?.data ?? emptyRecords) as StudentAttendanceListItem[];
   const teacherRecords = (teacherAttendance.data?.data ?? emptyRecords) as TeacherAttendanceListItem[];
   const currentRecords: AttendanceRecord[] =
@@ -387,7 +396,7 @@ export function AttendancePage() {
               <CheckCheck /> এই পৃষ্ঠার সবাই উপস্থিত
             </Button>
           </div>
-          <div className="grid gap-2 sm:grid-cols-[190px_minmax(180px,1fr)_220px]">
+          <div className="grid gap-2 sm:grid-cols-[190px_190px_minmax(180px,1fr)_220px]">
             <label className="space-y-1 text-[10px] text-muted-foreground">
               উপস্থিতির তারিখ
               <Input
@@ -402,6 +411,22 @@ export function AttendancePage() {
                   setSaveError("");
                 }}
                 className="h-9 bg-white text-xs"
+              />
+            </label>
+            <label className="space-y-1 text-[10px] text-muted-foreground">
+              শিক্ষাবর্ষ
+              <AcademicYearFilter
+                value={academicYear.year}
+                years={academicYear.years}
+                onChange={(value) => {
+                  academicYear.setYear(value);
+                  setClassId("all");
+                  setPage(1);
+                  setStatuses({});
+                  setSaveMessage("");
+                  setSaveError("");
+                }}
+                className="h-9 w-full bg-white text-xs text-foreground"
               />
             </label>
             {type === "students" ? (

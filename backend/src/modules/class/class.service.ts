@@ -7,8 +7,56 @@ import type {
   classSubjectBatchCreateSchema,
   classSubjectListQuerySchema,
 } from "./class.validation.js";
+import { classCreateSchema, classUpdateSchema } from "./class.validation.js";
 
-export const classService = createCrudService("Class");
+const classCrudService = createCrudService("Class");
+type ClassCreate = z.output<typeof classCreateSchema>;
+
+const resolveAcademicYear = async (
+  input: Partial<ClassCreate>,
+) => {
+  if (!input.academicYearId && !input.academicYear) {
+    const settings = await db.orm.public.InstitutionSettings
+      .include("currentAcademicYear", (year) =>
+        year.select("id", "name"),
+      )
+      .first();
+    if (settings?.currentAcademicYear) {
+      return {
+        academicYearId: settings.currentAcademicYear.id,
+        academicYear: settings.currentAcademicYear.name,
+      };
+    }
+  }
+  if (input.academicYearId) {
+    const year = await db.orm.public.AcademicYear.first({
+      id: input.academicYearId,
+    });
+    if (!year) throw new AppError(404, "Academic year not found");
+    return {
+      academicYearId: year.id,
+      academicYear: year.name,
+    };
+  }
+  return { academicYear: input.academicYear };
+};
+
+export const classService = {
+  ...classCrudService,
+  async create(rawInput: Record<string, unknown>) {
+    const input = classCreateSchema.parse(rawInput);
+    const academicYear = await resolveAcademicYear(input);
+    return classCrudService.create({ ...input, ...academicYear });
+  },
+  async update(id: string, rawInput: Record<string, unknown>) {
+    const input = classUpdateSchema.parse(rawInput);
+    const academicYear =
+      input.academicYearId !== undefined || input.academicYear !== undefined
+        ? await resolveAcademicYear(input)
+        : {};
+    return classCrudService.update(id, { ...input, ...academicYear });
+  },
+};
 export const classSubjectService = createCrudService("ClassSubject");
 
 type ClassSubjectBatchCreate = z.output<typeof classSubjectBatchCreateSchema>;

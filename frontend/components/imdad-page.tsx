@@ -82,6 +82,7 @@ export function ImdadPage() {
     null,
   );
   const [rosterStudentId, setRosterStudentId] = useState("");
+  const [rosterStudentSearch, setRosterStudentSearch] = useState("");
   const [rosterBudget, setRosterBudget] = useState("");
   const [rosterFormError, setRosterFormError] = useState("");
   const [recordOpen, setRecordOpen] = useState(false);
@@ -128,6 +129,21 @@ export function ImdadPage() {
   const availableStudents = students.filter(
     (student) => student.isActive !== false && !rosterStudentIds.has(student.id),
   );
+  const searchableStudents = availableStudents.filter((student) =>
+    `${student.nameBn} ${student.name} ${student.studentId}`
+      .toLocaleLowerCase()
+      .includes(rosterStudentSearch.trim().toLocaleLowerCase()),
+  );
+  const rosterOptions =
+    rosterStudentId &&
+    !searchableStudents.some((student) => student.id === rosterStudentId)
+      ? [
+          ...searchableStudents,
+          ...availableStudents.filter(
+            (student) => student.id === rosterStudentId,
+          ),
+        ]
+      : searchableStudents;
   const filteredRecords = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return records
@@ -179,6 +195,7 @@ export function ImdadPage() {
 
   const openRosterForm = (item?: ImdadRosterItem) => {
     setRosterEditing(item ?? null);
+    setRosterStudentSearch("");
     setRosterStudentId(
       item?.studentId ?? availableStudents[0]?.id ?? "",
     );
@@ -589,6 +606,15 @@ export function ImdadPage() {
           >
             <label className="block space-y-1 text-xs">
               শিক্ষার্থী
+              {!rosterEditing && (
+                <Input
+                  value={rosterStudentSearch}
+                  onChange={(event) => setRosterStudentSearch(event.target.value)}
+                  placeholder="নাম বা আইডি দিয়ে খুঁজুন"
+                  aria-label="ইমদাদী ছাত্র খুঁজুন"
+                  className="bg-white"
+                />
+              )}
               <select
                 value={rosterStudentId}
                 onChange={(event) => setRosterStudentId(event.target.value)}
@@ -600,14 +626,14 @@ export function ImdadPage() {
                   <option value={rosterEditing.studentId}>
                     {rosterEditing.student.nameBn} · {rosterEditing.student.studentId}
                   </option>
-                ) : availableStudents.length ? (
-                  availableStudents.map((student) => (
+                ) : rosterOptions.length ? (
+                  rosterOptions.map((student) => (
                     <option key={student.id} value={student.id}>
                       {student.nameBn} · {student.studentId}
                     </option>
                   ))
                 ) : (
-                  <option value="">নতুন ছাত্র পাওয়া যায়নি</option>
+                  <option value="">কোনো ছাত্র পাওয়া যায়নি</option>
                 )}
               </select>
             </label>
