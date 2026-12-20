@@ -135,6 +135,7 @@ export function AcademicYearsPage() {
                 </Button>
               )}
               <Button
+                permissionAction={editingId ? "update" : "create"}
                 type="submit"
                 disabled={createYear.isPending || updateYear.isPending}
               >
@@ -192,6 +193,7 @@ export function AcademicYearsPage() {
                       </TableCell>
                       <TableCell>
                         <Button
+                          permissionAction="update"
                           size="sm"
                           variant={current ? "default" : "outline"}
                           disabled={current || updateSettings.isPending}

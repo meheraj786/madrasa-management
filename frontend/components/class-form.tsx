@@ -241,7 +241,7 @@ export function ClassForm({
         >
           ফর্ম পরিষ্কার
         </Button>
-        <Button type="submit" className="h-9 rounded-md" disabled={pending}>
+        <Button permissionAction={initialClass ? "update" : "create"} type="submit" className="h-9 rounded-md" disabled={pending}>
           {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
           {pending
             ? "সংরক্ষণ হচ্ছে…"

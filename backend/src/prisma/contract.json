@@ -8,8 +8,16 @@
       "model": "AcademicYear",
       "namespace": "public"
     },
+    "activity_logs": {
+      "model": "ActivityLog",
+      "namespace": "public"
+    },
     "admin": {
       "model": "Admin",
+      "namespace": "public"
+    },
+    "admin_permissions": {
+      "model": "AdminPermission",
       "namespace": "public"
     },
     "agenda_comments": {
@@ -757,6 +765,107 @@
               "table": "academic_years"
             }
           },
+          "ActivityLog": {
+            "fields": {
+              "action": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "actorName": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "adminId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "module": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "recordId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "admin": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "adminId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Admin",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "action": {
+                  "column": "action"
+                },
+                "actorName": {
+                  "column": "actor_name"
+                },
+                "adminId": {
+                  "column": "admin_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "module": {
+                  "column": "module"
+                },
+                "recordId": {
+                  "column": "record_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "activity_logs"
+            }
+          },
           "Admin": {
             "fields": {
               "createdAt": {
@@ -783,6 +892,13 @@
                   "kind": "scalar"
                 }
               },
+              "isSuperAdmin": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -806,6 +922,21 @@
               }
             },
             "relations": {
+              "activityLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "adminId"
+                  ]
+                },
+                "to": {
+                  "model": "ActivityLog",
+                  "namespace": "public"
+                }
+              },
               "agendaComments": {
                 "cardinality": "1:N",
                 "on": {
@@ -818,6 +949,21 @@
                 },
                 "to": {
                   "model": "AgendaComment",
+                  "namespace": "public"
+                }
+              },
+              "permissions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "adminId"
+                  ]
+                },
+                "to": {
+                  "model": "AdminPermission",
                   "namespace": "public"
                 }
               }
@@ -833,6 +979,9 @@
                 "id": {
                   "column": "id"
                 },
+                "isSuperAdmin": {
+                  "column": "is_super_admin"
+                },
                 "name": {
                   "column": "name"
                 },
@@ -845,6 +994,104 @@
               },
               "namespaceId": "public",
               "table": "admin"
+            }
+          },
+          "AdminPermission": {
+            "fields": {
+              "adminId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "canCreate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "canDelete": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "canUpdate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "canView": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "module": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "admin": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "adminId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Admin",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "adminId": {
+                  "column": "admin_id"
+                },
+                "canCreate": {
+                  "column": "can_create"
+                },
+                "canDelete": {
+                  "column": "can_delete"
+                },
+                "canUpdate": {
+                  "column": "can_update"
+                },
+                "canView": {
+                  "column": "can_view"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "module": {
+                  "column": "module"
+                }
+              },
+              "namespaceId": "public",
+              "table": "admin_permissions"
             }
           },
           "Agenda": {
@@ -5701,6 +5948,107 @@
                 }
               ]
             },
+            "activity_logs": {
+              "columns": {
+                "action": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "actor_name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "admin_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "module": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "record_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "activity_logs_admin_id_idx_78cc3551"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "admin_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "activity_logs"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "admin"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "admin_id"
+                  ],
+                  "name": "activity_logs_admin_id_idx_78cc3551",
+                  "prefix": "activity_logs_admin_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "created_at"
+                  ],
+                  "name": "activity_logs_created_at_idx_225d8c0f",
+                  "prefix": "activity_logs_created_at_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "module",
+                    "created_at"
+                  ],
+                  "name": "activity_logs_module_created_at_idx_5a03e714",
+                  "prefix": "activity_logs_module_created_at_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "admin": {
               "columns": {
                 "created_at": {
@@ -5723,6 +6071,15 @@
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "is_super_admin": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
                   "nullable": false
                 },
                 "name": {
@@ -5752,6 +6109,106 @@
                 {
                   "columns": [
                     "email"
+                  ]
+                }
+              ]
+            },
+            "admin_permissions": {
+              "columns": {
+                "admin_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "can_create": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "can_delete": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "can_update": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "can_view": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "module": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "admin_permissions_admin_id_idx_78cc3551"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "admin_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "admin_permissions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "admin"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "admin_id"
+                  ],
+                  "name": "admin_permissions_admin_id_idx_78cc3551",
+                  "prefix": "admin_permissions_admin_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "admin_id",
+                    "module"
                   ]
                 }
               ]
@@ -9805,10 +10262,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e254e6e572db21f4b4deb4d6c6eae674377c49721d2ee4c7d1a2f57757cb12d1"
+    "storageHash": "37a5471072bdeb65e137af73ade1b6e267cce0d1ea877a62cecb0946df9cec32"
   },
   "execution": {
-    "executionHash": "2ecb4755d57f8a971605978d264bd74612396ad1d16a42b999c97f3d46baf483",
+    "executionHash": "9ca0722699fa815dff2ae374c83dcdcd2b269e7dc6659db126152ea9e90482f2",
     "mutations": {
       "defaults": [
         {
@@ -9828,7 +10285,29 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "activity_logs",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "admin",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "admin_permissions",
             "field": "id",
             "namespace": "public"
           }

@@ -195,6 +195,7 @@ export function HostelPage() {
               জন
             </Badge>
             <Button
+              permissionAction="create"
               render={<Link href="/hostel/allocations/new" />}
               size="sm"
               className="h-8 rounded-md text-[10px]"
@@ -215,6 +216,7 @@ export function HostelPage() {
               </p>
             </div>
             <Button
+              permissionAction="create"
               render={<Link href="/hostel/rooms/new" />}
               size="sm"
               className="h-8 rounded-md text-[10px]"
@@ -302,6 +304,7 @@ export function HostelPage() {
           </div>
           <div className="flex justify-end">
             <Button
+              permissionAction="update"
               variant="ghost"
               size="sm"
               className="h-8 text-[10px]"
@@ -382,6 +385,7 @@ export function HostelPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
+                            permissionAction="update"
                             variant="ghost"
                             size="icon-sm"
                             aria-label="কক্ষ সম্পাদনা"
@@ -392,6 +396,7 @@ export function HostelPage() {
                             <House />
                           </Button>
                           <Button
+                            permissionAction="update"
                             variant="ghost"
                             size="icon-sm"
                             aria-label="কক্ষ মুছুন"
@@ -472,6 +477,7 @@ export function HostelPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
+                            permissionAction="delete"
                             variant="ghost"
                             size="icon-sm"
                             aria-label="বরাদ্দ সম্পাদনা"
@@ -484,6 +490,7 @@ export function HostelPage() {
                             <House />
                           </Button>
                           <Button
+                            permissionAction="delete"
                             variant="ghost"
                             size="icon-sm"
                             aria-label="বরাদ্দ মুছুন"
@@ -509,6 +516,7 @@ export function HostelPage() {
               </p>
               <div className="flex gap-2">
                 <Button
+                  permissionAction="delete"
                   variant="outline"
                   size="sm"
                   className="h-8 text-[10px]"

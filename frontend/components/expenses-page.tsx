@@ -267,7 +267,7 @@ export function ExpensesPage() {
               className="h-9 bg-white text-xs"
             />
           ) : <div />}
-          <Button className="h-9 text-xs" onClick={() => openForm()}><Plus /> নতুন ব্যয়</Button>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}><Plus /> নতুন ব্যয়</Button>
           <Button
             variant="outline"
             className="h-9 text-xs"
@@ -455,7 +455,7 @@ export function ExpensesPage() {
             <label className="block space-y-1 text-xs">মন্তব্য<textarea name="remarks" rows={3} defaultValue={editing?.remarks ?? ""} className="w-full rounded-md border border-input bg-white px-2 py-2 text-xs" /></label>
             {formError && <FinanceNotice error message={formError} />}
             {(createExpense.error ?? updateExpense.error) && <FinanceNotice error message={getApiErrorMessage(createExpense.error ?? updateExpense.error)} />}
-            <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button><Button type="submit" disabled={createExpense.isPending || updateExpense.isPending}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button></div>
+            <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button><Button permissionAction={editing ? "update" : "create"} type="submit" disabled={createExpense.isPending || updateExpense.isPending}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button></div>
           </form>
         </SheetContent>
       </Sheet>

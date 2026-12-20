@@ -195,7 +195,7 @@ export function LibraryPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button className="h-9 text-xs" onClick={() => openForm()}>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}>
             <BookPlus /> নতুন বই
           </Button>
         </CardContent>
@@ -415,6 +415,7 @@ export function LibraryPage() {
                 বাতিল
               </Button>
               <Button
+                permissionAction={editing ? "update" : "create"}
                 type="submit"
                 disabled={createBook.isPending || updateBook.isPending}
               >

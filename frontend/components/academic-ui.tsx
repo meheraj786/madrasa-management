@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowLeft, ArrowRight, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAdminPermission } from "@/components/admin-permission-context";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertDialog,
@@ -167,17 +168,21 @@ export function AcademicRecordActions({
   deleting?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const canUpdate = useAdminPermission("update");
+  const canDelete = useAdminPermission("delete");
   return (
     <div className="flex justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`${label} সম্পাদনা`}
-        onClick={onEdit}
-      >
-        <Pencil />
-      </Button>
-      <AlertDialog open={open} onOpenChange={setOpen}>
+      {canUpdate && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`${label} সম্পাদনা`}
+          onClick={onEdit}
+        >
+          <Pencil />
+        </Button>
+      )}
+      {canDelete && <AlertDialog open={open} onOpenChange={setOpen}>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -207,7 +212,7 @@ export function AcademicRecordActions({
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog>}
     </div>
   );
 }

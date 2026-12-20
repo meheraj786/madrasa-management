@@ -465,7 +465,7 @@ export function SalariesPage() {
               className="h-9 bg-white text-xs"
             />
           ) : <div />}
-          <Button className="h-9 text-xs" onClick={() => openForm()}>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}>
             <Plus /> বেতন নথিভুক্ত
           </Button>
         </CardContent>
@@ -758,7 +758,7 @@ export function SalariesPage() {
             )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
-              <Button type="submit" disabled={createSalary.isPending || updateSalary.isPending}>
+              <Button permissionAction={editing ? "update" : "create"} type="submit" disabled={createSalary.isPending || updateSalary.isPending}>
                 {editing
                   ? "হালনাগাদ"
                   : matchingRecord

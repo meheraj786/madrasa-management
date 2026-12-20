@@ -59,6 +59,11 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { PasswordChangeDialog } from "@/components/password-change-dialog";
 import { PwaInstallButton } from "@/components/pwa-install-button";
+import { AdminPermissionProvider } from "@/components/admin-permission-context";
+import {
+  canAdminPerform,
+  moduleForPath,
+} from "@/lib/admin-permissions";
 import {
   Sheet,
   SheetContent,
@@ -123,7 +128,10 @@ const navigationGroups = [
   },
 ];
 
-const subscribe = () => () => {};
+const subscribe = (onStoreChange: () => void) => {
+  const intervalId = window.setInterval(onStoreChange, 60_000);
+  return () => window.clearInterval(intervalId);
+};
 const getToday = () =>
   new Intl.DateTimeFormat("bn-BD", {
     weekday: "long",
@@ -161,9 +169,25 @@ export function AdminNavigation({
   pathname: string;
   onNavigate?: () => void;
 }) {
+  const adminQuery = useCurrentAdmin();
+  const admin = adminQuery.data;
+  const visibleGroups = navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        const permissionModule = moduleForPath(item.href);
+        return (
+          admin &&
+          permissionModule &&
+          canAdminPerform(admin, permissionModule, "view")
+        );
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+
   return (
     <nav className="space-y-1" aria-label="প্রধান নেভিগেশন">
-      {navigationGroups.map(({ title: groupTitle, items }, index) => (
+      {visibleGroups.map(({ title: groupTitle, items }, index) => (
         <section key={groupTitle} className={index === 0 ? "" : "pt-3"}>
           <h2 className="mb-1 px-2.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-900/50">
             {groupTitle}
@@ -189,6 +213,28 @@ export function AdminNavigation({
           </div>
         </section>
       ))}
+      {admin?.isSuperAdmin && (
+        <>
+          <Link
+            href="/admin-users"
+            onClick={onNavigate}
+            aria-current={pathname.startsWith("/admin-users") ? "page" : undefined}
+            className={`mt-3 flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-xs ${pathname.startsWith("/admin-users") ? "bg-primary font-semibold text-primary-foreground shadow-sm" : "text-emerald-950/75 hover:bg-white/70 hover:text-primary"}`}
+          >
+            <UsersRound className="size-4 shrink-0" />
+            <span>অ্যাডমিন ব্যবহারকারী</span>
+          </Link>
+          <Link
+            href="/activity-logs"
+            onClick={onNavigate}
+            aria-current={pathname.startsWith("/activity-logs") ? "page" : undefined}
+            className={`flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-xs ${pathname.startsWith("/activity-logs") ? "bg-primary font-semibold text-primary-foreground shadow-sm" : "text-emerald-950/75 hover:bg-white/70 hover:text-primary"}`}
+          >
+            <ClipboardCheck className="size-4 shrink-0" />
+            <span>কার্যক্রম লগ</span>
+          </Link>
+        </>
+      )}
     </nav>
   );
 }
@@ -216,6 +262,12 @@ export function AdminShell({
   const academicYearSettings = useAcademicYearSettings();
   const academicYears = useAllAcademicYears();
   const updateAcademicYearSettings = useUpdateAcademicYearSettings();
+  const academicYearLabel = academicYearSettings.isPending
+    ? "লোড হচ্ছে…"
+    : academicYearSettings.isError
+      ? "তথ্য পাওয়া যায়নি"
+      : academicYearSettings.data.currentAcademicYear?.name ??
+        "নির্ধারিত নেই";
 
   useEffect(() => {
     if (admin.isError) router.replace("/");
@@ -227,6 +279,24 @@ export function AdminShell({
         <div className="flex items-center gap-2 text-sm text-emerald-900">
           <span className="size-2 animate-pulse rounded-full bg-primary" />
           নিরাপদ সংযোগ যাচাই করা হচ্ছে…
+        </div>
+      </main>
+    );
+  }
+  const permissionModule = moduleForPath(pathname);
+  const hasPagePermission =
+    pathname === "/admin-users" || pathname === "/activity-logs"
+      ? admin.data.isSuperAdmin
+      : !permissionModule ||
+        canAdminPerform(admin.data, permissionModule, "view");
+  if (!hasPagePermission) {
+    return (
+      <main className="mint-pattern grid min-h-screen place-items-center px-4">
+        <div role="alert" className="max-w-md rounded-lg bg-white p-6 text-center shadow-sm">
+          <h1 className="text-lg font-bold text-destructive">অনুমতি নেই</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            এই মডিউলটি দেখার অনুমতি আপনার অ্যাকাউন্টে নেই।
+          </p>
         </div>
       </main>
     );
@@ -289,7 +359,8 @@ export function AdminShell({
                 className="mx-1 hidden h-7 sm:block"
               />
               <p className="truncate text-[11px] text-muted-foreground">
-                শিক্ষাবর্ষ: ২০২৪-২০২৫ <span className="px-1">|</span> {today}
+                শিক্ষাবর্ষ: {academicYearLabel}{" "}
+                <span className="px-1">|</span> {today}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -406,8 +477,10 @@ export function AdminShell({
                   বন্ধ করুন
                 </Button>
                 <Button
+                  permissionAction="update"
                   type="button"
                   disabled={
+                    !canAdminPerform(admin.data, "academic-years", "update") ||
                     !selectedAcademicYearId ||
                     updateAcademicYearSettings.isPending
                   }
@@ -438,7 +511,12 @@ export function AdminShell({
               </div>
               {actions}
             </div>
-            {children}
+            <AdminPermissionProvider
+              admin={admin.data}
+              module={permissionModule}
+            >
+              {children}
+            </AdminPermissionProvider>
             <footer className="mt-5 border-t border-emerald-900/10 py-3 text-center text-[10px] text-muted-foreground">
               © ২০২৫ মাদরাসা তালীমুল ইসলাম <span className="px-1">·</span> সকল
               স্বত্ব সংরক্ষিত

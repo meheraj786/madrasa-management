@@ -194,6 +194,7 @@ export function TeachersPage() {
             </p>
             <div className="flex gap-2">
               <Button
+                permissionAction="delete"
                 variant="ghost"
                 size="sm"
                 className="h-8 text-[10px]"
@@ -202,6 +203,7 @@ export function TeachersPage() {
                 ফিল্টার মুছুন
               </Button>
               <Button
+                permissionAction="create"
                 render={<Link href="/teachers/new" />}
                 className="h-8 rounded-md text-[11px]"
               >

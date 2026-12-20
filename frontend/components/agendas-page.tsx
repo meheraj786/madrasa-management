@@ -178,7 +178,7 @@ export function AgendasPage() {
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
-          <Button className="h-9 text-xs" onClick={() => openForm()}>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}>
             <Plus /> নতুন এজেন্ডা
           </Button>
         </CardContent>
@@ -362,7 +362,7 @@ export function AgendasPage() {
             )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
-              <Button type="submit" disabled={createAgenda.isPending || updateAgenda.isPending}>
+              <Button permissionAction={editing ? "update" : "create"} type="submit" disabled={createAgenda.isPending || updateAgenda.isPending}>
                 {editing ? "হালনাগাদ" : "সংরক্ষণ"}
               </Button>
             </div>

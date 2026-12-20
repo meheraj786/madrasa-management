@@ -127,6 +127,7 @@ export function StudentProfilePage({ id }: { id: string }) {
           <ArrowLeft /> ছাত্র তালিকা
         </Button>
         <Button
+          permissionAction="update"
           variant="outline"
           size="sm"
           className="h-8 text-xs"

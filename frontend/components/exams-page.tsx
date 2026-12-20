@@ -729,6 +729,7 @@ export function ExamsPage() {
                 </Button>
               </>}
               <Button
+                permissionAction="create"
                 size="sm"
                 disabled={tab === "results" && (!scoreExam || scoreExam.isCancelled)}
                 onClick={() => tab === "results" ? openScoreEntry() : openForm("exam")}
@@ -856,6 +857,7 @@ export function ExamsPage() {
                         <TableCell>
                           <div className="flex items-center justify-end gap-1">
                             <Button
+                              permissionAction="update"
                               variant="ghost"
                               size="icon-sm"
                               aria-label={exam.isCancelled ? "পরীক্ষা পুনরায় চালু" : "পরীক্ষা বাতিল"}
@@ -957,7 +959,7 @@ export function ExamsPage() {
                     ))}
                 </SelectContent>
               </Select>
-              <Button type="button" variant="outline" size="sm" onClick={() => openForm("exam")}>
+              <Button permissionAction="create" type="button" variant="outline" size="sm" onClick={() => openForm("exam")}>
                 <Plus /> নতুন পরীক্ষা
               </Button>
             </div>
@@ -1039,7 +1041,7 @@ export function ExamsPage() {
             )}
             {scheduleMessage && <AcademicNotice>{scheduleMessage}</AcademicNotice>}
             <div className="flex justify-end">
-              <Button type="submit" disabled={scheduleDrafts.length === 0 || createSchedule.isPending || updateSchedule.isPending}>
+              <Button permissionAction={scheduleEditingName ? "update" : "create"} type="submit" disabled={scheduleDrafts.length === 0 || createSchedule.isPending || updateSchedule.isPending}>
                 {createSchedule.isPending || updateSchedule.isPending ? "সংরক্ষণ হচ্ছে…" : "সময়সূচি সংরক্ষণ"}
               </Button>
             </div>
@@ -1063,7 +1065,7 @@ export function ExamsPage() {
                   <TableCell className="whitespace-nowrap text-xs">{formatDate(row.examDate)}</TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{row.startTime.slice(0, 5)}–{row.endTime.slice(0, 5)}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" aria-label="সময়সূচি মুছুন" disabled={deleteSchedule.isPending} onClick={() => deleteSchedule.mutate(row.id)}><Trash2 /></Button>
+                    <Button permissionAction="delete" variant="ghost" size="icon" aria-label="সময়সূচি মুছুন" disabled={deleteSchedule.isPending} onClick={() => deleteSchedule.mutate(row.id)}><Trash2 /></Button>
                   </TableCell>
                 </TableRow>
               ))}</TableBody>
@@ -1195,7 +1197,7 @@ export function ExamsPage() {
             {mutationError && <AcademicNotice error>{getApiErrorMessage(mutationError)}</AcademicNotice>}
             {(formKind === "exam" && classRows.length === 0 || formKind === "result" && (examRows.length === 0 || studentRows.length === 0 || subjectRows.length === 0)) && <AcademicNotice error>প্রয়োজনীয় ক্লাস, পরীক্ষা, শিক্ষার্থী ও বিষয় আগে তৈরি করতে হবে।</AcademicNotice>}
             {isSaving && <AcademicNotice>তথ্য সংরক্ষণ হচ্ছে…</AcademicNotice>}
-            <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button><Button type="submit" disabled={isSaving || isLoading || (formKind === "result" && (!selectedExam || selectedExam.isCancelled || !entryStudentId || eligibleSubjects.length === 0))}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button></div>
+            <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button><Button permissionAction={editing ? "update" : "create"} type="submit" disabled={isSaving || isLoading || (formKind === "result" && (!selectedExam || selectedExam.isCancelled || !entryStudentId || eligibleSubjects.length === 0))}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button></div>
           </form>
         </DialogContent>
       </Dialog>

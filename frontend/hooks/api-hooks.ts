@@ -15,7 +15,9 @@ import type {
 import type {
   Admin,
   ChangePasswordInput,
+  CreateAdminInput,
   LoginInput,
+  UpdateAdminInput,
 } from "@/validators/auth";
 import type { CrudApi } from "@/server/crud-api";
 import {
@@ -25,6 +27,7 @@ import {
   agendaCommentsApi,
   agendaDetailApi,
   authApi,
+  activityLogApi,
   classesApi,
   classDetailApi,
   classEnrollmentApi,
@@ -740,6 +743,49 @@ export const useChangePassword = () =>
   useMutation({
     mutationFn: (input: ChangePasswordInput) =>
       authApi.changePassword(input),
+  });
+
+export const useAdminUsers = () =>
+  useQuery({
+    queryKey: ["auth", "admins"],
+    queryFn: authApi.listAdmins,
+  });
+
+export const useCreateAdmin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateAdminInput) => authApi.createAdmin(input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["auth", "admins"] });
+    },
+  });
+};
+
+export const useUpdateAdmin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateAdminInput }) =>
+      authApi.updateAdmin(id, input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["auth", "admins"] });
+    },
+  });
+};
+
+export const useDeleteAdmin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.deleteAdmin,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["auth", "admins"] });
+    },
+  });
+};
+
+export const useActivityLogs = (page: number) =>
+  useQuery({
+    queryKey: ["api", "activity-logs", page],
+    queryFn: () => activityLogApi.list(page),
   });
 
 export const useDashboardSummary = (enabled = true) =>

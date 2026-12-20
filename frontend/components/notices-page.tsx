@@ -304,7 +304,7 @@ export function NoticesPage() {
               <Printer /> প্রিন্ট
             </Button>
           </div>
-          <Button className="h-9 text-xs" onClick={() => openForm()}>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}>
             <Plus /> নতুন নোটিশ
           </Button>
         </CardContent>
@@ -512,7 +512,7 @@ export function NoticesPage() {
             )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
-              <Button type="submit" disabled={createNotice.isPending || updateNotice.isPending}>
+              <Button permissionAction={editing ? "update" : "create"} type="submit" disabled={createNotice.isPending || updateNotice.isPending}>
                 {editing ? "হালনাগাদ" : "সংরক্ষণ"}
               </Button>
             </div>

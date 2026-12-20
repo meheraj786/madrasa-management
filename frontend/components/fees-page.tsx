@@ -587,7 +587,7 @@ export function FeesPage() {
                 </Button>
               ))}
             </div>
-            <Button size="sm" onClick={() => openForm()}>
+            <Button permissionAction="create" size="sm" onClick={() => openForm()}>
               <Plus /> ফি / বকেয়া আদায়
             </Button>
           </div>
@@ -820,6 +820,7 @@ export function FeesPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <Button
+                              permissionAction="create"
                               size="sm"
                               variant="outline"
                               onClick={() => {
@@ -1184,6 +1185,7 @@ export function FeesPage() {
                   বাতিল
                 </Button>
                 <Button
+                  permissionAction="update"
                   type="submit"
                   disabled={
                     updatePayment.isPending || updateStudentFee.isPending
@@ -1533,6 +1535,7 @@ export function FeesPage() {
                 বাতিল
               </Button>
               <Button
+                permissionAction="create"
                 type="submit"
                 disabled={
                   collectFee.isPending ||

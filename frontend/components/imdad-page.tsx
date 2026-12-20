@@ -354,6 +354,7 @@ export function ImdadPage() {
             </p>
           </div>
           <Button
+            permissionAction="create"
             size="sm"
             className="h-8 text-xs"
             onClick={() => openRosterForm()}
@@ -487,7 +488,7 @@ export function ImdadPage() {
               className="h-9 w-40 bg-white text-xs"
             />
           )}
-          <Button className="h-9 text-xs" onClick={() => openRecordForm()}>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openRecordForm()}>
             <Plus /> মাসিক হিসাব যোগ করুন
           </Button>
         </CardContent>
@@ -660,6 +661,7 @@ export function ImdadPage() {
                 বাতিল
               </Button>
               <Button
+                permissionAction={rosterEditing ? "update" : "create"}
                 type="submit"
                 disabled={addStudent.isPending || updateStudent.isPending}
               >
@@ -795,6 +797,7 @@ export function ImdadPage() {
                 বাতিল
               </Button>
               <Button
+                permissionAction={recordEditing ? "update" : "create"}
                 type="submit"
                 disabled={createRecord.isPending || updateRecord.isPending}
               >

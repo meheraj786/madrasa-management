@@ -456,7 +456,7 @@ export function RoutinesPage() {
             </SelectContent>
           </Select>
           <div className="flex flex-wrap gap-2">
-            <Button className="h-9 text-xs" onClick={() => openForm()}>
+            <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}>
               <Plus /> নতুন রুটিন
             </Button>
             <Button variant="outline" className="h-9 text-xs" onClick={() => exportCsv("routine.csv", reportHeaders, reportRows)}>
@@ -846,6 +846,7 @@ export function RoutinesPage() {
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
               <Button
+                permissionAction={editing ? "update" : "create"}
                 type="submit"
                 disabled={
                   isLoading ||

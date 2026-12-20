@@ -1,8 +1,16 @@
 import { Request, Response } from "express";
 import { env } from "../../config/env.js";
-import { login } from "./auth.service.js";
+import { AppError } from "../../middlewares/errorHandler.js";
+import {
+  createAdmin,
+  deleteAdmin,
+  getAdmin,
+  listAdmins,
+  login,
+  updateAdmin,
+} from "./auth.service.js";
 import { changePasswordSchema, loginSchema } from "./auth.validation.js";
-import { changeAdminPassword, getAdmin } from "./auth.service.js";
+import { changeAdminPassword } from "./auth.service.js";
 
 export const AUTH_COOKIE = "madrasa_token";
 
@@ -46,4 +54,31 @@ export const changePasswordController = async (req: Request, res: Response) => {
     input.newPassword,
   );
   res.json({ success: true, message: "Password changed successfully" });
+};
+
+export const adminListController = async (_req: Request, res: Response) => {
+  res.json({ success: true, data: await listAdmins() });
+};
+
+export const adminCreateController = async (req: Request, res: Response) => {
+  const admin = await createAdmin(req.body);
+  res.status(201).json({ success: true, data: { admin } });
+};
+
+export const adminUpdateController = async (req: Request, res: Response) => {
+  const id = req.params.id;
+  if (typeof id !== "string") {
+    throw new AppError(400, "অ্যাডমিন আইডি সঠিক নয়");
+  }
+  const admin = await updateAdmin(id, req.body);
+  res.json({ success: true, data: { admin } });
+};
+
+export const adminDeleteController = async (req: Request, res: Response) => {
+  const id = req.params.id;
+  if (typeof id !== "string") {
+    throw new AppError(400, "অ্যাডমিন আইডি সঠিক নয়");
+  }
+  await deleteAdmin(id, req.adminId!);
+  res.status(204).end();
 };

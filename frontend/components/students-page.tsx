@@ -274,6 +274,7 @@ export function StudentsPage() {
             </p>
             <div className="flex items-center gap-2">
               <Button
+                permissionAction="delete"
                 variant="ghost"
                 size="sm"
                 className="h-8 text-[10px]"
@@ -282,6 +283,7 @@ export function StudentsPage() {
                 ফিল্টার মুছুন
               </Button>
               <Button
+                permissionAction="create"
                 render={<Link href="/students/new" />}
                 className="h-8 rounded-md text-[11px]"
               >

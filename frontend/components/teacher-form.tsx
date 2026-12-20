@@ -250,6 +250,7 @@ export function TeacherForm() {
             ফর্ম পরিষ্কার
           </Button>
           <Button
+            permissionAction="create"
             type="submit"
             className="h-9 rounded-md"
             disabled={createTeacher.isPending}

@@ -210,7 +210,7 @@ export function AssetsPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button className="h-9 text-xs" onClick={() => openForm()}>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}>
             <Plus /> নতুন সম্পদ
           </Button>
         </CardContent>
@@ -450,6 +450,7 @@ export function AssetsPage() {
                 বাতিল
               </Button>
               <Button
+                permissionAction={editing ? "update" : "create"}
                 type="submit"
                 disabled={createAsset.isPending || updateAsset.isPending}
               >

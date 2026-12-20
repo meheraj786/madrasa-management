@@ -137,7 +137,7 @@ export function StaffPage() {
               কর্মচারীর তথ্য যোগ, সম্পাদনা ও পরিচালনা করুন।
             </p>
           </div>
-          <Button size="sm" className="h-8 text-xs" onClick={() => openForm()}>
+          <Button permissionAction="create" size="sm" className="h-8 text-xs" onClick={() => openForm()}>
             <Plus /> নতুন কর্মচারী
           </Button>
         </CardHeader>
@@ -279,7 +279,7 @@ export function StaffPage() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 বাতিল
               </Button>
-              <Button type="submit" disabled={createStaff.isPending || updateStaff.isPending}>
+              <Button permissionAction={editing ? "update" : "create"} type="submit" disabled={createStaff.isPending || updateStaff.isPending}>
                 {editing ? "হালনাগাদ" : "সংরক্ষণ"}
               </Button>
             </div>

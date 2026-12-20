@@ -1,0 +1,247 @@
+[
+  {
+    "id": "table.activity_logs",
+    "label": "Create table \"activity_logs\"",
+    "summary": "Creates table \"activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"activity_logs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"activity_logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"activity_logs\"",
+        "sql": "CREATE TABLE \"public\".\"activity_logs\" (\n  \"action\" text NOT NULL,\n  \"actor_name\" text NOT NULL,\n  \"admin_id\" uuid,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"module\" text NOT NULL,\n  \"record_id\" uuid,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"activity_logs\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"activity_logs\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.activity_logs.activity_logs_admin_id_idx_78cc3551",
+    "label": "Create index \"activity_logs_admin_id_idx_78cc3551\" on \"activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "activity_logs_admin_id_idx_78cc3551",
+        "table": "activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"activity_logs_admin_id_idx_78cc3551\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs_admin_id_idx_78cc3551\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"activity_logs_admin_id_idx_78cc3551\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"activity_logs_admin_id_idx_78cc3551\"",
+        "sql": "CREATE INDEX \"activity_logs_admin_id_idx_78cc3551\" ON \"public\".\"activity_logs\" (\"admin_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"activity_logs_admin_id_idx_78cc3551\" exists on \"activity_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs_admin_id_idx_78cc3551\"",
+          "i",
+          "I",
+          "\"public\".\"activity_logs\"",
+          "btree",
+          "[\"admin_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.activity_logs.activity_logs_created_at_idx_225d8c0f",
+    "label": "Create index \"activity_logs_created_at_idx_225d8c0f\" on \"activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "activity_logs_created_at_idx_225d8c0f",
+        "table": "activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"activity_logs_created_at_idx_225d8c0f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs_created_at_idx_225d8c0f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"activity_logs_created_at_idx_225d8c0f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"activity_logs_created_at_idx_225d8c0f\"",
+        "sql": "CREATE INDEX \"activity_logs_created_at_idx_225d8c0f\" ON \"public\".\"activity_logs\" (\"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"activity_logs_created_at_idx_225d8c0f\" exists on \"activity_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs_created_at_idx_225d8c0f\"",
+          "i",
+          "I",
+          "\"public\".\"activity_logs\"",
+          "btree",
+          "[\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.activity_logs.activity_logs_module_created_at_idx_5a03e714",
+    "label": "Create index \"activity_logs_module_created_at_idx_5a03e714\" on \"activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "activity_logs_module_created_at_idx_5a03e714",
+        "table": "activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"activity_logs_module_created_at_idx_5a03e714\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs_module_created_at_idx_5a03e714\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"activity_logs_module_created_at_idx_5a03e714\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"activity_logs_module_created_at_idx_5a03e714\"",
+        "sql": "CREATE INDEX \"activity_logs_module_created_at_idx_5a03e714\" ON \"public\".\"activity_logs\" (\"module\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"activity_logs_module_created_at_idx_5a03e714\" exists on \"activity_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"activity_logs_module_created_at_idx_5a03e714\"",
+          "i",
+          "I",
+          "\"public\".\"activity_logs\"",
+          "btree",
+          "[\"module\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.activity_logs.activity_logs_admin_id_fkey",
+    "label": "Add foreign key \"activity_logs_admin_id_fkey\" on \"activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "activity_logs_admin_id_fkey",
+        "table": "activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"activity_logs_admin_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "activity_logs_admin_id_fkey",
+          "public",
+          "\"public\".\"activity_logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"activity_logs_admin_id_fkey\" on \"activity_logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"activity_logs_admin_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"activity_logs\"\nADD CONSTRAINT \"activity_logs_admin_id_fkey\"\nFOREIGN KEY (\"admin_id\")\nREFERENCES \"public\".\"admin\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"activity_logs_admin_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "activity_logs_admin_id_fkey",
+          "public",
+          "\"public\".\"activity_logs\"",
+          "f",
+          "[\"admin_id\"]",
+          "\"public\".\"admin\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

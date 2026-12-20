@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAdminPermission } from "@/components/admin-permission-context";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertDialog,
@@ -192,17 +193,19 @@ export function RecordActions({
   deleting: boolean;
   title: string;
 }) {
+  const canUpdate = useAdminPermission("update");
+  const canDelete = useAdminPermission("delete");
   return (
     <div className="flex items-center justify-end gap-1">
-      <Button
+      {canUpdate && <Button
         variant="ghost"
         size="icon-sm"
         aria-label={`${title} সম্পাদনা`}
         onClick={onEdit}
       >
         <Pencil />
-      </Button>
-      <AlertDialog open={deleteOpen} onOpenChange={onDeleteOpenChange}>
+      </Button>}
+      {canDelete && <AlertDialog open={deleteOpen} onOpenChange={onDeleteOpenChange}>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -229,7 +232,7 @@ export function RecordActions({
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog>}
     </div>
   );
 }

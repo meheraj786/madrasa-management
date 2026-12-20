@@ -572,6 +572,7 @@ export function StudentForm({
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           <Button
+            permissionAction={initialStudent ? "update" : "create"}
             type="button"
             variant="outline"
             className="h-9 rounded-md"
@@ -588,6 +589,7 @@ export function StudentForm({
             ফর্ম পরিষ্কার
           </Button>
           <Button
+            permissionAction={initialStudent ? "update" : "create"}
             type="submit"
             className="h-9 rounded-md"
             disabled={isPending || classes.isPending}

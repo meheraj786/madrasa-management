@@ -248,7 +248,7 @@ export function DonationsPage() {
               className="h-9 bg-white text-xs"
             />
           ) : <div />}
-          <Button className="h-9 text-xs" onClick={() => openForm()}><Plus /> নতুন অনুদান</Button>
+          <Button permissionAction="create" className="h-9 text-xs" onClick={() => openForm()}><Plus /> নতুন অনুদান</Button>
           <Button variant="outline" className="h-9 text-xs" onClick={() => exportCsv("donations.csv", ["তারিখ", "দাতা", "ধরন", "মাধ্যম", "পরিমাণ", "ফোন", "মন্তব্য"], rows.map((row) => [(row.receivedAt ?? row.createdAt ?? "").slice(0, 10), row.donorName, donationLabels[row.donationType], paymentLabels[row.paymentMethod] ?? row.paymentMethod, Number(row.amount), row.donorPhone ?? "", row.remarks ?? ""]))}><Download /> Export CSV</Button>
           <Button variant="outline" className="h-9 text-xs" onClick={() => printReport("অনুদানের হিসাব", ["তারিখ", "দাতা", "ধরন", "মাধ্যম", "পরিমাণ", "ফোন", "মন্তব্য"], rows.map((row) => [(row.receivedAt ?? row.createdAt ?? "").slice(0, 10), row.donorName, donationLabels[row.donationType], paymentLabels[row.paymentMethod] ?? row.paymentMethod, formatTaka(Number(row.amount)), row.donorPhone ?? "", row.remarks ?? ""]))}><Printer /> প্রিন্ট</Button>
         </CardContent>
@@ -357,7 +357,7 @@ export function DonationsPage() {
             {(createDonation.isPending || updateDonation.isPending) && <FinanceNotice message="তথ্য সংরক্ষণ হচ্ছে…" />}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>বাতিল</Button>
-              <Button type="submit" disabled={createDonation.isPending || updateDonation.isPending}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button>
+              <Button permissionAction={editing ? "update" : "create"} type="submit" disabled={createDonation.isPending || updateDonation.isPending}>{editing ? "হালনাগাদ" : "সংরক্ষণ"}</Button>
             </div>
           </form>
         </SheetContent>

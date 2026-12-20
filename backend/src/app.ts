@@ -31,6 +31,12 @@ import studentRouter from "./modules/student/student.route.js";
 import subjectRouter from "./modules/subject/subject.route.js";
 import teacherRouter from "./modules/teacher/teacher.route.js";
 import academicYearRouter from "./modules/academic-year/academic-year.route.js";
+import {
+  requirePermission,
+  requireSuperAdmin,
+} from "./modules/auth/permissions.js";
+import { activityLogger } from "./middlewares/activityLogger.js";
+import activityLogRouter from "./modules/activity-log/activity-log.route.js";
 
 const app: Application = express();
 
@@ -50,30 +56,37 @@ if (env.NODE_ENV === "development") {
 }
 
 // Routes
+app.use("/api", activityLogger);
 app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
-app.use("/api/dashboard", requireAuth, dashboardRouter);
-app.use("/api/assets", requireAuth, assetRouter);
-app.use("/api/agendas", requireAuth, agendaRouter);
-app.use("/api/attendance", requireAuth, attendanceRouter);
-app.use("/api/classes", requireAuth, classRouter);
-app.use("/api/donations", requireAuth, donationRouter);
-app.use("/api/imdad", requireAuth, imdadRouter);
-app.use("/api/exams", requireAuth, examRouter);
-app.use("/api/expenses", requireAuth, expenseRouter);
-app.use("/api/fees", requireAuth, feeRouter);
-app.use("/api/hostel", requireAuth, hostelRouter);
-app.use("/api/library", requireAuth, libraryRouter);
-app.use("/api/lifetime-members", requireAuth, lifetimeMemberRouter);
-app.use("/api/meals", requireAuth, mealRouter);
-app.use("/api/notices", requireAuth, noticeRouter);
-app.use("/api/routines", requireAuth, routineRouter);
-app.use("/api/salaries", requireAuth, salaryRouter);
-app.use("/api/staff", requireAuth, staffRouter);
-app.use("/api/students", requireAuth, studentRouter);
-app.use("/api/subjects", requireAuth, subjectRouter);
-app.use("/api/teachers", requireAuth, teacherRouter);
-app.use("/api/academic-years", requireAuth, academicYearRouter);
+app.use(
+  "/api/activity-logs",
+  requireAuth,
+  requireSuperAdmin,
+  activityLogRouter,
+);
+app.use("/api/dashboard", requireAuth, requirePermission("dashboard"), dashboardRouter);
+app.use("/api/assets", requireAuth, requirePermission("assets"), assetRouter);
+app.use("/api/agendas", requireAuth, requirePermission("agendas"), agendaRouter);
+app.use("/api/attendance", requireAuth, requirePermission("attendance"), attendanceRouter);
+app.use("/api/classes", requireAuth, requirePermission("classes"), classRouter);
+app.use("/api/donations", requireAuth, requirePermission("donations"), donationRouter);
+app.use("/api/imdad", requireAuth, requirePermission("imdad"), imdadRouter);
+app.use("/api/exams", requireAuth, requirePermission("exams"), examRouter);
+app.use("/api/expenses", requireAuth, requirePermission("expenses"), expenseRouter);
+app.use("/api/fees", requireAuth, requirePermission("fees"), feeRouter);
+app.use("/api/hostel", requireAuth, requirePermission("hostel"), hostelRouter);
+app.use("/api/library", requireAuth, requirePermission("library"), libraryRouter);
+app.use("/api/lifetime-members", requireAuth, requirePermission("lifetime-members"), lifetimeMemberRouter);
+app.use("/api/meals", requireAuth, requirePermission("meals"), mealRouter);
+app.use("/api/notices", requireAuth, requirePermission("notices"), noticeRouter);
+app.use("/api/routines", requireAuth, requirePermission("routines"), routineRouter);
+app.use("/api/salaries", requireAuth, requirePermission("salaries"), salaryRouter);
+app.use("/api/staff", requireAuth, requirePermission("staff"), staffRouter);
+app.use("/api/students", requireAuth, requirePermission("students"), studentRouter);
+app.use("/api/subjects", requireAuth, requirePermission("subjects"), subjectRouter);
+app.use("/api/teachers", requireAuth, requirePermission("teachers"), teacherRouter);
+app.use("/api/academic-years", requireAuth, requirePermission("academic-years"), academicYearRouter);
 
 app.use(notFoundHandler);
 app.use(globalErrorHandler);

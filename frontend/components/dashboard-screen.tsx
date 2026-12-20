@@ -27,6 +27,7 @@ import {
 import { getApiErrorMessage } from "@/server/api-client";
 import {
   useCurrentAdmin,
+  useAcademicYearSettings,
   useDashboardSummary,
   useLogout,
   studentAttendanceHooks,
@@ -71,6 +72,11 @@ import {
 } from "@/components/ui/tooltip";
 import { PasswordChangeDialog } from "@/components/password-change-dialog";
 import { AdminNavigation } from "@/components/admin-shell";
+import {
+  canAdminPerform,
+  modulePaths,
+} from "@/lib/admin-permissions";
+import { permissionModules } from "@/validators/auth";
 
 const numberFormat = new Intl.NumberFormat("bn-BD");
 const moneyFormat = new Intl.NumberFormat("bn-BD", {
@@ -78,10 +84,12 @@ const moneyFormat = new Intl.NumberFormat("bn-BD", {
   currency: "BDT",
   maximumFractionDigits: 0,
 });
-const subscribeToDate = () => () => {};
+const subscribeToDate = (onStoreChange: () => void) => {
+  const intervalId = window.setInterval(onStoreChange, 60_000);
+  return () => window.clearInterval(intervalId);
+};
 const getCurrentDate = () =>
   new Intl.DateTimeFormat("bn-BD", {
-    weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -244,29 +252,62 @@ export function DashboardScreen() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const today = useSyncExternalStore(subscribeToDate, getCurrentDate, () => "");
+  const currentDate = useSyncExternalStore(
+    subscribeToDate,
+    getCurrentDate,
+    () => "",
+  );
   const adminQuery = useCurrentAdmin();
-  const summaryQuery = useDashboardSummary(adminQuery.isSuccess);
+  const academicYearSettings = useAcademicYearSettings();
+  const academicYearLabel = academicYearSettings.isPending
+    ? "লোড হচ্ছে…"
+    : academicYearSettings.isError
+      ? "তথ্য পাওয়া যায়নি"
+      : academicYearSettings.data.currentAcademicYear?.name ??
+        "নির্ধারিত নেই";
+  const canViewDashboard = Boolean(
+    adminQuery.data &&
+      canAdminPerform(adminQuery.data, "dashboard", "view"),
+  );
+  const canViewStudents = Boolean(
+    adminQuery.data && canAdminPerform(adminQuery.data, "students", "view"),
+  );
+  const canViewAttendance = Boolean(
+    adminQuery.data && canAdminPerform(adminQuery.data, "attendance", "view"),
+  );
+  const canViewDonations = Boolean(
+    adminQuery.data && canAdminPerform(adminQuery.data, "donations", "view"),
+  );
+  const summaryQuery = useDashboardSummary(adminQuery.isSuccess && canViewDashboard);
   const studentsQuery = studentHooks.useList(
     { page: 1, limit: 6 },
-    adminQuery.isSuccess,
+    adminQuery.isSuccess && canViewStudents,
   );
   const attendanceQuery = studentAttendanceHooks.useList(
     {
       page: 1,
       limit: 100,
     },
-    adminQuery.isSuccess,
+    adminQuery.isSuccess && canViewAttendance,
   );
   const donationsQuery = donationHooks.useList(
     { page: 1, limit: 5 },
-    adminQuery.isSuccess,
+    adminQuery.isSuccess && canViewDonations,
   );
   const logout = useLogout();
 
   useEffect(() => {
     if (adminQuery.isError) router.replace("/");
   }, [adminQuery.isError, router]);
+  useEffect(() => {
+    if (!adminQuery.data || canViewDashboard) return;
+    const firstAllowedModule = permissionModules.find(
+      (module) =>
+        module !== "dashboard" &&
+        canAdminPerform(adminQuery.data, module, "view"),
+    );
+    if (firstAllowedModule) router.replace(modulePaths[firstAllowedModule]);
+  }, [adminQuery.data, canViewDashboard, router]);
 
   const summary = summaryQuery.data;
   const recentStudents = (studentsQuery.data?.data ?? []).filter((student) =>
@@ -283,6 +324,15 @@ export function DashboardScreen() {
           <span className="size-2 animate-pulse rounded-full bg-primary" />
           নিরাপদ সংযোগ যাচাই করা হচ্ছে…
         </div>
+      </main>
+    );
+  }
+  if (!canViewDashboard) {
+    return (
+      <main className="mint-pattern grid min-h-screen place-items-center px-4">
+        <p role="alert" className="rounded-lg bg-white p-5 text-sm text-destructive">
+          ড্যাশবোর্ড দেখার অনুমতি নেই। অনুমতিপ্রাপ্ত মডিউলে পাঠানো হচ্ছে…
+        </p>
       </main>
     );
   }
@@ -333,7 +383,8 @@ export function DashboardScreen() {
                 className="mx-1 hidden h-7 sm:block"
               />
               <p className="truncate text-[11px] text-muted-foreground">
-                শিক্ষাবর্ষ: ২০২৪-২০২৫ <span className="px-1">|</span> ২৪ মে ২০২৫
+                শিক্ষাবর্ষ: {academicYearLabel}{" "}
+                <span className="px-1">|</span> {currentDate}
               </p>
             </div>
 
@@ -408,6 +459,11 @@ export function DashboardScreen() {
           <PasswordChangeDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
 
           <main className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-5 lg:px-7 lg:py-5">
+            {(!canViewStudents || !canViewAttendance || !canViewDonations) && (
+              <p role="status" className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                কিছু ড্যাশবোর্ড তথ্য দেখানো হয়নি, কারণ সংশ্লিষ্ট মডিউলে দেখার অনুমতি নেই।
+              </p>
+            )}
             <section id="overview" className="dashboard-enter scroll-mt-20">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-linear-to-r from-[#d6f5e5] to-[#e9fbf2] px-4 py-4 sm:px-5">
                 <div>
@@ -428,7 +484,7 @@ export function DashboardScreen() {
                     aria-hidden="true"
                   />
                   <span>
-                    <span className="block font-semibold">{today}</span>
+                    <span className="block font-semibold">{currentDate}</span>
                     <span className="block text-[10px] text-muted-foreground">
                       আজকের তারিখ
                     </span>
@@ -437,7 +493,8 @@ export function DashboardScreen() {
               </div>
 
               <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                <Link
+                {canAdminPerform(adminQuery.data, "students", "view") &&
+                  canAdminPerform(adminQuery.data, "students", "create") && <Link
                   href="/students/new"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-primary px-4 py-2 text-primary-foreground shadow-sm transition hover:bg-primary/95"
                 >
@@ -445,8 +502,9 @@ export function DashboardScreen() {
                     <UserRoundPlus className="size-4" /> নতুন ছাত্র ভর্তি
                   </span>
                   <ArrowRight className="size-4" />
-                </Link>
-                <Link
+                </Link>}
+                {canAdminPerform(adminQuery.data, "fees", "view") &&
+                  canAdminPerform(adminQuery.data, "fees", "create") && <Link
                   href="/fees"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-[#ccefe0] px-4 py-2 text-emerald-950 transition hover:bg-[#c1e9d8]"
                 >
@@ -454,8 +512,9 @@ export function DashboardScreen() {
                     <CreditCard className="size-4" /> ফি গ্রহণ করুন
                   </span>
                   <ArrowRight className="size-4" />
-                </Link>
-                <Link
+                </Link>}
+                {canAdminPerform(adminQuery.data, "donations", "view") &&
+                  canAdminPerform(adminQuery.data, "donations", "create") && <Link
                   href="/donations"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-[#bcebdc] px-4 py-2 text-emerald-950 transition hover:bg-[#afe4d3]"
                 >
@@ -463,8 +522,9 @@ export function DashboardScreen() {
                     <HandCoins className="size-4" /> অনুদান যুক্ত করুন
                   </span>
                   <Plus className="size-4" />
-                </Link>
-                <Link
+                </Link>}
+                {canAdminPerform(adminQuery.data, "expenses", "view") &&
+                  canAdminPerform(adminQuery.data, "expenses", "create") && <Link
                   href="/expenses"
                   className="flex min-h-14 items-center justify-between rounded-lg bg-[#ffe28d] px-4 py-2 text-amber-950 transition hover:bg-[#ffda74]"
                 >
@@ -472,7 +532,7 @@ export function DashboardScreen() {
                     <CircleDollarSign className="size-4" /> খরচ লিখুন
                   </span>
                   <ArrowRight className="size-4" />
-                </Link>
+                </Link>}
               </div>
 
               {summaryQuery.isError && (

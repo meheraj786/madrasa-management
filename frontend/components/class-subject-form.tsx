@@ -360,7 +360,7 @@ function ClassSubjectBatchForm() {
         >
           ফর্ম পরিষ্কার
         </Button>
-        <Button type="submit" className="h-9 rounded-md" disabled={pending}>
+        <Button permissionAction="create" type="submit" className="h-9 rounded-md" disabled={pending}>
           {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
           {saveBatch.isPending ? "সংরক্ষণ হচ্ছে…" : "সব বরাদ্দ সংরক্ষণ"}
           <ArrowRight />
@@ -554,7 +554,7 @@ function SingleClassSubjectForm({
         >
           <ArrowLeft /> বাতিল
         </Button>
-        <Button type="submit" className="h-9 rounded-md" disabled={pending}>
+        <Button permissionAction="update" type="submit" className="h-9 rounded-md" disabled={pending}>
           {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
           {pending ? "সংরক্ষণ হচ্ছে…" : "পরিবর্তন সংরক্ষণ"}
           <ArrowRight />

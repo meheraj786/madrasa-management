@@ -161,6 +161,7 @@ export function ClassDetailPage({ id }: { id: string }) {
           <ArrowLeft /> শ্রেণির তালিকা
         </Button>
         <Button
+          permissionAction="update"
           variant="outline"
           size="sm"
           className="h-8 text-xs"
@@ -252,6 +253,7 @@ export function ClassDetailPage({ id }: { id: string }) {
             </div>
             <div className="flex items-end">
               <Button
+                permissionAction="create"
                 type="submit"
                 className="h-9 w-full rounded-md sm:w-auto"
                 disabled={
@@ -376,6 +378,7 @@ export function ClassDetailPage({ id }: { id: string }) {
                             বাতিল
                           </Button>
                           <Button
+                            permissionAction="update"
                             size="sm"
                             className="h-8 text-xs"
                             disabled={

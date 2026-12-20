@@ -192,10 +192,43 @@ model Admin {
   email     String   @unique
   password  String
   phone     String
+  isSuperAdmin Boolean @default(true) @map("is_super_admin")
   createdAt DateTime @default(now()) @map("created_at")
   agendaComments AgendaComment[]
+  permissions AdminPermission[]
+  activityLogs ActivityLog[]
 
   @@map("admin")
+}
+
+model AdminPermission {
+  id        Uuid    @id @onCreate(uuid())
+  adminId   Uuid    @map("admin_id")
+  module    String
+  canView   Boolean @default(false) @map("can_view")
+  canCreate Boolean @default(false) @map("can_create")
+  canUpdate Boolean @default(false) @map("can_update")
+  canDelete Boolean @default(false) @map("can_delete")
+  admin     Admin   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@unique([adminId, module])
+  @@map("admin_permissions")
+}
+
+model ActivityLog {
+  id        Uuid      @id @onCreate(uuid())
+  adminId   Uuid?     @map("admin_id")
+  actorName String    @map("actor_name")
+  module    String
+  action    String
+  recordId  Uuid?     @map("record_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  admin Admin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([module, createdAt])
+  @@map("activity_logs")
 }
 
 model AcademicYear {

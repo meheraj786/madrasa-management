@@ -185,7 +185,7 @@ export function AgendaDetailPage({ id }: { id: string }) {
             />
             {formError && <AcademicNotice error>{formError}</AcademicNotice>}
             <div className="flex justify-end">
-              <Button type="submit" size="sm" disabled={createComment.isPending}>
+              <Button permissionAction="create" type="submit" size="sm" disabled={createComment.isPending}>
                 {createComment.isPending ? "যোগ হচ্ছে…" : "মন্তব্য যোগ করুন"}
               </Button>
             </div>
@@ -247,6 +247,7 @@ export function AgendaDetailPage({ id }: { id: string }) {
                           বাতিল
                         </Button>
                         <Button
+                          permissionAction="update"
                           type="submit"
                           size="sm"
                           disabled={updateComment.isPending}

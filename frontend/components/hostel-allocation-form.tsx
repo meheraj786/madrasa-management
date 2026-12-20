@@ -296,6 +296,7 @@ export function HostelAllocationForm({
           ফর্ম পরিষ্কার
         </Button>
         <Button
+          permissionAction={initialAllocation ? "update" : "create"}
           type="submit"
           className="h-9 rounded-md"
           disabled={

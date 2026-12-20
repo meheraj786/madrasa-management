@@ -6,12 +6,56 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+export const permissionModules = [
+  "dashboard",
+  "reports",
+  "students",
+  "teachers",
+  "staff",
+  "classes",
+  "subjects",
+  "routines",
+  "exams",
+  "attendance",
+  "hostel",
+  "meals",
+  "fees",
+  "donations",
+  "salaries",
+  "expenses",
+  "imdad",
+  "lifetime-members",
+  "academic-years",
+  "assets",
+  "notices",
+  "agendas",
+  "library",
+] as const;
+export const adminPermissionSchema = z.object({
+  id: z.uuid().optional(),
+  adminId: z.uuid().optional(),
+  module: z.enum(permissionModules),
+  canView: z.boolean(),
+  canCreate: z.boolean(),
+  canUpdate: z.boolean(),
+  canDelete: z.boolean(),
+});
+export const createAdminSchema = z.object({
+  name: z.string().trim().min(1, "নাম লিখুন").max(120),
+  email: z.email().trim().toLowerCase(),
+  password: z.string().min(12, "পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে"),
+  permissions: z.array(adminPermissionSchema.omit({ id: true, adminId: true })),
+});
+export const updateAdminSchema = createAdminSchema.omit({ password: true });
+
 export const adminSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   email: z.email(),
   phone: z.string(),
   createdAt: dateTimeSchema,
+  isSuperAdmin: z.boolean(),
+  permissions: z.array(adminPermissionSchema),
 });
 
 export const changePasswordSchema = z
@@ -34,3 +78,6 @@ export const changePasswordSchema = z
 export type LoginInput = z.output<typeof loginSchema>;
 export type Admin = z.output<typeof adminSchema>;
 export type ChangePasswordInput = z.output<typeof changePasswordSchema>;
+export type AdminPermission = z.output<typeof adminPermissionSchema>;
+export type CreateAdminInput = z.output<typeof createAdminSchema>;
+export type UpdateAdminInput = z.output<typeof updateAdminSchema>;

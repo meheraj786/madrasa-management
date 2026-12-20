@@ -273,6 +273,7 @@ export function ClassesPage() {
             </p>
             <div className="flex gap-2">
               <Button
+                permissionAction="delete"
                 variant="ghost"
                 size="sm"
                 className="h-8 text-[10px]"
@@ -281,6 +282,7 @@ export function ClassesPage() {
                 ফিল্টার মুছুন
               </Button>
               <Button
+                permissionAction="create"
                 render={<Link href="/classes/new" />}
                 className="h-8 rounded-md text-[11px]"
               >
@@ -371,6 +373,7 @@ export function ClassesPage() {
                       <TableCell>
                         <div className="flex justify-end gap-1">
                           <Button
+                            permissionAction="update"
                             variant="ghost"
                             size="icon-sm"
                             aria-label="শ্রেণি সম্পাদনা"
@@ -379,6 +382,7 @@ export function ClassesPage() {
                             <BookOpen />
                           </Button>
                           <Button
+                            permissionAction="update"
                             variant="ghost"
                             size="icon-sm"
                             aria-label="শ্রেণি মুছুন"
@@ -437,6 +441,7 @@ export function ClassesPage() {
               </p>
             </div>
             <Button
+              permissionAction="create"
               render={<Link href="/classes/subjects/new" />}
               size="sm"
               className="h-8 rounded-md text-[10px]"
@@ -617,6 +622,7 @@ export function ClassesPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
+                          permissionAction="delete"
                           variant="ghost"
                           size="icon-sm"
                           aria-label="বরাদ্দ সম্পাদনা"
@@ -627,6 +633,7 @@ export function ClassesPage() {
                           <Pencil />
                         </Button>
                         <Button
+                          permissionAction="delete"
                           variant="ghost"
                           size="icon-sm"
                           aria-label="বরাদ্দ মুছুন"

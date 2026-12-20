@@ -722,7 +722,7 @@ export function LifetimeMembersPage() {
             )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setMemberFormOpen(false)}>বাতিল</Button>
-              <Button type="submit" disabled={createMember.isPending || updateMember.isPending}>
+              <Button permissionAction={editingMember ? "update" : "create"} type="submit" disabled={createMember.isPending || updateMember.isPending}>
                 {editingMember ? "হালনাগাদ" : "সদস্য সংরক্ষণ"}
               </Button>
             </div>
@@ -824,7 +824,7 @@ export function LifetimeMembersPage() {
             {collectPayment.error && <AcademicNotice error>{getApiErrorMessage(collectPayment.error)}</AcademicNotice>}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setCollectingMember(null)}>বাতিল</Button>
-              <Button type="submit" disabled={!selectedMonths.length || selectedTotal <= 0 || collectPayment.isPending}>
+              <Button permissionAction="create" type="submit" disabled={!selectedMonths.length || selectedTotal <= 0 || collectPayment.isPending}>
                 {collectPayment.isPending ? "সংরক্ষণ হচ্ছে…" : "চাঁদা গ্রহণ সংরক্ষণ"}
               </Button>
             </div>

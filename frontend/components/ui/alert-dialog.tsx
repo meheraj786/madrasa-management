@@ -148,6 +148,7 @@ function AlertDialogAction({
   return (
     <Button
       data-slot="alert-dialog-action"
+      permissionAction="delete"
       className={cn(className)}
       {...props}
     />
