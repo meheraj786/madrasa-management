@@ -54,6 +54,11 @@ export function ClassForm({
         name: initialClass.name,
         section: initialClass.section ?? "",
         shift: initialClass.shift,
+    academicYearId:
+      initialClass.academicYearId ??
+      academicYearOptions.find(
+        (year) => year.name === initialClass.academicYear,
+      )?.id,
         academicYear: initialClass.academicYear,
       }
     : {
@@ -175,6 +180,11 @@ export function ClassForm({
             </Label>
             <Select
               value={selectedAcademicYearId ?? ""}
+              itemToStringLabel={(value) =>
+                academicYearOptions.find((year) => year.id === value)?.name ??
+                initialClass?.academicYear ??
+                "শিক্ষাবর্ষ নির্বাচন করুন"
+              }
               onValueChange={(value) => {
                 if (!value) return;
                 const year = academicYearOptions.find((item) => item.id === value);
